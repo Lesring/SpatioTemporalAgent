@@ -1,42 +1,194 @@
 [
   {
     "title": "Haversine 距离公式",
-    "description": "Haversine 公式用于计算地球表面两点之间的球面距离，适用于经纬度坐标求距离的场景。地球平均半径取 6371 公里。",
-    "keywords": ["距离", "haversine", "球面", "两点", "公里", "米", "经纬度", "坐标"]
+    "description": "计算地球表面两点之间的球面距离，输入经纬度，输出米。地球平均半径取 6371 公里，适合城市间距离估算。",
+    "keywords": ["距离", "相距", "多远", "球面", "haversine", "公里", "米", "经纬度", "坐标", "城市"],
+    "category": "空间度量",
+    "operator": "haversine_distance",
+    "examples": ["计算上海到北京的距离", "这两个城市相距多少公里"],
+    "source": "通用 GIS 算法；实现见 operators/geo_operators.py"
   },
   {
     "title": "方位角（Bearing）",
-    "description": "方位角是从起点到终点的方向角，以北方向为 0°，顺时针旋转至 360°。常用于判断两点之间的相对方向。",
-    "keywords": ["方位角", "bearing", "方向", "北", "顺时针", "度数"]
+    "description": "从起点到终点的方向角，以北为 0 度，顺时针到 360 度。用于判断相对方向或行进方向。",
+    "keywords": ["方位角", "bearing", "方向", "北", "顺时针", "度数", "从", "到"],
+    "category": "空间度量",
+    "operator": "bearing",
+    "examples": ["从北京到成都的方位角是多少", "上海在北京的什么方向"],
+    "source": "通用 GIS 算法；实现见 operators/geo_operators.py"
   },
   {
     "title": "终点坐标计算",
-    "description": "给定起点坐标、行进距离（米）和方位角（度），可计算终点坐标。适用于轨迹模拟、可达性分析。",
-    "keywords": ["终点", "destination", "轨迹", "距离", "方位角", "坐标"]
+    "description": "给定起点、行进距离和方位角，计算终点经纬度。适合轨迹模拟和“往某方向走多远到哪里”的问题。",
+    "keywords": ["终点", "起点", "行进", "出发", "沿", "走", "到哪里", "公里", "距离", "方位角", "轨迹", "destination"],
+    "category": "空间构造",
+    "operator": "destination_point",
+    "examples": ["从上海出发沿 90 度走 1 公里到哪里", "以北京为起点向北走 50 公里"],
+    "source": "通用 GIS 算法；实现见 operators/geo_operators.py"
   },
   {
     "title": "点在多边形内判断",
-    "description": "射线法（Ray Casting）判断一个点是否位于多边形内部，将每个顶点连射线，统计与水平射线交点数量，奇偶判断内外。",
-    "keywords": ["点", "多边形", "包含", "射线法", "内部", "polygon", "point"]
+    "description": "从待判点向一侧作水平射线，统计与多边形边的交点个数；奇数表示在内，偶数表示在外。多边形按顺序给出顶点。",
+    "keywords": ["点", "多边形", "内部", "包含", "射线法", "point", "polygon", "inside"],
+    "category": "空间关系",
+    "operator": "point_in_polygon",
+    "examples": ["判断点是否在多边形内部", "这个坐标在指定区域内吗"],
+    "source": "通用 GIS 算法；实现见 operators/geo_operators.py"
   },
   {
     "title": "多边形面积计算",
-    "description": "使用鞋带公式（Shoelace Formula）计算多边形面积。基于经纬度坐标时，采用局部平面近似（米/度 ≈ 111320），精度在中小范围内足够。",
-    "keywords": ["面积", "多边形", "鞋带公式", "平方公里", "平方米", "shoelace"]
+    "description": "用鞋带公式计算多边形面积。经纬度先按局部平面近似换算成米，适合中小范围；自相交多边形不支持。",
+    "keywords": ["面积", "多边形", "平方公里", "平方米", "鞋带公式", "shoelace", "polygon_area"],
+    "category": "空间度量",
+    "operator": "polygon_area",
+    "examples": ["计算这个多边形的面积", "这块区域有多少平方公里"],
+    "source": "通用 GIS 算法；实现见 operators/geo_operators.py"
   },
   {
     "title": "边界框重叠判断",
-    "description": "两个地理边界框（BBox）的重叠判断：取 min_lat/max_lat/min_lon/max_lon 的交集，若交集有效（min < max）则重叠。常用于空间筛选的第一道快速过滤。",
-    "keywords": ["边界框", "bbox", "重叠", "overlap", "交集", "空间筛选", "bounding box"]
+    "description": "两个边界框分别由 min_lat、max_lat、min_lon、max_lon 表示；取交集，交集有效则重叠。适合空间粗筛。",
+    "keywords": ["边界框", "矩形", "区域", "重叠", "bbox", "overlap", "交集", "空间筛选"],
+    "category": "空间关系",
+    "operator": "bounding_box_overlap",
+    "examples": ["两个区域是否重叠", "判断这两个边界框有没有交集"],
+    "source": "通用 GIS 算法；实现见 operators/geo_operators.py"
   },
   {
-    "title": "圆形缓冲区",
-    "description": "以某点为圆心、指定半径生成圆形缓冲区的边界框。纬度方向 1° ≈ 111320 米；经度方向 1° ≈ 111320 * cos(lat) 米。",
-    "keywords": ["缓冲区", "buffer", "半径", "圆形", "米", "周边"]
+    "title": "圆形缓冲区（边界框）",
+    "description": "以某点为圆心、指定半径生成缓冲区边界框。结果是矩形，不是圆形多边形，会覆盖比圆更大的范围，适合粗筛。",
+    "keywords": ["缓冲区", "周边", "附近", "半径", "米", "公里", "buffer", "bbox"],
+    "category": "空间构造",
+    "operator": "buffer_circle",
+    "examples": ["以上海为圆心生成半径 5000 米的缓冲区", "这个点周边 2 公里的边界框"],
+    "source": "通用 GIS 算法；实现见 operators/geo_operators.py"
   },
   {
-    "title": "GIS 算子调用流程",
-    "description": "标准调用流程：1）理解自然语言意图；2）匹配对应算子；3）提取参数；4）调用算子函数；5）格式化结果返回给用户。参数缺失时应向用户追问。",
-    "keywords": ["流程", "调用", "算子", "参数", "自然语言", "意图识别", "追问"]
+    "title": "最近点/最近邻",
+    "description": "在一组候选点中，用 Haversine 距离找离目标点最近的一个，返回坐标、标签和距离。候选点数量有限，不是全量 POI 检索。",
+    "keywords": ["最近", "最近邻", "候选点", "距离", "nearest", "neighbor"],
+    "category": "空间关系",
+    "operator": "nearest_point",
+    "examples": ["这些候选点里哪个离目标最近", "找离上海最近的候选城市"],
+    "source": "通用 GIS 算法；实现见 operators/geo_operators.py"
+  },
+  {
+    "title": "多边形质心",
+    "description": "计算多边形面积加权质心，采用局部平面近似；面积为 0 或退化时回退到顶点算术平均。只适用于简单多边形。",
+    "keywords": ["质心", "中心点", "多边形中心", "centroid", "几何中心"],
+    "category": "空间构造",
+    "operator": "polygon_centroid",
+    "examples": ["计算多边形的质心", "这个区域的中心点在哪里"],
+    "source": "通用 GIS 算法；实现见 operators/geo_operators.py"
+  },
+  {
+    "title": "折线长度",
+    "description": "按顺序把相邻点之间的 Haversine 距离累加，得到折线或路径总长度，单位为米。至少需要两个点。",
+    "keywords": ["折线", "线长", "路径长度", "总长度", "线段", "line_length", "距离累加"],
+    "category": "空间度量",
+    "operator": "line_length",
+    "examples": ["计算这条折线的总长度", "这条路径有多少公里"],
+    "source": "通用 GIS 算法；实现见 operators/geo_operators.py"
+  },
+  {
+    "title": "两射线夹角",
+    "description": "以 origin 为顶点，计算 origin 到 a 和 origin 到 b 两条射线的方位角之差，结果在 0 到 180 度之间。",
+    "keywords": ["夹角", "射线", "方向差", "角度", "angle_between", "两条线"],
+    "category": "空间度量",
+    "operator": "angle_between",
+    "examples": ["计算两条射线的夹角", "这两个方向相差多少度"],
+    "source": "通用 GIS 算法；实现见 operators/geo_operators.py"
+  },
+  {
+    "title": "地名解析（地理编码）",
+    "description": "把地名、地标或地址解析为经纬度。先查本地地名词典，未命中再调用 Nominatim 在线搜索并写回；失败时返回原因，不猜坐标。",
+    "keywords": ["地名", "地址", "坐标", "地理编码", "在哪里", "解析", "上海", "北京", "resolve_place", "geocoding"],
+    "category": "地名解析",
+    "operator": "resolve_place",
+    "examples": ["上海在哪里", "把杭州解析成经纬度"],
+    "source": "本地 data/places.json + Nominatim/OpenStreetMap"
+  },
+  {
+    "title": "时间差计算",
+    "description": "计算两个 ISO 8601 时间戳之间的间隔，输出小时数和天/时/分/秒描述。两个时间戳必须同时带时区或同时不带时区。",
+    "keywords": ["时间差", "时间间隔", "相隔", "多久", "小时", "分钟", "temporal_distance", "ISO 8601"],
+    "category": "时间",
+    "operator": "temporal_distance",
+    "examples": ["两个时间相隔多少小时", "从早上 8 点到晚上 8 点有多久"],
+    "source": "Python datetime；实现见 operators/geo_operators.py"
+  },
+  {
+    "title": "时区换算",
+    "description": "把 ISO 8601 时间戳从一个 IANA 时区换算到另一个时区，如 Asia/Shanghai 到 Europe/London。时间戳不带时区时，按 from_tz 解释。",
+    "keywords": ["时区", "换算", "北京时间", "伦敦时间", "UTC", "timezone_convert", "Asia/Shanghai", "Europe/London"],
+    "category": "时间",
+    "operator": "timezone_convert",
+    "examples": ["把北京时间 2026-10-18 08:00 换算成伦敦时间", "UTC 时间转成上海时间"],
+    "source": "Python zoneinfo / IANA 时区数据库"
+  },
+  {
+    "title": "时间范围过滤",
+    "description": "从带 time 字段的事件列表中筛选出落在 [start, end] 内的事件。start 与 end 必须同时带时区或同时不带时区；格式不一致的事件会跳过。",
+    "keywords": ["时间范围", "筛选", "事件", "起止", "过滤", "time_range_filter", "区间"],
+    "category": "时间",
+    "operator": "time_range_filter",
+    "examples": ["筛选今天范围内的事件", "找出 8 点到 12 点之间的记录"],
+    "source": "Python datetime；实现见 operators/geo_operators.py"
+  },
+  {
+    "title": "时间序列重采样",
+    "description": "把时间序列按固定小时桶分组，计算每个桶内数值的均值。间隔必须大于 0；times 与 values 长度要一致。",
+    "keywords": ["重采样", "时间序列", "均值", "小时", "间隔", "time_series_resample", "聚合"],
+    "category": "时间",
+    "operator": "time_series_resample",
+    "examples": ["按 4 小时对时间序列重采样", "把逐小时数据聚合成日均值"],
+    "source": "Python datetime；实现见 operators/geo_operators.py"
+  },
+  {
+    "title": "坐标系与单位",
+    "description": "项目使用 WGS84 经纬度，纬度范围 -90 到 90，经度范围 -180 到 180；距离单位是米。纬度 1 度约 111.32 公里，经度 1 度随纬度变小。",
+    "keywords": ["坐标系", "经纬度", "WGS84", "单位", "米", "公里", "度", "范围"],
+    "category": "基础概念",
+    "examples": ["经纬度范围是多少", "一米和一度的关系"],
+    "source": "项目内部整理"
+  },
+  {
+    "title": "空间关系与算子选择",
+    "description": "点在多边形内、边界框重叠、最近点分别回答不同问题：包含关系用 point_in_polygon，矩形粗筛用 bounding_box_overlap，有限候选点用 nearest_point。",
+    "keywords": ["空间关系", "包含", "重叠", "最近", "算子选择", "point_in_polygon", "bounding_box_overlap", "nearest_point"],
+    "category": "基础概念",
+    "examples": ["判断包含关系该用哪个算子", "区域重叠和最近点有什么区别"],
+    "source": "项目内部整理"
+  },
+  {
+    "title": "缓冲区与邻近查询的局限",
+    "description": "buffer_circle 返回边界框而不是圆，会多覆盖四个角；系统没有全量 POI 检索，附近查询只能验证少量候选点，并说明结果不是完整列表。",
+    "keywords": ["缓冲区", "邻近", "附近", "周边", "POI", "局限", "边界框", "候选点"],
+    "category": "基础概念",
+    "examples": ["附近有哪些公园", "缓冲区能查到所有周边地点吗"],
+    "source": "项目内部整理"
+  },
+  {
+    "title": "时间与时区基础",
+    "description": "时间戳尽量用 ISO 8601。带时区的时间（aware）和不带时区的时间（naive）不能直接相减；夏令时由 IANA 时区数据库处理。",
+    "keywords": ["时间", "时区", "ISO 8601", "aware", "naive", "夏令时", "UTC", "时间戳"],
+    "category": "基础概念",
+    "examples": ["为什么时间相减会报错", "带时区和不带时区的时间能比较吗"],
+    "source": "项目内部整理"
+  },
+  {
+    "title": "参数缺失与错误处理",
+    "description": "缺参数时先向用户追问，不要猜坐标或数值；算子失败会返回 success=false 和 error，应如实说明原因并给出修正建议。",
+    "keywords": ["参数", "缺失", "追问", "错误", "失败", "success", "error", "不要猜测"],
+    "category": "基础概念",
+    "examples": ["缺少半径怎么办", "地名解析失败时怎么回答"],
+    "source": "项目内部整理"
+  },
+  {
+    "title": "数据来源与更新",
+    "description": "地名词典种子数据在 data/places.json，未知地名可由 Nominatim/OpenStreetMap 在线补充并写回；在线接口有 1.1 秒限速和重试，坐标是近似值。",
+    "keywords": ["数据来源", "地名库", "places.json", "Nominatim", "OpenStreetMap", "OSM", "写回", "更新"],
+    "category": "基础概念",
+    "examples": ["地名数据从哪里来", "为什么同一个地名坐标不精确"],
+    "source": "项目内部整理；在线数据来自 Nominatim/OpenStreetMap"
   }
 ]

@@ -12,10 +12,9 @@
 
 import json
 import os
+import threading
 import time
 from typing import Optional
-
-import httpx
 
 _DATA_DIR = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
@@ -40,11 +39,13 @@ class GeocodeErrorKind:
     RATE_LIMITED = "rate_limited"  # 429，重试后仍被限
     BLOCKED = "blocked"           # 403，本机 IP / User-Agent 被 Nominatim 拒绝
     NETWORK = "network_error"     # 连接/超时/5xx/非 JSON 等网络层错误
+    UNAVAILABLE = "unavailable"   # 未安装 httpx，在线搜索不可用
     OK = "ok"
 
 
 # 模块级：记录上次 Nominatim 请求时间，确保调用间隔满足限速
 _last_nominatim_call_ts = 0.0
+_nominatim_lock = threading.Lock()
 
 
 class Geocoder:
@@ -56,6 +57,7 @@ class Geocoder:
         self._index: dict[str, dict] = {}  # 小写名/别名 -> record
         self._load()
         self._last_online_hit: Optional[dict] = None
+        self._write_lock = threading.Lock()
 
     # ── 加载 / 写回 ──────────────────────────────────────────
     def _load(self) -> None:
@@ -129,6 +131,7 @@ class Geocoder:
                 GeocodeErrorKind.RATE_LIMITED: f"在线搜索被限速（429），暂时无法解析『{name}』，请稍后重试",
                 GeocodeErrorKind.BLOCKED: f"Nominatim 拒绝本机访问（403），在线搜索不可用，无法解析『{name}』；可改用本地词典已收录地名或直接提供经纬度",
                 GeocodeErrorKind.NETWORK: f"在线搜索网络异常，暂时无法解析『{name}』，请稍后重试",
+                GeocodeErrorKind.UNAVAILABLE: f"未安装 httpx，在线搜索不可用，无法解析『{name}』；可改用本地词典已收录地名或直接提供经纬度",
             }.get(err_kind, f"在线搜索失败：{name}")
             return {
                 "success": False,
@@ -139,12 +142,13 @@ class Geocoder:
 
         self._last_online_hit = online
         if write_back:
-            self._upsert_from_online(online)
-            try:
-                self.save()
-            except Exception:
-                # 写盘失败不影响本次解析
-                pass
+            with self._write_lock:
+                self._upsert_from_online(online)
+                try:
+                    self.save()
+                except Exception:
+                    # 写盘失败不影响本次解析
+                    pass
         return {
             "success": True,
             "name": online["name"],
@@ -162,16 +166,23 @@ class Geocoder:
 
         返回 (记录或 None, 错误类型)。错误类型取自 GeocodeErrorKind。
         """
+        try:
+            import httpx
+        except ImportError:
+            return None, GeocodeErrorKind.UNAVAILABLE
+
         global _last_nominatim_call_ts
         last_error = GeocodeErrorKind.NETWORK
 
         for attempt in range(_MAX_RETRIES):
-            # 限速：确保距上次请求 ≥ 1.1s
-            wait = _MIN_REQUEST_INTERVAL_S - (time.monotonic() - _last_nominatim_call_ts)
-            if wait > 0:
-                time.sleep(wait)
-
-            _last_nominatim_call_ts = time.monotonic()
+            # 限速：确保距上次请求 ≥ 1.1s；加锁避免并发线程同时发请求
+            with _nominatim_lock:
+                wait = _MIN_REQUEST_INTERVAL_S - (
+                    time.monotonic() - _last_nominatim_call_ts
+                )
+                if wait > 0:
+                    time.sleep(wait)
+                _last_nominatim_call_ts = time.monotonic()
             params = {
                 "q": name,
                 "format": "json",

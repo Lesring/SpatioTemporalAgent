@@ -1,7 +1,9 @@
 """领域知识库模块。
 
-基于 OpenAI 嵌入接口构建语义检索增强的领域知识库，
-同时提供离线关键词匹配 fallback，确保没有 API Key 时也能运行演示。
+当前实现为离线关键词检索（RAG 的轻量版本）：
+1. 对查询和条目做中文 2-gram、英文/数字分词；
+2. 标题、关键词、描述分别加权打分；
+3. 返回最相关的前 top_k 条，供 B 注入 system prompt。
 
 知识库内容由 data/knowledge_items.json 加载。
 """
@@ -9,7 +11,6 @@
 import json
 import os
 import re
-from typing import Optional
 
 # 知识库数据路径（相对于项目根目录）
 _KNOWLEDGE_DATA_PATH = os.path.join(
@@ -18,12 +19,24 @@ _KNOWLEDGE_DATA_PATH = os.path.join(
     "knowledge_items.json",
 )
 
+# 只保留中文连续片段、英文单词和数字；标点、空格在这里被丢弃
+_TOKEN_RE = re.compile(r"[\u4e00-\u9fff]+|[a-zA-Z0-9]+")
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]+")
+
+# 高频但区分度低的词；不清除会让“计算/之间/是否”等词把无关条目排上来
+_STOPWORDS = {
+    "的", "了", "在", "是", "和", "与", "及", "或", "从", "到", "对", "为",
+    "把", "被", "请", "帮", "给", "我", "你", "他", "她", "它",
+    "一个", "两个", "一下", "可以", "能否", "是否", "什么", "怎么", "如何",
+    "多少", "哪里", "哪个", "哪些", "这个", "那个", "之间", "时候", "现在",
+    "计算", "查询", "告诉", "结果", "然后", "以及",
+    "the", "a", "an", "of", "to", "in", "on", "for", "and", "or", "is",
+    "are", "what", "how", "please", "calculate", "compute",
+}
+
 
 class KnowledgeBase:
-    """基于关键词匹配的轻量领域知识库（离线 fallback）。
-
-    支持后续扩展为向量检索（RAG）。
-    """
+    """基于关键词的轻量领域知识库。"""
 
     def __init__(self, data_path: str = _KNOWLEDGE_DATA_PATH):
         self._items: list[dict] = []
@@ -40,28 +53,32 @@ class KnowledgeBase:
         return self._items
 
     def search(self, query: str, top_k: int = 3) -> list[dict]:
-        """根据查询关键词返回最相关的前 top_k 条知识条目。
-
-        使用简单的词频匹配评分，无需外部依赖。
-        """
-        if not self._items:
+        """返回与查询最相关的前 top_k 条知识条目。"""
+        if not self._items or top_k <= 0:
             return []
 
         query_tokens = set(self._tokenize(query))
-        scored = []
+        if not query_tokens:
+            return []
+
+        scored: list[tuple[int, dict]] = []
         for item in self._items:
-            item_text = " ".join([
-                item.get("title", ""),
-                item.get("description", ""),
-                " ".join(item.get("keywords", [])),
-            ])
-            item_tokens = set(self._tokenize(item_text))
-            # 重叠关键词越多，得分越高
-            score = len(query_tokens & item_tokens)
+            title_tokens = set(self._tokenize(item.get("title", "")))
+            keyword_tokens: set[str] = set()
+            for keyword in item.get("keywords", []):
+                keyword_tokens.update(self._tokenize(keyword))
+            description_tokens = set(self._tokenize(item.get("description", "")))
+
+            # 标题 > 关键词 > 描述；小语料下比 IDF 更稳定
+            score = (
+                3 * len(query_tokens & title_tokens)
+                + 2 * len(query_tokens & keyword_tokens)
+                + len(query_tokens & description_tokens)
+            )
             if score > 0:
                 scored.append((score, item))
 
-        scored.sort(key=lambda x: x[0], reverse=True)
+        scored.sort(key=lambda pair: (-pair[0], pair[1].get("title", "")))
         return [item for _, item in scored[:top_k]]
 
     def build_context(self, query: str, top_k: int = 3) -> str:
@@ -76,23 +93,24 @@ class KnowledgeBase:
                 f"    描述: {item.get('description', '')}\n"
                 f"    关键词: {', '.join(item.get('keywords', []))}"
             )
+            if item.get("operator"):
+                lines.append(f"    适用算子: {item['operator']}")
         return "\n".join(lines)
 
     @staticmethod
     def _tokenize(text: str) -> list[str]:
-        """简单分词：按标点/空格切分，保留中英文。"""
-        # 去除标点，按字符级提取中英文 token
-        text = text.lower()
-        tokens = re.split(r"[^\w\u4e00-\u9fff]+", text)
-        # 对中文做 2-gram 切分
-        result = []
-        for t in tokens:
-            if re.match(r"^[\u4e00-\u9fff]+$", t):
-                # 2-gram
-                for i in range(len(t) - 1):
-                    result.append(t[i : i + 2])
-                if len(t) == 1:
-                    result.append(t)
+        """中文 2-gram + 英文/数字分词，去掉停用词。"""
+        if not isinstance(text, str) or not text.strip():
+            return []
+
+        tokens: list[str] = []
+        for run in _TOKEN_RE.findall(text.lower()):
+            if _CJK_RE.fullmatch(run):
+                if len(run) == 1:
+                    tokens.append(run)
+                else:
+                    tokens.extend(run[i : i + 2] for i in range(len(run) - 1))
             else:
-                result.append(t)
-        return result
+                tokens.append(run)
+
+        return [token for token in tokens if token and token not in _STOPWORDS]

@@ -25,6 +25,53 @@ def _to_float(value: Any) -> float:
         raise ValueError(f"参数 {value!r} 无法转换为数值: {e}") from e
 
 
+def _validate_lat_lon(lat: Any, lon: Any, label: str = "点") -> tuple[float, float]:
+    """校验经纬度范围，返回 float 值。"""
+    latf, lonf = _to_float(lat), _to_float(lon)
+    if not -90.0 <= latf <= 90.0:
+        raise ValueError(f"{label} 纬度超出 [-90, 90]: {latf}")
+    if not -180.0 <= lonf <= 180.0:
+        raise ValueError(f"{label} 经度超出 [-180, 180]: {lonf}")
+    return latf, lonf
+
+
+def _parse_polygon(polygon: Any, min_points: int = 3) -> list[list[float]]:
+    """把 [[lat, lon], ...] 解析为 float 列表，并检查顶点数。"""
+    if not isinstance(polygon, (list, tuple)):
+        raise ValueError("多边形必须是 [lat, lon] 顶点列表")
+    poly: list[list[float]] = []
+    for i, point in enumerate(polygon):
+        if not isinstance(point, (list, tuple)) or len(point) < 2:
+            raise ValueError(f"多边形第 {i + 1} 个顶点格式错误: {point!r}")
+        lat, lon = _validate_lat_lon(point[0], point[1], f"多边形第 {i + 1} 个顶点")
+        poly.append([lat, lon])
+    if len(poly) < min_points:
+        raise ValueError(f"至少需要 {min_points} 个坐标点")
+    return poly
+
+
+def _parse_bbox(bbox: Any, label: str) -> tuple[float, float, float, float]:
+    """解析并校验边界框，返回 (min_lat, max_lat, min_lon, max_lon)。"""
+    if not isinstance(bbox, dict):
+        raise ValueError(f"{label} 必须是包含 min/max 经纬度的对象")
+    try:
+        min_lat = _to_float(bbox["min_lat"])
+        max_lat = _to_float(bbox["max_lat"])
+        min_lon = _to_float(bbox["min_lon"])
+        max_lon = _to_float(bbox["max_lon"])
+    except KeyError as e:
+        raise ValueError(f"{label} 缺少字段: {e}") from e
+    for lat in (min_lat, max_lat):
+        if not -90.0 <= lat <= 90.0:
+            raise ValueError(f"{label} 纬度超出 [-90, 90]: {lat}")
+    for lon in (min_lon, max_lon):
+        if not -180.0 <= lon <= 180.0:
+            raise ValueError(f"{label} 经度超出 [-180, 180]: {lon}")
+    if min_lat > max_lat or min_lon > max_lon:
+        raise ValueError(f"{label} 的 min 不能大于 max")
+    return min_lat, max_lat, min_lon, max_lon
+
+
 def haversine_distance(lat1: Any, lon1: Any, lat2: Any, lon2: Any) -> dict:
     """计算两点之间的 Haversine 距离（单位：米）。
 
@@ -32,8 +79,8 @@ def haversine_distance(lat1: Any, lon1: Any, lat2: Any, lon2: Any) -> dict:
         lat1, lon1: 第一个点的纬度、经度（十进制度数）
         lat2, lon2: 第二个点的纬度、经度（十进制度数）
     """
-    lat1f, lon1f = _to_float(lat1), _to_float(lon1)
-    lat2f, lon2f = _to_float(lat2), _to_float(lon2)
+    lat1f, lon1f = _validate_lat_lon(lat1, lon1, "点1")
+    lat2f, lon2f = _validate_lat_lon(lat2, lon2, "点2")
 
     R = 6_371_000.0  # 地球平均半径（米）
     phi1, phi2 = math.radians(lat1f), math.radians(lat2f)
@@ -58,8 +105,8 @@ def haversine_distance(lat1: Any, lon1: Any, lat2: Any, lon2: Any) -> dict:
 
 def bearing(lat1: Any, lon1: Any, lat2: Any, lon2: Any) -> dict:
     """计算从点1到点2的方位角（北起顺时针，0-360度）。"""
-    lat1f, lon1f = _to_float(lat1), _to_float(lon1)
-    lat2f, lon2f = _to_float(lat2), _to_float(lon2)
+    lat1f, lon1f = _validate_lat_lon(lat1, lon1, "点1")
+    lat2f, lon2f = _validate_lat_lon(lat2, lon2, "点2")
 
     phi1, phi2 = math.radians(lat1f), math.radians(lat2f)
     d_lambda = math.radians(lon2f - lon1f)
@@ -80,9 +127,10 @@ def bearing(lat1: Any, lon1: Any, lat2: Any, lon2: Any) -> dict:
 
 def destination_point(lat: Any, lon: Any, distance_m: Any, bearing_deg: Any) -> dict:
     """根据起点、距离和方位角，计算终点坐标。"""
-    latf = _to_float(lat)
-    lonf = _to_float(lon)
+    latf, lonf = _validate_lat_lon(lat, lon, "起点")
     dfm = _to_float(distance_m)
+    if dfm < 0:
+        raise ValueError(f"行进距离不能为负: {dfm}")
     b = math.radians(_to_float(bearing_deg))
 
     R = 6_371_000.0
@@ -113,13 +161,12 @@ def point_in_polygon(lat: Any, lon: Any, polygon: list) -> dict:
 
     polygon 格式：[[lat, lon], [lat, lon], ...]
     """
-    latf = _to_float(lat)
-    lonf = _to_float(lon)
+    latf, lonf = _validate_lat_lon(lat, lon, "待判断点")
 
     try:
-        poly = [[_to_float(p[0]), _to_float(p[1])] for p in polygon]
-    except (IndexError, TypeError) as e:
-        return {"success": False, "error": f"多边形坐标格式错误: {e}"}
+        poly = _parse_polygon(polygon, min_points=3)
+    except ValueError as e:
+        return {"success": False, "operator": "point_in_polygon", "error": str(e)}
 
     # 射线法（以经度为 x，纬度为 y）
     inside = False
@@ -148,14 +195,11 @@ def polygon_area(polygon: list) -> dict:
     polygon 格式：[[lat, lon], [lat, lon], ...]
     """
     try:
-        poly = [[_to_float(p[0]), _to_float(p[1])] for p in polygon]
-    except (IndexError, TypeError) as e:
-        return {"success": False, "error": f"多边形坐标格式错误: {e}"}
+        poly = _parse_polygon(polygon, min_points=3)
+    except ValueError as e:
+        return {"success": False, "operator": "polygon_area", "error": str(e)}
 
-    if len(poly) < 3:
-        return {"success": False, "error": "多边形至少需要3个顶点"}
-
-    # 使用球面近似：将经纬度转换为米（局部平面近似）
+    # 使用局部平面近似：将经纬度转换为米
     avg_lat = sum(p[0] for p in poly) / len(poly)
     m_per_deg_lat = 111_320.0
     m_per_deg_lon = 111_320.0 * math.cos(math.radians(avg_lat))
@@ -171,6 +215,12 @@ def polygon_area(polygon: list) -> dict:
         yj = poly[j][0] * m_per_deg_lat
         area2 += xi * yj - xj * yi
     area_m2 = abs(area2) / 2.0
+    if area_m2 <= 0:
+        return {
+            "success": False,
+            "operator": "polygon_area",
+            "error": "多边形面积为 0，顶点可能共线或自相交",
+        }
 
     return {
         "success": True,
@@ -190,12 +240,15 @@ def bounding_box_overlap(
     返回重叠区域或 None。
     """
     try:
-        min_lat = max(_to_float(bbox1["min_lat"]), _to_float(bbox2["min_lat"]))
-        max_lat = min(_to_float(bbox1["max_lat"]), _to_float(bbox2["max_lat"]))
-        min_lon = max(_to_float(bbox1["min_lon"]), _to_float(bbox2["min_lon"]))
-        max_lon = min(_to_float(bbox1["max_lon"]), _to_float(bbox2["max_lon"]))
-    except (KeyError, TypeError) as e:
-        return {"success": False, "error": f"边界框字段缺失或格式错误: {e}"}
+        a_min_lat, a_max_lat, a_min_lon, a_max_lon = _parse_bbox(bbox1, "bbox1")
+        b_min_lat, b_max_lat, b_min_lon, b_max_lon = _parse_bbox(bbox2, "bbox2")
+    except ValueError as e:
+        return {"success": False, "operator": "bounding_box_overlap", "error": str(e)}
+
+    min_lat = max(a_min_lat, b_min_lat)
+    max_lat = min(a_max_lat, b_max_lat)
+    min_lon = max(a_min_lon, b_min_lon)
+    max_lon = min(a_max_lon, b_max_lon)
 
     overlaps = min_lat < max_lat and min_lon < max_lon
 
@@ -224,9 +277,10 @@ def bounding_box_overlap(
 
 def buffer_circle(lat: Any, lon: Any, radius_m: Any) -> dict:
     """生成以某点为圆心、指定半径的圆形缓冲区的边界框。"""
-    latf = _to_float(lat)
-    lonf = _to_float(lon)
+    latf, lonf = _validate_lat_lon(lat, lon, "圆心")
     rf = _to_float(radius_m)
+    if rf < 0:
+        raise ValueError(f"缓冲区半径不能为负: {rf}")
 
     delta_lat = rf / 111_320.0
     delta_lon = rf / (111_320.0 * max(math.cos(math.radians(latf)), 1e-10))
@@ -253,14 +307,18 @@ def nearest_point(target_lat: Any, target_lon: Any, candidates: list) -> dict:
     candidates 格式：[{"lat": .., "lon": .., "label": 可选}, ...]
     返回最近点的标签/坐标与距离。
     """
-    tlat, tlon = _to_float(target_lat), _to_float(target_lon)
+    tlat, tlon = _validate_lat_lon(target_lat, target_lon, "目标点")
+    if not isinstance(candidates, (list, tuple)) or not candidates:
+        return {"success": False, "operator": "nearest_point", "error": "候选点列表为空"}
     best = None
     best_dist = None
     for c in candidates:
         try:
-            lat = _to_float(c["lat"]) if isinstance(c, dict) else _to_float(c[0])
-            lon = _to_float(c["lon"]) if isinstance(c, dict) else _to_float(c[1])
-        except (KeyError, IndexError, TypeError) as e:
+            if isinstance(c, dict):
+                lat, lon = _validate_lat_lon(c["lat"], c["lon"], "候选点")
+            else:
+                lat, lon = _validate_lat_lon(c[0], c[1], "候选点")
+        except (KeyError, IndexError, TypeError, ValueError):
             continue
         d = _haversine(tlat, tlon, lat, lon)
         if best_dist is None or d < best_dist:
@@ -279,20 +337,42 @@ def nearest_point(target_lat: Any, target_lon: Any, candidates: list) -> dict:
 
 
 def polygon_centroid(polygon: list) -> dict:
-    """计算多边形顶点集的质心（算术平均，非面积加权）。"""
+    """计算多边形面积加权质心（局部平面近似）；退化时回退顶点平均。"""
     try:
-        poly = [[_to_float(p[0]), _to_float(p[1])] for p in polygon]
-    except (IndexError, TypeError) as e:
-        return {"success": False, "error": f"多边形坐标格式错误: {e}"}
-    if not poly:
-        return {"success": False, "error": "多边形顶点列表为空"}
-    lat = sum(p[0] for p in poly) / len(poly)
-    lon = sum(p[1] for p in poly) / len(poly)
+        poly = _parse_polygon(polygon, min_points=3)
+    except ValueError as e:
+        return {"success": False, "operator": "polygon_centroid", "error": str(e)}
+
+    avg_lat = sum(p[0] for p in poly) / len(poly)
+    avg_lon = sum(p[1] for p in poly) / len(poly)
+    cos_lat = max(math.cos(math.radians(avg_lat)), 1e-10)
+    xs = [(p[1] - avg_lon) * cos_lat for p in poly]
+    ys = [p[0] - avg_lat for p in poly]
+
+    area2 = 0.0
+    cx = 0.0
+    cy = 0.0
+    n = len(poly)
+    for i in range(n):
+        j = (i + 1) % n
+        cross = xs[i] * ys[j] - xs[j] * ys[i]
+        area2 += cross
+        cx += (xs[i] + xs[j]) * cross
+        cy += (ys[i] + ys[j]) * cross
+
+    if abs(area2) < 1e-15:
+        lat, lon = avg_lat, avg_lon
+        method = "顶点算术平均（面积为 0）"
+    else:
+        lat = avg_lat + cy / (3.0 * area2)
+        lon = avg_lon + (cx / (3.0 * area2)) / cos_lat
+        method = "面积加权质心"
+
     return {
         "success": True,
         "operator": "polygon_centroid",
         "result": {"lat": round(lat, 6), "lon": round(lon, 6)},
-        "explanation": f"多边形质心（顶点算术平均）为 ({lat:.4f}, {lon:.4f})",
+        "explanation": f"多边形{method}为 ({lat:.4f}, {lon:.4f})",
     }
 
 
@@ -302,12 +382,13 @@ def line_length(line: list) -> dict:
     line 格式：[[lat, lon], [lat, lon], ...]
     """
     try:
-        pts = [[_to_float(p[0]), _to_float(p[1])] for p in line]
-    except (IndexError, TypeError) as e:
-        return {"success": False, "error": f"折线坐标格式错误: {e}"}
-    if len(pts) < 2:
-        return {"success": False, "error": "折线至少需要2个点"}
-    total = sum(_haversine(pts[i][0], pts[i][1], pts[i+1][0], pts[i+1][1]) for i in range(len(pts)-1))
+        pts = _parse_polygon(line, min_points=2)
+    except ValueError as e:
+        return {"success": False, "operator": "line_length", "error": str(e)}
+    total = sum(
+        _haversine(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1])
+        for i in range(len(pts) - 1)
+    )
     return {
         "success": True,
         "operator": "line_length",
@@ -322,11 +403,9 @@ def angle_between(origin: list, a: list, b: list) -> dict:
 
     每个参数格式 [lat, lon]。
     """
-    def _latlon(p):
-        return _to_float(p[0]), _to_float(p[1])
-    olat, olon = _latlon(origin)
-    alat, alon = _latlon(a)
-    blat, blon = _latlon(b)
+    olat, olon = _validate_lat_lon(origin[0], origin[1], "origin")
+    alat, alon = _validate_lat_lon(a[0], a[1], "a")
+    blat, blon = _validate_lat_lon(b[0], b[1], "b")
     ba = _bearing(olat, olon, alat, alon)
     bb = _bearing(olat, olon, blat, blon)
     diff = abs(ba - bb) % 360
@@ -352,12 +431,14 @@ def temporal_distance(t1: str, t2: str) -> dict:
         d1 = _parse_iso(t1)
         d2 = _parse_iso(t2)
     except ValueError as e:
-        return {"success": False, "error": f"时间解析失败: {e}"}
-    naive = not (d1.tzinfo or d2.tzinfo)
-    delta = d2 - d1
-    if naive:
-        delta = delta  # 按本地时间差处理
-    total_seconds = delta.total_seconds()
+        return {"success": False, "operator": "temporal_distance", "error": f"时间解析失败: {e}"}
+    if (d1.tzinfo is None) != (d2.tzinfo is None):
+        return {
+            "success": False,
+            "operator": "temporal_distance",
+            "error": "两个时间戳必须同时带时区或同时不带时区",
+        }
+    total_seconds = (d2 - d1).total_seconds()
     hours = total_seconds / 3600
     sign = "" if total_seconds >= 0 else "-"
     abs_s = abs(total_seconds)
@@ -378,13 +459,14 @@ def timezone_convert(timestamp: str, from_tz: str, to_tz: str) -> dict:
 
     timestamp: ISO 8601（可带时区；若不带，则视为 from_tz 本地时间）
     from_tz / to_tz: IANA 时区名，如 'Asia/Shanghai', 'Europe/London'
+    若 timestamp 自带偏移，以时间戳自身偏移为准。
     """
     try:
         dt = _parse_iso(timestamp)
         tz_from = ZoneInfo(from_tz)
         tz_to = ZoneInfo(to_tz)
-    except (ValueError, ZoneInfoNotFoundError) as e:
-        return {"success": False, "error": f"时间或时区无效: {e}"}
+    except (ValueError, TypeError, ZoneInfoNotFoundError) as e:
+        return {"success": False, "operator": "timezone_convert", "error": f"时间或时区无效: {e}"}
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=tz_from)
     converted = dt.astimezone(tz_to)
@@ -402,29 +484,47 @@ def time_range_filter(events: list, start: str, end: str) -> dict:
     events 格式：[{"time": "ISO时间戳", ...其他字段}, ...]
     start / end: ISO 8601 时间戳
     """
+    if not isinstance(events, (list, tuple)):
+        return {"success": False, "operator": "time_range_filter", "error": "events 必须是列表"}
     try:
         s = _parse_iso(start)
         e = _parse_iso(end)
     except ValueError as ex:
-        return {"success": False, "error": f"时间范围解析失败: {ex}"}
+        return {"success": False, "operator": "time_range_filter", "error": f"时间范围解析失败: {ex}"}
+    if (s.tzinfo is None) != (e.tzinfo is None):
+        return {
+            "success": False,
+            "operator": "time_range_filter",
+            "error": "start 与 end 必须同时带时区或同时不带时区",
+        }
+    if s > e:
+        return {"success": False, "operator": "time_range_filter", "error": "start 不能晚于 end"}
+
+    aware = s.tzinfo is not None
     in_range = []
+    skipped = 0
     for ev in events:
         try:
             t = _parse_iso(ev.get("time"))
-        except (ValueError, AttributeError):
+        except (ValueError, AttributeError, TypeError):
+            skipped += 1
             continue
-        if t is None:
-            continue
-        if s.tzinfo is not None and t.tzinfo is None:
+        if aware and t.tzinfo is None:
             t = t.replace(tzinfo=s.tzinfo)
+        elif not aware and t.tzinfo is not None:
+            skipped += 1
+            continue
         if s <= t <= e:
             in_range.append(ev)
+
+    skip_note = f"，跳过 {skipped} 条时间格式不一致或无效事件" if skipped else ""
     return {
         "success": True,
         "operator": "time_range_filter",
         "result": in_range,
         "count": len(in_range),
-        "explanation": f"共 {len(events)} 条事件，其中 {len(in_range)} 条落在 [{start}, {end}] 范围内",
+        "skipped": skipped,
+        "explanation": f"共 {len(events)} 条事件，其中 {len(in_range)} 条落在 [{start}, {end}] 范围内{skip_note}",
     }
 
 
@@ -434,20 +534,29 @@ def time_series_resample(times: list, values: list, interval_hours: Any) -> dict
     times: ISO 时间戳列表（升序）；values: 对应数值列表；interval_hours: 桶宽（小时）
     返回每个时间桶的 [桶起, 桶止, 均值]。
     """
+    if not isinstance(times, (list, tuple)) or not isinstance(values, (list, tuple)):
+        return {"success": False, "operator": "time_series_resample", "error": "times 与 values 必须是列表"}
     if len(times) != len(values):
-        return {"success": False, "error": "times 与 values 长度不一致"}
+        return {"success": False, "operator": "time_series_resample", "error": "times 与 values 长度不一致"}
     if not times:
-        return {"success": False, "error": "时序数据为空"}
+        return {"success": False, "operator": "time_series_resample", "error": "时序数据为空"}
     try:
-        parsed = [( _parse_iso(t), float(v)) for t, v in zip(times, values)]
+        parsed = [(_parse_iso(t), float(v)) for t, v in zip(times, values)]
         iv = _to_float(interval_hours)
     except (ValueError, TypeError) as e:
-        return {"success": False, "error": f"参数解析失败: {e}"}
+        return {"success": False, "operator": "time_series_resample", "error": f"参数解析失败: {e}"}
+    if iv <= 0:
+        return {"success": False, "operator": "time_series_resample", "error": "重采样间隔必须大于 0"}
+    if len({t.tzinfo is not None for t, _ in parsed}) > 1:
+        return {"success": False, "operator": "time_series_resample", "error": "times 必须同时带时区或同时不带时区"}
+
     parsed.sort(key=lambda x: x[0])
+    bucket_size_s = int(round(iv * 3600))
+    if bucket_size_s <= 0:
+        return {"success": False, "operator": "time_series_resample", "error": "重采样间隔过小"}
     buckets: dict[int, list] = {}
     for t, v in parsed:
         # 用 Unix 时间戳对齐桶（统一用 int 避免浮点字符串问题）
-        bucket_size_s = int(round(iv * 3600))
         key = int(t.timestamp() // bucket_size_s) * bucket_size_s
         buckets.setdefault(key, []).append(v)
     result = []
@@ -480,6 +589,8 @@ def _bearing(lat1, lon1, lat2, lon2):
 
 def _parse_iso(s: str) -> datetime:
     """解析 ISO 8601 时间戳，兼容带/不带时区的格式。"""
+    if not isinstance(s, str) or not s.strip():
+        raise ValueError("时间戳必须是非空字符串")
     s = s.strip()
     # Python 3.11+ fromisoformat 支持 Z；旧版本替换
     s = s.replace("Z", "+00:00")

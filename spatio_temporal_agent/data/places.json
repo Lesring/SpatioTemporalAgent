@@ -371,16 +371,6 @@
       ]
     },
     {
-      "name": "苏州",
-      "lat": 31.3015,
-      "lon": 120.5898,
-      "type": "city",
-      "aliases": [
-        "苏州市",
-        "Suzhou"
-      ]
-    },
-    {
       "name": "台北",
       "lat": 25.033,
       "lon": 121.5654,
@@ -1152,11 +1142,65 @@
         "secondary"
       ],
       "_origin": "nominatim"
+    },
+    {
+      "name": "香港",
+      "lat": 22.3193,
+      "lon": 114.1694,
+      "type": "city",
+      "aliases": [
+        "香港特别行政区",
+        "Hong Kong",
+        "HK"
+      ]
+    },
+    {
+      "name": "澳门",
+      "lat": 22.1987,
+      "lon": 113.5439,
+      "type": "city",
+      "aliases": [
+        "澳门特别行政区",
+        "Macau",
+        "Macao"
+      ]
+    },
+    {
+      "name": "故宫",
+      "lat": 39.9163,
+      "lon": 116.3972,
+      "type": "landmark",
+      "aliases": [
+        "北京故宫",
+        "紫禁城",
+        "故宫博物院",
+        "Forbidden City"
+      ]
+    },
+    {
+      "name": "西湖",
+      "lat": 30.2431,
+      "lon": 120.15,
+      "type": "landmark",
+      "aliases": [
+        "杭州西湖",
+        "West Lake"
+      ]
+    },
+    {
+      "name": "外滩",
+      "lat": 31.2397,
+      "lon": 121.49,
+      "type": "landmark",
+      "aliases": [
+        "上海外滩",
+        "The Bund"
+      ]
     }
   ],
   "_meta": {
     "version": 1,
-    "updated_at": "2026-10-18",
-    "note": "地名词典。Nominatim 在线解析成功后会回填此文件。"
+    "updated_at": "2026-11-11",
+    "note": "地名词典。坐标为城市中心或地标近似位置；Nominatim 在线解析成功后会回填此文件。"
   }
 }
