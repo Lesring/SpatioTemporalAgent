@@ -51,6 +51,7 @@ def demo_operators() -> None:
             a=[31.30, 121.47],
             b=[31.23, 121.55],
         )),
+        ("resolve_place", dict(place="上海", use_online=False)),
 
         # ── 时间算子 ──
         ("temporal_distance", dict(
@@ -96,7 +97,10 @@ def demo_knowledge_base() -> None:
     queries = [
         "计算两个城市之间的距离",
         "判断某个点是否在多边形内部",
-        "生成缓冲区",
+        "生成半径5000米的缓冲区",
+        "把北京时间 2026-10-18 08:00 换算成伦敦时间",
+        "折线长度",
+        "上海在哪里",
     ]
     for q in queries:
         print(f"  查询：{q}")
@@ -109,6 +113,14 @@ def demo_error_handling() -> None:
     print("【演示3】错漏案例（业务容错）")
     bad = call_operator("haversine_distance", lat1="abc", lon1=1, lat2=2, lon2=3)
     print(f"  参数缺失/错误：{bad}")
+    mixed = call_operator(
+        "temporal_distance",
+        t1="2026-10-18T08:00:00+08:00",
+        t2="2026-10-18T02:00:00",
+    )
+    print(f"  时区混用：{mixed}")
+    negative = call_operator("buffer_circle", lat=0, lon=0, radius_m=-100)
+    print(f"  负半径：{negative}")
     unknown = call_operator("nonexistent_operator", foo=1)
     print(f"  未知算子：{unknown}")
     print()

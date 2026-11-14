@@ -6,7 +6,7 @@
 > 本包中 **B 层**提供 `TaskExecutor` + HTTP API（`/v1/ask`、`/v1/ask/batch`）。
 
 核心功能：
-- **16 个基本算子**（空间 12 + 时间 4，支持 LLM function calling）
+- **16 个基本算子**（11 个空间计算 + 1 个地名解析 + 4 个时间，支持 LLM function calling）
 - **地名自动解析**：自然语言提及地名时自动查本地词典 → 联网 Nominatim 兜底 → **写回数据库**
 - **多步任务编排**：智能体可串联多个算子完成复杂查询
 - **固定结构过程响应**：`answer` + `process.steps` + `meta`（供前端与评测）
@@ -18,14 +18,13 @@
 ```
 spatio_temporal_agent/
 ├── __init__.py
-├── __main__.py              # python -m 入口
+├── __main__.py              # python3 -m 入口
 ├── main.py                  # 交互式 CLI 入口
 ├── demo_offline.py          # 离线演示（无需 LLM，验证算子+知识库+容错）
 ├── test_llm.py              # 端到端 LLM 测试（6 个场景，含地名/时间算子）
 ├── evaluate.py              # 量化评测（8 用例，输出三类准确率指标）
 ├── geocoding.py             # 地名解析器（本地词典 + Nominatim 在线兜底 + 写回 places.json）
-├── config.json              # LLM 配置（已填入 Agnes-AI API Key）
-├── config_template.json     # 配置模板（新建配置时使用）
+├── config_template.json     # 配置模板；本地 config.json 需自行创建（已被 gitignore）
 ├── README.md
 ├── 中期检查演示脚本.md
 │
@@ -50,13 +49,15 @@ spatio_temporal_agent/
 │   └── server.py            # FastAPI：/v1/ask、/v1/ask/batch
 │
 └── data/                    # 【数据层】
-    ├── knowledge_items.json # 领域知识条目（8 条）
-    └── places.json          # 地名词典（Nominatim 可自动写回扩充）
+    ├── knowledge_items.json # 领域知识条目（22 条：16 算子 + 6 概念）
+    └── places.json          # 地名词典（117 条；Nominatim 可自动写回扩充）
 ```
+
+包外另有 `tests/`（A 层单测与 A-B 联调）、`docs/operators.md`（算子清单）、`tools/kb_coverage.py`（知识库覆盖检查）。
 
 ## 2. 支持的 16 个基本算子
 
-### 空间算子（12 个）
+### 空间与地名算子（12 个）
 
 | 算子名 | 功能 | 主要参数 |
 |--------|------|----------|
@@ -68,16 +69,16 @@ spatio_temporal_agent/
 | `bounding_box_overlap` | 两个边界框是否重叠 | 两个 BBox（各 4 个数值） |
 | `buffer_circle` | 圆形缓冲区边界框 | 圆心、半径 |
 | `nearest_point` | 找最近点（多候选点中距离目标最近者） | 目标点、候选点列表 |
-| `polygon_centroid` | 多边形质心坐标 | 多边形顶点 |
+| `polygon_centroid` | 多边形面积加权质心（局部平面近似） | 多边形顶点 |
 | `line_length` | 折线/线段总长度（米） | 折线顶点列表 |
-| `angle_between` | 两个方位角之差（度） | 两个角度 |
+| `angle_between` | 以某点为顶点的两条射线夹角（度） | 顶点、两个端点 |
 | `resolve_place` | **地名 → 坐标解析**（见下方说明） | 地名（自然语言） |
 
 ### 时间算子（4 个）
 
 | 算子名 | 功能 | 主要参数 |
 |--------|------|----------|
-| `temporal_distance` | 两个时间戳之间的时间差（秒/分钟/小时） | 两个 ISO 8601 时间戳 |
+| `temporal_distance` | 两个时间戳之间的时间差（小时） | 两个 ISO 8601 时间戳 |
 | `timezone_convert` | 时区转换（如 UTC → 北京） | 时间戳、源时区、目标时区 |
 | `time_range_filter` | 过滤时间范围内的事件 | 事件时间列表、起止时间 |
 | `time_series_resample` | 时间序列重采样（按时间间隔取均值） | 数据点列表、重采样间隔 |
@@ -97,14 +98,14 @@ resolve_place(name)
   3. 全部未命中 → 返回失败信息，LLM 告知用户
 ```
 
-当前词典已收录 55+ 地名（北京、上海、广州、黄山、故宫、西湖、外滩等），并含中英文/拼音别名。
+当前词典已收录 117 条地名（含 31 个省级行政中心，以及北京、上海、广州、黄山、故宫、西湖、外滩等），并含中英文/拼音别名。
 
 ## 3. 使用方式
 
 ### 3.1 安装依赖
 
 ```bash
-pip install -r requirements.txt   # 仅需 httpx
+pip install -r requirements.txt   # 依赖见 requirements.txt
 ```
 
 ### 3.2 配置 LLM（交互式运行需要）
@@ -128,24 +129,24 @@ export LLM_MODEL=...
 ### 3.3 离线演示（无需 LLM，推荐先跑）
 
 ```bash
-python -m spatio_temporal_agent.demo_offline
+python3 -m spatio_temporal_agent.demo_offline
 ```
 
 演示三块内容：
 1. 算子直接调用（验证计算正确性）
 2. 知识库检索（验证领域知识命中）
-3. 错漏案例（参数错误 / 未知算子 的容错）
+3. 错漏案例（参数错误、时区混用、负半径、未知算子的容错）
 
 ### 3.4 端到端 LLM 测试（6 个场景，含地名自动解析与时间算子）
 
 ```bash
-python -m spatio_temporal_agent.test_llm
+python3 -m spatio_temporal_agent.test_llm
 ```
 
 ### 3.5 量化评测（输出三类准确率指标）
 
 ```bash
-python -m spatio_temporal_agent.evaluate
+python3 -m spatio_temporal_agent.evaluate
 ```
 
 - **算子选择准确率**：LLM 是否正确选到目标算子
@@ -155,21 +156,21 @@ python -m spatio_temporal_agent.evaluate
 ### 3.6 启动 HTTP API（B↔C 对接）
 
 ```bash
-python -m spatio_temporal_agent.api.server
+python3 -m spatio_temporal_agent.api.server
 # 默认 http://0.0.0.0:8000
 # 可选：set AGENT_MAX_WORKERS=4
 ```
 
 ```bash
 # 单条
-curl -X POST http://127.0.0.1:8000/v1/ask ^
-  -H "Content-Type: application/json" ^
-  -d "{\"id\":\"1\",\"query\":\"计算上海到北京的距离\"}"
+curl -X POST http://127.0.0.1:8000/v1/ask \
+  -H "Content-Type: application/json" \
+  -d '{"id":"1","query":"计算上海到北京的距离"}'
 
 # 批量（多线程，按 id 回填）
-curl -X POST http://127.0.0.1:8000/v1/ask/batch ^
-  -H "Content-Type: application/json" ^
-  -d "{\"items\":[{\"id\":\"a\",\"query\":\"...\"},{\"id\":\"b\",\"query\":\"...\"}]}"
+curl -X POST http://127.0.0.1:8000/v1/ask/batch \
+  -H "Content-Type: application/json" \
+  -d '{"items":[{"id":"a","query":"计算上海到北京的距离"},{"id":"b","query":"上海在哪里"}]}'
 ```
 
 完整字段说明见根目录 `ABC对接指南.md`；样例 JSON 见 `examples/response_example.json`。
@@ -177,9 +178,9 @@ curl -X POST http://127.0.0.1:8000/v1/ask/batch ^
 ### 3.7 交互式运行
 
 ```bash
-python -m spatio_temporal_agent
+python3 -m spatio_temporal_agent
 # 或
-python spatio_temporal_agent/main.py
+python3 spatio_temporal_agent/main.py
 ```
 
 输入自然语言地理/时间计算问题，例如：
@@ -188,6 +189,15 @@ python spatio_temporal_agent/main.py
 - "以 (31.23,121.47) 为圆心生成 5000 米缓冲区"
 - "上海到黄山的方位角"
 - "2024-03-01T08:00:00Z 到 2024-03-01T18:30:00+08:00 相隔多久"
+
+### 3.8 A 层自检
+
+```bash
+python3 -m unittest discover -s tests
+python3 tools/kb_coverage.py
+```
+
+单测不依赖网络和 LLM；覆盖度脚本输出 16/16 算子覆盖与检索 top-1/top-3。
 
 ## 4. 智能体执行流程
 
@@ -222,7 +232,7 @@ LLM 组织最终自然语言回答
 
 当 LLM 调用 `resolve_place(name)` 时，`geocoding.py` 中的 `Geocoder` 执行三层解析：
 
-1. **本地词典**（`data/places.json`，55+ 地名）：命中即返回，毫秒级
+1. **本地词典**（`data/places.json`，117 条地名）：命中即返回，毫秒级
 2. **Nominatim 在线兜底**（OpenStreetMap 免费接口，无需 Key）：本地未命中时联网查询
 3. **写回数据库**：在线命中后自动追加到 `places.json`，下次同类地名直接离线命中
 

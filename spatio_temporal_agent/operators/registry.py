@@ -121,13 +121,14 @@ register(
             "lon": {"type": "number", "description": "待判断点的经度"},
             "polygon": {
                 "type": "array",
+                "minItems": 3,
                 "items": {
                     "type": "array",
                     "items": {"type": "number"},
                     "minItems": 2,
                     "maxItems": 2,
                 },
-                "description": "多边形顶点列表，每个顶点为 [纬度, 经度]",
+                "description": "多边形顶点列表，至少 3 个顶点，每个顶点为 [纬度, 经度]",
             },
         },
         "required": ["lat", "lon", "polygon"],
@@ -143,13 +144,14 @@ register(
         "properties": {
             "polygon": {
                 "type": "array",
+                "minItems": 3,
                 "items": {
                     "type": "array",
                     "items": {"type": "number"},
                     "minItems": 2,
                     "maxItems": 2,
                 },
-                "description": "多边形顶点列表，每个顶点为 [纬度, 经度]",
+                "description": "多边形顶点列表，至少 3 个顶点，每个顶点为 [纬度, 经度]",
             },
         },
         "required": ["polygon"],
@@ -171,6 +173,7 @@ register(
                     "min_lon": {"type": "number"},
                     "max_lon": {"type": "number"},
                 },
+                "required": ["min_lat", "max_lat", "min_lon", "max_lon"],
                 "description": "第一个边界框",
             },
             "bbox2": {
@@ -181,6 +184,7 @@ register(
                     "min_lon": {"type": "number"},
                     "max_lon": {"type": "number"},
                 },
+                "required": ["min_lat", "max_lat", "min_lon", "max_lon"],
                 "description": "第二个边界框",
             },
         },
@@ -191,7 +195,7 @@ register(
 register(
     "buffer_circle",
     geo_operators.buffer_circle,
-    "以某点为圆心，生成指定半径（米）的圆形缓冲区的边界框。",
+    "以某点为圆心，生成指定半径（米）的缓冲区边界框；结果是矩形，不是圆形多边形，适合粗筛。",
     {
         "type": "object",
         "properties": {
@@ -214,6 +218,7 @@ register(
             "target_lon": {"type": "number", "description": "目标点经度"},
             "candidates": {
                 "type": "array",
+                "minItems": 1,
                 "items": {
                     "type": "object",
                     "properties": {
@@ -233,14 +238,15 @@ register(
 register(
     "polygon_centroid",
     geo_operators.polygon_centroid,
-    "计算多边形顶点集的质心（顶点算术平均）。",
+    "计算多边形面积加权质心（局部平面近似）；退化时回退顶点平均。",
     {
         "type": "object",
         "properties": {
             "polygon": {
                 "type": "array",
+                "minItems": 3,
                 "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                "description": "多边形顶点列表，每个顶点为 [纬度, 经度]",
+                "description": "多边形顶点列表，至少 3 个顶点，每个顶点为 [纬度, 经度]",
             },
         },
         "required": ["polygon"],
@@ -256,8 +262,9 @@ register(
         "properties": {
             "line": {
                 "type": "array",
+                "minItems": 2,
                 "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                "description": "折线坐标串，每个点为 [纬度, 经度]，按行进顺序",
+                "description": "折线坐标串，至少 2 个点，每个点为 [纬度, 经度]，按行进顺序",
             },
         },
         "required": ["line"],
@@ -282,7 +289,7 @@ register(
 register(
     "temporal_distance",
     geo_operators.temporal_distance,
-    "计算两个 ISO 8601 时间戳之间的时间间隔（小时），并给出人类可读描述。",
+    "计算两个 ISO 8601 时间戳之间的时间间隔（小时）。两个时间戳必须同时带时区或同时不带时区。",
     {
         "type": "object",
         "properties": {
@@ -311,12 +318,13 @@ register(
 register(
     "time_range_filter",
     geo_operators.time_range_filter,
-    "从带时间戳的事件列表中筛选出落在 [start, end] 时间范围内的条目。",
+    "从带时间戳的事件列表中筛选出落在 [start, end] 时间范围内的条目；start 与 end 必须同时带时区或同时不带时区。",
     {
         "type": "object",
         "properties": {
             "events": {
                 "type": "array",
+                "minItems": 1,
                 "items": {"type": "object", "properties": {"time": {"type": "string"}}, "required": ["time"]},
                 "description": "事件列表，每个事件至少含 time 字段（ISO 时间戳）",
             },
@@ -334,8 +342,8 @@ register(
     {
         "type": "object",
         "properties": {
-            "times": {"type": "array", "items": {"type": "string"}, "description": "ISO 时间戳列表（升序）"},
-            "values": {"type": "array", "items": {"type": "number"}, "description": "对应数值列表"},
+            "times": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "ISO 时间戳列表（升序）"},
+            "values": {"type": "array", "minItems": 1, "items": {"type": "number"}, "description": "对应数值列表，长度与 times 一致"},
             "interval_hours": {"type": "number", "description": "桶宽（小时）"},
         },
         "required": ["times", "values", "interval_hours"],
@@ -368,6 +376,7 @@ def _resolve_place(place: str, use_online: bool = True) -> dict:
             "rate_limited": "Nominatim 返回 429 限速，属暂时性故障，直接告知用户稍后重试，**不要换写法反复尝试**。",
             "blocked": "Nominatim 持续拒绝本机 IP（403），属持续性限制，重试无效。可告知用户：在线地理编码暂不可用，请直接提供该地经纬度，或改用本地词典已收录的地名。",
             "network_error": "网络临时异常，直接告知用户稍后重试，**不要换写法反复尝试**。",
+            "unavailable": "在线地理编码依赖 httpx，当前不可用；请用户提供经纬度，或改用本地词典已收录地名。",
         }.get(err_kind, "如实告知用户解析失败的原因")
         return {
             "success": False,
@@ -434,9 +443,9 @@ def call_operator(name: str, **kwargs) -> dict:
     而非抛出异常，便于 LLM 在工具调用失败时获得可读反馈。
     """
     if name not in _OPERATOR_REGISTRY:
-        return {"success": False, "error": f"未知算子: {name}"}
+        return {"success": False, "operator": name, "error": f"未知算子: {name}"}
     func, _ = _OPERATOR_REGISTRY[name]
     try:
         return func(**_coerce_args(kwargs))
     except Exception as e:
-        return {"success": False, "error": f"算子 {name} 执行出错: {e}"}
+        return {"success": False, "operator": name, "error": f"算子 {name} 执行出错: {e}"}
