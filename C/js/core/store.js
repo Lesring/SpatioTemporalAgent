@@ -1,0 +1,347 @@
+(function (S) {
+  'use strict';
+  const { reactive, computed, watch, markRaw } = Vue;
+  const u = S.util;
+
+  const DEFAULT_SETTINGS = {
+    baseUrl: 'http://127.0.0.1:8000',
+    timeoutSec: 120,
+    mode: 'batch', // batch | single
+    batchSize: 8,
+    concurrency: 2,
+    repeats: 1,
+    theme: 'auto',
+    basemap: 'auto',
+    basemapV: 2,
+    animate: true,
+    autoHealth: true,
+  };
+
+  const lsGet = (k, d) => { try { const v = localStorage.getItem('sta.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem('sta.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+
+  // ---- IndexedDB：历史与评测记录（体积较大，不放 localStorage）----
+  const idb = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB 不可用'));
+      const r = indexedDB.open('sta-c-part', 1);
+      r.onupgradeneeded = () => { const db = r.result; db.createObjectStore('history', { keyPath: 'id' }); db.createObjectStore('runs', { keyPath: 'id' }); };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    }));
+    const tx = async (store, mode, fn) => {
+      const db = await open();
+      return new Promise((resolve, reject) => {
+        const t = db.transaction(store, mode);
+        const req = fn(t.objectStore(store));
+        t.oncomplete = () => resolve(req ? req.result : undefined);
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error);
+      });
+    };
+    return {
+      all: store => tx(store, 'readonly', s => s.getAll()),
+      put: (store, v) => tx(store, 'readwrite', s => s.put(JSON.parse(JSON.stringify(v)))),
+      del: (store, k) => tx(store, 'readwrite', s => s.delete(k)),
+      clear: store => tx(store, 'readwrite', s => s.clear()),
+    };
+  })();
+
+  const state = reactive({
+    settings: (() => {
+      // 旧版默认底图是 OSM（易被拦截），首次升级时一律改为 auto
+      const saved = lsGet('settings', {});
+      return { ...DEFAULT_SETTINGS, ...(saved.basemapV === 2 ? saved : { ...saved, basemap: 'auto', basemapV: 2 }) };
+    })(),
+    criteria: { ...S.evaluator.DEFAULT_CRITERIA, ...lsGet('criteria', {}) },
+    testset: (() => {
+      const saved = lsGet('testset', null);
+      if (Array.isArray(saved) && saved.length) return saved.map(S.testset.normalizeCase);
+      return S.testset.defaults();
+    })(),
+    conn: { status: 'unknown', health: null, error: '', checkedAt: 0, checking: false },
+    ops: { loaded: false, loading: false, names: [], schemas: [], error: '' },
+    kb: (() => {
+      const saved = lsGet('kb', null);
+      const base = { items: S.kbSnapshot.items.map(x => ({ ...x })), source: 'snapshot', fileName: '', loadedAt: 0, extraPlanned: '' };
+      if (saved && Array.isArray(saved.items) && saved.items.length) return { ...base, ...saved };
+      return base;
+    })(),
+    ask: { query: lsGet('lastQuery', ''), running: false, startedAt: 0, error: '', current: null, history: [] },
+    selfcheck: { running: false, ts: 0, mode: '', results: [] },
+    evalState: { running: false, stopping: false, progress: { done: 0, total: 0, phase: '' }, runs: [], selectedRunId: null, compareIds: [], error: '' },
+    ui: { page: 'ask', evalTab: 'testset', sideOpen: false, askDraft: '' },
+    toasts: [],
+    persist: { ok: true, msg: '' },
+  });
+
+  // ---------- 持久化 ----------
+  watch(() => state.settings, v => lsSet('settings', v), { deep: true });
+  watch(() => state.criteria, v => lsSet('criteria', v), { deep: true });
+  watch(() => state.testset, v => lsSet('testset', v), { deep: true });
+  watch(() => state.kb, v => lsSet('kb', { items: v.items, source: v.source, fileName: v.fileName, loadedAt: v.loadedAt, extraPlanned: v.extraPlanned }), { deep: true });
+  watch(() => state.ask.query, v => lsSet('lastQuery', v));
+
+  S.api.configure({ getBase: () => state.settings.baseUrl, getTimeoutMs: () => Math.max(5, state.settings.timeoutSec) * 1000 });
+
+  // ---------- 提示 ----------
+  let toastSeq = 0;
+  function toast(msg, type = 'info', ms = 3600) {
+    const t = { id: ++toastSeq, msg: String(msg), type };
+    state.toasts.push(t);
+    setTimeout(() => { const i = state.toasts.findIndex(x => x.id === t.id); if (i >= 0) state.toasts.splice(i, 1); }, ms);
+  }
+
+  // ---------- 主题 ----------
+  const mq = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-color-scheme: dark)') : null;
+  function applyTheme() {
+    const t = state.settings.theme;
+    const dark = t === 'dark' || (t === 'auto' && mq && mq.matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  }
+  watch(() => state.settings.theme, applyTheme);
+  if (mq && mq.addEventListener) mq.addEventListener('change', applyTheme);
+
+  // ---------- 路由（hash）----------
+  const PAGES = ['ask', 'eval', 'kb', 'ops', 'service', 'help'];
+  const EVAL_TABS = ['testset', 'run', 'dashboard', 'cases', 'failures', 'compare', 'report'];
+  function parseHash() {
+    const [, page, sub] = (location.hash || '').split('/');
+    state.ui.page = PAGES.includes(page) ? page : 'ask';
+    if (state.ui.page === 'eval' && EVAL_TABS.includes(sub)) state.ui.evalTab = sub;
+    state.ui.sideOpen = false;
+  }
+  function go(page, sub) {
+    const h = '#/' + page + (sub ? '/' + sub : '');
+    if (location.hash === h) parseHash(); else location.hash = h;
+  }
+  window.addEventListener('hashchange', parseHash);
+
+  // ---------- 派生数据 ----------
+  const opNames = computed(() => (state.ops.names.length ? state.ops.names : Object.keys(S.opMeta)));
+  const kbCoverage = computed(() => S.kb.buildCoverage(state.kb.items, opNames.value, state.kb.extraPlanned));
+  const kbCtx = computed(() => ({ opToTitles: kbCoverage.value.opToTitles }));
+  const runs = computed(() => [...state.evalState.runs].sort((a, b) => b.createdAt - a.createdAt));
+  const viewRun = computed(() => runs.value.find(r => r.id === state.evalState.selectedRunId) || runs.value[0] || null);
+  const summary = computed(() => (viewRun.value ? S.evaluator.summarize(viewRun.value.trials, state.criteria, kbCtx.value) : null));
+
+  // ---------- 动作 ----------
+  async function checkHealth(silent = false) {
+    const c = state.conn;
+    if (c.checking) return;
+    c.checking = true;
+    try {
+      const { data } = await S.api.health();
+      c.health = data;
+      c.status = data.status === 'ok' ? 'online' : 'starting';
+      c.error = '';
+      if (Array.isArray(data.operators) && data.operators.length && !state.ops.loaded) state.ops.names = data.operators;
+    } catch (e) {
+      c.status = 'offline';
+      c.error = e.message;
+      if (!silent) toast(e.message, 'error', 6000);
+    } finally {
+      c.checkedAt = Date.now();
+      c.checking = false;
+    }
+  }
+
+  async function loadOperators() {
+    const o = state.ops;
+    if (o.loading) return;
+    o.loading = true;
+    try {
+      const { data } = await S.api.operators();
+      o.names = Array.isArray(data.operators) ? data.operators : [];
+      o.schemas = Array.isArray(data.schemas) ? data.schemas : Object.values(data.schemas || {});
+      o.loaded = true;
+      o.error = '';
+    } catch (e) {
+      o.error = e.message;
+    } finally {
+      o.loading = false;
+    }
+  }
+
+  async function syncKnowledgeFromApi() {
+    try {
+      const r = await S.api.knowledge();
+      if (r && r.data) { state.kb.items = S.kb.parseItems(r.data); state.kb.source = 'api'; state.kb.fileName = ''; state.kb.loadedAt = Date.now(); return true; }
+    } catch (e) { /* 可选端点，忽略 */ }
+    return false;
+  }
+
+  let askCtrl = null;
+  async function ask(query) {
+    const q = String(query || '').trim();
+    const a = state.ask;
+    if (!q || a.running) return null;
+    a.running = true;
+    a.error = '';
+    a.startedAt = Date.now();
+    askCtrl = new AbortController();
+    const id = 'ui-' + Date.now().toString(36);
+    try {
+      const { data, ms } = await S.api.ask(id, q, { signal: askCtrl.signal });
+      const entry = { id, query: q, ts: Date.now(), clientMs: ms, raw: markRaw(data) };
+      a.current = entry;
+      a.history.unshift(entry);
+      if (a.history.length > 60) a.history.length = 60;
+      idb.put('history', entry).catch(() => {});
+      const bad = S.model.validate(data).filter(i => i.level === 'error');
+      if (bad.length) toast(`响应与 schema 1.0 契约有 ${bad.length} 处不符（见「服务与联调」自检）`, 'warn', 5000);
+      return entry;
+    } catch (e) {
+      if (e.kind !== 'abort') a.error = e.message;
+      return null;
+    } finally {
+      a.running = false;
+      askCtrl = null;
+    }
+  }
+  const cancelAsk = () => { if (askCtrl) askCtrl.abort(); };
+
+  async function loadHistoryEntry(e) { state.ask.current = e; state.ask.query = e.query; }
+  async function deleteHistory(id) {
+    const i = state.ask.history.findIndex(x => x.id === id);
+    if (i >= 0) state.ask.history.splice(i, 1);
+    if (state.ask.current && state.ask.current.id === id) state.ask.current = null;
+    idb.del('history', id).catch(() => {});
+  }
+  async function clearHistory() { state.ask.history.splice(0); state.ask.current = null; idb.clear('history').catch(() => {}); }
+
+  const persistRun = run => idb.put('runs', run).catch(() => { state.persist.ok = false; state.persist.msg = '评测记录无法写入浏览器存储，刷新后可能丢失，请及时导出。'; });
+
+  let evalCtrl = null;
+  async function runEvaluation(opts) {
+    const ev = state.evalState;
+    if (ev.running) return null;
+    const st = state.settings;
+    const o = { label: '', note: '', repeats: st.repeats, mode: st.mode, batchSize: st.batchSize, concurrency: st.concurrency, cases: [], ...opts };
+    const jobs = [];
+    o.cases.forEach(c => { for (let r = 1; r <= o.repeats; r++) jobs.push({ key: o.repeats > 1 ? `${c.id}#${r}` : c.id, caseId: c.id, repeat: r, case: u.clone(c), raw: null, error: null }); });
+    if (!jobs.length) { toast('没有选中的测试用例', 'warn'); return null; }
+
+    const run = reactive({
+      id: u.uid('run'), label: o.label || `评测 ${u.fmtDateTime(Date.now())}`, note: o.note || '', createdAt: Date.now(), durationMs: 0, baseUrl: st.baseUrl, model: '',
+      mode: o.mode, batchSize: o.batchSize, repeats: o.repeats, status: 'running', trials: jobs,
+    });
+    const trials = run.trials; // 通过响应式代理修改，页面才能实时刷新进度
+    ev.runs.push(run);
+    ev.selectedRunId = run.id;
+    ev.running = true; ev.stopping = false; ev.error = '';
+    ev.progress = { done: 0, total: trials.length, phase: '准备中' };
+    evalCtrl = new AbortController();
+    const signal = evalCtrl.signal;
+    const timeoutMs = Math.max(5, st.timeoutSec) * 1000;
+    const workers = Math.max(1, (state.conn.health && state.conn.health.max_workers) || 4);
+
+    try {
+      if (o.mode === 'batch') {
+        const size = u.clamp(Math.round(o.batchSize) || 8, 1, 50);
+        for (let i = 0; i < trials.length && !signal.aborted; i += size) {
+          const chunk = trials.slice(i, i + size);
+          ev.progress.phase = `批量请求 ${Math.floor(i / size) + 1}/${Math.ceil(trials.length / size)}（${chunk.length} 条）`;
+          try {
+            const { data } = await S.api.batch(chunk.map(j => ({ id: j.key, query: j.case.query })), { signal, timeoutMs: timeoutMs * Math.max(1, Math.ceil(chunk.length / workers)) });
+            const byId = new Map((data.results || []).map(r => [String(r.id), r]));
+            chunk.forEach(t => {
+              const r = byId.get(t.key);
+              if (r) t.raw = markRaw(r); else t.error = { kind: 'missing', message: '批量响应中缺少该 id' };
+            });
+          } catch (e) {
+            if (e.kind === 'abort') break;
+            chunk.forEach(t => { t.error = { kind: e.kind, message: e.message }; });
+          }
+          ev.progress.done += chunk.length;
+        }
+      } else {
+        let next = 0;
+        ev.progress.phase = `逐条请求（并发 ${o.concurrency}）`;
+        const worker = async () => {
+          while (!signal.aborted) {
+            const t = trials[next++];
+            if (!t) return;
+            try {
+              const { data } = await S.api.ask(t.key, t.case.query, { signal, timeoutMs });
+              t.raw = markRaw(data);
+            } catch (e) {
+              if (e.kind === 'abort') { next = trials.length; return; }
+              t.error = { kind: e.kind, message: e.message };
+            }
+            ev.progress.done++;
+          }
+        };
+        await Promise.all(Array.from({ length: Math.max(1, Math.min(8, o.concurrency)) }, worker));
+      }
+    } finally {
+      const aborted = signal.aborted;
+      run.trials = run.trials.filter(t => t.raw || t.error);
+      run.durationMs = Date.now() - run.createdAt;
+      run.status = aborted ? 'stopped' : 'done';
+      const first = run.trials.find(t => t.raw && t.raw.meta && t.raw.meta.model);
+      run.model = first ? first.raw.meta.model : '';
+      ev.running = false; ev.stopping = false; evalCtrl = null;
+      ev.progress.phase = aborted ? '已中止' : '已完成';
+      if (run.trials.length) persistRun(run); else ev.runs.splice(ev.runs.indexOf(run), 1);
+    }
+    return run;
+  }
+  const stopEvaluation = () => { if (evalCtrl) { state.evalState.stopping = true; evalCtrl.abort(); } };
+
+  function regrade(run) {
+    const byId = new Map(state.testset.map(c => [c.id, c]));
+    let n = 0;
+    run.trials.forEach(t => { const c = byId.get(t.caseId); if (c) { t.case = u.clone(c); n++; } });
+    persistRun(run);
+    return n;
+  }
+  function renameRun(run, label, note) { run.label = label; if (note !== undefined) run.note = note; persistRun(run); }
+  function deleteRun(run) {
+    const i = state.evalState.runs.findIndex(r => r.id === run.id);
+    if (i >= 0) state.evalState.runs.splice(i, 1);
+    state.evalState.compareIds = state.evalState.compareIds.filter(x => x !== run.id);
+    idb.del('runs', run.id).catch(() => {});
+  }
+  function exportRunJson(run) { return JSON.stringify({ format: 'sta-run', version: 1, exportedAt: new Date().toISOString(), run }, null, 1); }
+  function importRunJson(text) {
+    const d = JSON.parse(text);
+    const run = d && d.format === 'sta-run' ? d.run : d;
+    if (!run || !Array.isArray(run.trials)) throw new Error('不是有效的评测记录文件（缺少 trials）');
+    run.trials.forEach(t => { if (t.raw) t.raw = markRaw(t.raw); });
+    if (state.evalState.runs.some(r => r.id === run.id)) run.id = u.uid('run');
+    run.label = (run.label || '导入的评测') + '（导入）';
+    run.status = run.status === 'running' ? 'stopped' : run.status || 'done';
+    const r = reactive(run);
+    state.evalState.runs.push(r);
+    state.evalState.selectedRunId = r.id;
+    persistRun(r);
+    return r;
+  }
+
+  async function init() {
+    applyTheme();
+    parseHash();
+    try {
+      const [h, r] = await Promise.all([idb.all('history'), idb.all('runs')]);
+      state.ask.history = h.sort((a, b) => b.ts - a.ts).slice(0, 60).map(x => { x.raw = markRaw(x.raw); return x; });
+      if (!state.ask.current && state.ask.history[0]) state.ask.current = state.ask.history[0];
+      state.evalState.runs = r.map(run => { run.trials.forEach(t => { if (t.raw) t.raw = markRaw(t.raw); }); if (run.status === 'running') run.status = 'stopped'; return reactive(run); });
+      state.evalState.selectedRunId = (runs.value[0] || {}).id || null;
+    } catch (e) {
+      state.persist.ok = false;
+      state.persist.msg = '浏览器存储不可用：历史与评测记录仅在本次会话内保留，请及时导出。';
+    }
+    await checkHealth(true);
+    if (state.conn.status === 'online') loadOperators();
+    setInterval(() => { if (state.settings.autoHealth && !document.hidden && !state.evalState.running && !state.ask.running) checkHealth(true); }, 15000);
+  }
+
+  S.store = {
+    state, DEFAULT_SETTINGS, PAGES, EVAL_TABS, opNames, kbCoverage, kbCtx, runs, viewRun, summary,
+    toast, go, applyTheme, checkHealth, loadOperators, syncKnowledgeFromApi, ask, cancelAsk, loadHistoryEntry, deleteHistory, clearHistory,
+    runEvaluation, stopEvaluation, regrade, renameRun, deleteRun, exportRunJson, importRunJson, persistRun, init, idb, lsGet, lsSet,
+    resetAllData: async () => { Object.keys(localStorage).filter(k => k.startsWith('sta.')).forEach(k => localStorage.removeItem(k)); await Promise.all([idb.clear('history'), idb.clear('runs')]).catch(() => {}); },
+  };
+})(window.STA = window.STA || {});

@@ -1,0 +1,201 @@
+(function (S) {
+  'use strict';
+  const u = S.util, M = S.model;
+  const OK = 'ok', WARN = 'warn', FAIL = 'fail';
+
+  // 空白问题：B 的 TaskExecutor 会直接返回结构完整的失败响应，不会调用大模型，因此「接口自检」零成本
+  const BLANK = ' ';
+  const REAL_Q = ['计算上海到北京的球面距离，并用公里表示。', '把北京时间 2026-10-18 08:00 换算成伦敦时间。'];
+
+  const res = (level, detail, sample) => ({ level, detail, sample: sample === undefined ? null : sample });
+  const lines = arr => arr.join('；');
+
+  function checkResp(raw, id, { expectSuccess } = {}) {
+    const issues = M.validate(raw);
+    const errs = issues.filter(i => i.level === 'error').map(i => `${i.path}：${i.msg}`);
+    const warns = issues.filter(i => i.level === 'warn').map(i => `${i.path}：${i.msg}`);
+    if (u.isObj(raw) && raw.id !== id) errs.push(`id：未原样返回（发送 ${JSON.stringify(id)}，收到 ${JSON.stringify(raw.id)}）`);
+    if (u.isObj(raw) && expectSuccess === false && raw.success !== false) errs.push('success：空问题应返回 success=false');
+    if (u.isObj(raw) && expectSuccess === true && raw.success !== true) errs.push(`success：期望 true，实际 ${raw.success}${raw.error ? '（' + raw.error + '）' : ''}`);
+    return { errs, warns };
+  }
+
+  const finish = (errs, warns, okText, sample) => (errs.length ? res(FAIL, lines(errs.slice(0, 4)) + (errs.length > 4 ? ` …共 ${errs.length} 项` : ''), sample)
+    : warns.length ? res(WARN, lines(warns.slice(0, 4)) + (warns.length > 4 ? ` …共 ${warns.length} 项` : ''), sample) : res(OK, okText, sample));
+
+  async function expectHttp(call, status, okText) {
+    try {
+      const r = await call();
+      return { accepted: r };
+    } catch (e) {
+      if (e.kind === 'http' && e.status === status) return { out: res(OK, `${okText}（${e.message.replace(/^HTTP \d+：/, '').slice(0, 90)}）`) };
+      return { out: res(FAIL, `期望 HTTP ${status}，实际：${e.message}`) };
+    }
+  }
+
+  const CHECKS = [
+    {
+      id: 'health', name: 'GET /health', desc: '探活：status / schema_version / model / max_workers / operators / stats',
+      async run(api) {
+        const { data } = await api.health();
+        const miss = ['status', 'schema_version', 'model', 'max_workers', 'operators', 'stats'].filter(k => !(k in data));
+        if (miss.length) return res(FAIL, '缺少字段：' + miss.join(', '), data);
+        if (data.schema_version !== '1.0') return res(FAIL, `schema_version 应为 "1.0"，实际 ${JSON.stringify(data.schema_version)}`, data);
+        if (!Array.isArray(data.operators) || !data.operators.length) return res(WARN, 'operators 为空', data);
+        if (data.status !== 'ok') return res(WARN, `status=${data.status}（服务仍在启动）`, data);
+        return res(OK, `status=ok · 模型 ${data.model || '（未返回）'} · 线程池 ${data.max_workers} · ${data.operators.length} 个算子`, data);
+      },
+    },
+    {
+      id: 'operators', name: 'GET /v1/operators', desc: '算子名 + function schema（算子目录页的数据源）',
+      async run(api) {
+        const { data } = await api.operators();
+        const errs = [], warns = [];
+        if (data.schema_version !== '1.0') errs.push('schema_version 不是 "1.0"');
+        if (!Array.isArray(data.operators)) errs.push('operators 应为数组');
+        const schemas = Array.isArray(data.schemas) ? data.schemas : null;
+        if (!schemas) errs.push('schemas 应为数组');
+        else {
+          const names = schemas.map(s => s && s.function && s.function.name);
+          schemas.forEach((s, i) => {
+            const fn = s && s.function;
+            if (!fn || !fn.name) errs.push(`schemas[${i}] 缺少 function.name`);
+            else {
+              if (!fn.description) warns.push(`${fn.name} 缺少 description（影响 LLM 选算子）`);
+              if (!fn.parameters || fn.parameters.type !== 'object') warns.push(`${fn.name} 的 parameters 不是 object schema`);
+            }
+          });
+          if (Array.isArray(data.operators) && u.canonical([...data.operators].sort()) !== u.canonical([...names].sort())) warns.push('operators 与 schemas 中的算子名不一致');
+        }
+        return finish(errs, warns, `${(data.operators || []).length} 个算子，schema 完整`, { operators: data.operators });
+      },
+    },
+    {
+      id: 'stats', name: 'GET /v1/stats', desc: '累计 success / failed 统计',
+      async run(api) {
+        const { data } = await api.stats();
+        const s = data.stats, errs = [], warns = [];
+        if (!u.isObj(s)) errs.push('stats 应为对象');
+        else {
+          ['total', 'success', 'failed'].forEach(k => { if (typeof s[k] !== 'number') errs.push(`stats.${k} 应为数字`); });
+          if (!errs.length && s.success + s.failed > s.total) warns.push('success + failed 大于 total，统计口径可能有误');
+        }
+        return finish(errs, warns, `total=${s && s.total} · success=${s && s.success} · failed=${s && s.failed}`, data);
+      },
+    },
+    {
+      id: 'blank', name: 'POST /v1/ask · 空问题', desc: '失败时结构不变：success=false、final_status=failed、error 有文案（不调用 LLM）',
+      async run(api) {
+        const id = 'chk-blank';
+        const { data } = await api.ask(id, BLANK);
+        const { errs, warns } = checkResp(data, id, { expectSuccess: false });
+        if (u.isObj(data) && u.isObj(data.process) && data.process.final_status !== 'failed') errs.push('process.final_status：失败时应为 failed');
+        if (u.isObj(data) && !data.error) errs.push('error：失败时应有文案');
+        return finish(errs, warns, `结构完整的失败响应：error=“${data.error}”`, data);
+      },
+    },
+    {
+      id: 'batch-order', name: 'POST /v1/ask/batch · id 对账与顺序', desc: '响应 results 顺序与请求 items 一致，每条自带 id（不调用 LLM）',
+      async run(api) {
+        const ids = ['chk-z', 'chk-a', 'chk-m'];
+        const { data } = await api.batch(ids.map(id => ({ id, query: BLANK })));
+        const errs = [], warns = [];
+        if (data.schema_version !== '1.0') errs.push('schema_version 不是 "1.0"');
+        if (data.count !== ids.length) errs.push(`count 应为 ${ids.length}，实际 ${data.count}`);
+        const got = (data.results || []).map(r => r && r.id);
+        if (u.canonical(got) !== u.canonical(ids)) errs.push(`顺序 / id 不一致：期望 ${ids.join(',')}，实际 ${got.join(',')}`);
+        (data.results || []).forEach((r, i) => { const c = checkResp(r, ids[i], { expectSuccess: false }); errs.push(...c.errs.map(x => `results[${i}].${x}`)); warns.push(...c.warns.map(x => `results[${i}].${x}`)); });
+        return finish(errs, warns, '3 条结果顺序与 id 完全对应', data);
+      },
+    },
+    {
+      id: 'batch-dup', name: 'POST /v1/ask/batch · 重复 id', desc: '同一批内 id 必须唯一 → HTTP 400',
+      async run(api) {
+        const r = await expectHttp(() => api.batch([{ id: 'dup', query: BLANK }, { id: 'dup', query: BLANK }]), 400, '正确拒绝重复 id');
+        return r.out || res(FAIL, '重复 id 被接受了（应返回 HTTP 400）', r.accepted.data);
+      },
+    },
+    {
+      id: 'batch-empty', name: 'POST /v1/ask/batch · 空 items', desc: 'items 至少 1 条 → HTTP 422',
+      async run(api) {
+        const r = await expectHttp(() => api.batch([]), 422, '正确拒绝空 items');
+        return r.out || res(FAIL, '空 items 被接受了（应返回 HTTP 422）', r.accepted.data);
+      },
+    },
+    {
+      id: 'batch-limit', name: 'POST /v1/ask/batch · 超过批量上限', desc: '默认上限 50 条 → HTTP 400（用空白问题探测，即使被接受也不调用 LLM）',
+      async run(api) {
+        const items = Array.from({ length: 51 }, (_, i) => ({ id: 'lim-' + i, query: BLANK }));
+        const r = await expectHttp(() => api.batch(items), 400, '正确拒绝超过上限的批量');
+        if (r.out) return r.out;
+        return res(WARN, `51 条被接受（B 的 AGENT_MAX_BATCH_SIZE 可能已调大）；前端每批默认 8 条，不受影响`, { count: r.accepted.data.count });
+      },
+    },
+    {
+      id: 'ask-real', full: true, name: 'POST /v1/ask · 真实问答（调用 LLM）', desc: '完整链路：知识检索 → 算子调用 → 回答，校验契约与过程字段',
+      async run(api) {
+        const id = 'chk-real';
+        const { data } = await api.ask(id, REAL_Q[0], { timeoutMs: 180000 });
+        const { errs, warns } = checkResp(data, id, { expectSuccess: true });
+        const n = M.normalize(data);
+        if (!n.toolSteps.length) warns.push('没有 tool_call 步骤：模型未调用算子（业务流程准确率会受影响）');
+        if (!n.kbHits.length) warns.push('kb_hits 为空：知识检索没有命中');
+        if (!n.answer) errs.push('answer 为空');
+        return finish(errs, warns, `success=true · ${n.toolSteps.length} 次算子调用（${n.calledOps.join(' → ') || '无'}）· ${u.fmtMs(n.meta.elapsedMs)}`, data);
+      },
+    },
+    {
+      id: 'batch-real', full: true, name: 'POST /v1/ask/batch · 真实批量（调用 LLM）', desc: '2 条真实问题并发执行，核对 id / 顺序 / 每条结构',
+      async run(api) {
+        const ids = ['chk-r1', 'chk-r2'];
+        const { data } = await api.batch(ids.map((id, i) => ({ id, query: REAL_Q[i] })), { timeoutMs: 300000 });
+        const errs = [], warns = [];
+        const got = (data.results || []).map(r => r && r.id);
+        if (u.canonical(got) !== u.canonical(ids)) errs.push(`顺序 / id 不一致：期望 ${ids.join(',')}，实际 ${got.join(',')}`);
+        (data.results || []).forEach((r, i) => { const c = checkResp(r, ids[i], { expectSuccess: true }); errs.push(...c.errs.map(x => `results[${i}].${x}`)); warns.push(...c.warns.map(x => `results[${i}].${x}`)); });
+        const total = u.sum((data.results || []).map(r => (r && r.meta && r.meta.elapsed_ms) || 0));
+        return finish(errs, warns, `2 条均返回，顺序正确；累计耗时 ${u.fmtMs(total)}`, data);
+      },
+    },
+  ];
+
+  async function run(full, onUpdate, api = S.api) {
+    const list = CHECKS.filter(c => full || !c.full);
+    const results = list.map(c => ({ id: c.id, name: c.name, desc: c.desc, full: !!c.full, level: 'pending', detail: '等待中…', ms: 0, sample: null }));
+    const emit = () => { if (onUpdate) onUpdate(results.map(r => ({ ...r }))); };
+    emit();
+    let unreachable = false;
+    for (let i = 0; i < list.length; i++) {
+      const r = results[i];
+      if (unreachable) { r.level = 'skip'; r.detail = 'B 服务不可达，已跳过'; continue; }
+      r.level = 'run'; r.detail = '检查中…'; emit();
+      const t0 = performance.now();
+      try { Object.assign(r, await list[i].run(api)); } catch (e) {
+        r.level = FAIL; r.detail = (e && e.message) || String(e);
+        if (e && (e.kind === 'network' || e.kind === 'timeout') && i === 0) unreachable = true;
+      }
+      r.ms = performance.now() - t0;
+      emit();
+    }
+    emit();
+    return results;
+  }
+
+  function summarize(results) {
+    const c = { ok: 0, warn: 0, fail: 0, skip: 0 };
+    results.forEach(r => { if (c[r.level] != null) c[r.level]++; });
+    return c;
+  }
+
+  function toMarkdown(results, meta = {}) {
+    const c = summarize(results);
+    const icon = { ok: '✅', warn: '⚠️', fail: '❌', skip: '⏭️' };
+    const out = [`# ABC 接口联调自检（schema 1.0）`, '', `- 时间：${u.fmtDateTime(meta.ts || Date.now(), true)}　B 服务：${meta.baseUrl || ''}　模型：${meta.model || '未知'}`, `- 结果：通过 ${c.ok}　告警 ${c.warn}　不符 ${c.fail}${c.skip ? '　跳过 ' + c.skip : ''}`, '', '| 结果 | 检查项 | 说明 |', '|---|---|---|'];
+    results.forEach(r => out.push(`| ${icon[r.level] || r.level} | ${r.name} | ${String(r.detail).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')} |`));
+    const bad = results.filter(r => r.level === 'fail' || r.level === 'warn');
+    if (bad.length) { out.push('', '## 待 B / A 确认的问题', ''); bad.forEach(r => out.push(`- [ ] **${r.name}**：${String(r.detail).replace(/\r?\n/g, ' ')}`)); }
+    return out.join('\n');
+  }
+
+  S.selfcheck = { CHECKS, BLANK, REAL_Q, run, summarize, toMarkdown, checkResp };
+})(window.STA = window.STA || {});

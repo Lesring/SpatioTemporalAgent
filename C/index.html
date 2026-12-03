@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>时空地理计算智能体 · C 前端与评测</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234361ee'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='none' stroke='white' stroke-width='2.4'/%3E%3Cpath d='M16 4v5M16 23v5M4 16h5M23 16h5' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>try{var s=JSON.parse(localStorage.getItem('sta.settings')||'{}'),t=s.theme||'auto',d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'}catch(e){}</script>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app"><div class="boot"><div class="spin"></div><div>正在加载…</div></div></div>
+<noscript><p style="padding:24px">此页面需要启用 JavaScript。</p></noscript>
+<script src="vendor/vue/vue.global.prod.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script>if(!window.Vue){document.getElementById('app').innerHTML='<div class="boot">依赖库加载失败：请确认 vendor 目录完整（vendor/vue、vendor/leaflet）。</div>'}</script>
+<script src="js/core/util.js"></script>
+<script src="js/core/icons.js"></script>
+<script src="js/data/op_meta.js"></script>
+<script src="js/core/model.js"></script>
+<script src="js/core/geoviz.js"></script>
+<script src="js/core/charts.js"></script>
+<script src="js/core/kb.js"></script>
+<script src="js/data/kb_snapshot.js"></script>
+<script src="js/data/testset.js"></script>
+<script src="js/core/evaluator.js"></script>
+<script src="js/core/report.js"></script>
+<script src="js/core/selfcheck.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/components/common.js"></script>
+<script src="js/components/geomap.js"></script>
+<script src="js/components/result.js"></script>
+<script src="js/pages/ask.js"></script>
+<script src="js/pages/eval-testset.js"></script>
+<script src="js/pages/eval-run.js"></script>
+<script src="js/pages/eval-dashboard.js"></script>
+<script src="js/pages/eval-cases.js"></script>
+<script src="js/pages/eval-failures.js"></script>
+<script src="js/pages/eval-compare.js"></script>
+<script src="js/pages/eval-report.js"></script>
+<script src="js/pages/eval.js"></script>
+<script src="js/pages/kb.js"></script>
+<script src="js/pages/ops.js"></script>
+<script src="js/pages/service.js"></script>
+<script src="js/pages/help.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

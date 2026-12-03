@@ -1,0 +1,132 @@
+(function (S) {
+  'use strict';
+  const u = S.util, esc = u.esc, E = () => S.evaluator;
+
+  const CSS = `
+:root{--bg:#f6f8fc;--surface:#fff;--text:#0f172a;--muted:#64748b;--line:#e3e8f1;--primary:#4361ee;--green:#12a05c;--red:#e5484d;--amber:#d97706}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 28px 60px}h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:34px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--line)}h3{font-size:15px;margin:20px 0 8px}
+.sub{color:var(--muted);font-size:13px}.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:12px 0}
+.warn{background:#fff1f0;border:1px solid #ffc9c5;color:#b42318;border-radius:12px;padding:12px 16px;margin:14px 0;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:26px;letter-spacing:-.5px}.kpi span{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#f1f4fa;color:#475569;font-weight:700}tr:last-child td{border-bottom:0}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11.5px;font-weight:700;background:#eef1f8;color:#475569;margin:0 4px 2px 0}.tag.ok{background:#e7f7ee;color:#0f8a4f}.tag.bad{background:#fdecec;color:#c2343a}.tag.warn{background:#fff5e0;color:#a8620a}
+code{font-family:Consolas,monospace;background:#eef1f8;border-radius:4px;padding:1px 5px;font-size:12px}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:14px}
+.chart{max-width:100%;height:auto}.ch-track{fill:#edf0f7;stroke:#edf0f7}circle.ch-track{fill:none}.ch-t{fill:#0f172a}.ch-m{fill:#64748b}.ch-g{stroke:#e3e8f1}.ch-axis{stroke:#cbd5e1;stroke-width:2}.ch-big{font-size:22px;font-weight:800}.ch-card{fill:#fff}
+.small{font-size:12px;color:var(--muted)}ul{padding-left:20px}li{margin:4px 0}.q{max-width:300px}
+@media print{body{background:#fff}.wrap{padding:0}.card,.kpi{break-inside:avoid}h2{break-after:avoid}}`;
+
+  const pct = r => (r && r.rate != null ? u.fmtPct(r.rate) : '—');
+  const frac = r => (r && r.den ? `${r.num}/${r.den}` : '—');
+  const chainOf = te => (te.called.length ? te.called.join(' → ') : '（未调用算子）');
+  const expectOf = te => (te.expectGroups.length ? te.expectGroups.map(E().groupLabel).join(' → ') : '—');
+  const isMock = run => S.model.isMock(run.model) || (run.trials || []).some(t => t.raw && t.raw.meta && S.model.isMock(t.raw.meta.model));
+
+  function kpiRows(sum, kbCov) {
+    const k = sum.kpi;
+    return [
+      ['业务流程准确率', pct(k.flow), frac(k.flow), '成功返回回答、算子命中且满足所选判定口径的用例 ÷ 全部用例（题目评分指标）'],
+      ['算子选择准确率', pct(k.op), frac(k.op), '期望算子全部出现在实际调用链中的用例 ÷ 设定了期望算子的用例'],
+      ['地名解析率', pct(k.place), frac(k.place), '期望解析的地名都被 resolve_place 成功解析的用例 ÷ 涉及地名的用例'],
+      ['参数正确率', pct(k.args), frac(k.args), '关键参数与期望一致的用例 ÷ 设定了期望参数的用例'],
+      ['知识检索命中率', pct(k.kb), frac(k.kb), `检索结果含期望算子相关条目的用例 ÷ 知识库有对应条目的用例${k.kbGap ? `（另有 ${k.kbGap} 条因知识库缺条目无法命中）` : ''}`],
+      ['接口 success 率', pct(k.api), frac(k.api), 'success=true 的响应 ÷ 全部用例（仅代表接口层，不等于业务正确）'],
+      ...(kbCov ? [['知识库覆盖率', u.fmtPct(kbCov.rate), `${kbCov.coveredCount}/${kbCov.total}`, '已有知识条目的算子数 ÷ 计划条目数（题目评分指标：领域知识库完整度）']] : []),
+    ];
+  }
+
+  function suggestionList(sum) {
+    return E().suggestions(sum).filter(s => !s.warn).slice(0, 6);
+  }
+
+  function midterm({ run, summary: sum, kbCov }) {
+    const k = sum.kpi;
+    const lines = [];
+    lines.push(`**模型跑通情况**：使用模型 ${(sum.models || [run.model]).filter(Boolean).join(' / ') || '未知'} 在 ${sum.total} 条测试任务上完成端到端运行（自然语言 → 知识检索 → 算子调用 → 回答）；接口成功 ${frac(k.api)}，流程完成 ${sum.status.completed} 条、部分完成 ${sum.status.partial} 条、执行失败 ${sum.status.failed + sum.status.error} 条。`);
+    lines.push(`**指标初值**：业务流程准确率 ${pct(k.flow)}（${frac(k.flow)}）；算子选择准确率 ${pct(k.op)}（${frac(k.op)}）；地名解析率 ${pct(k.place)}（${frac(k.place)}）；${kbCov ? `知识库覆盖率 ${u.fmtPct(kbCov.rate)}（${kbCov.coveredCount}/${kbCov.total}，缺口：${kbCov.rows.filter(r => !r.covered).map(r => r.key).slice(0, 8).join('、') || '无'}）；` : ''}平均耗时 ${u.fmtMs(sum.latency.mean)}。`);
+    const fails = sum.failures.slice().sort((a, b) => b.count - a.count);
+    lines.push(fails.length
+      ? `**失败分析**：失败 ${sum.total - sum.pass} 条，主要原因：${fails.slice(0, 4).map(f => `${f.label} ${f.count} 条`).join('；')}。`
+      : '**失败分析**：本轮没有失败用例（仍建议补充更难的边界用例）。');
+    const sg = suggestionList(sum);
+    lines.push(sg.length ? `**改进计划**：${sg.slice(0, 4).map((s, i) => `${i + 1}）${s.label}：${s.fix}`).join(' ')}` : '**改进计划**：扩充测试集（复合任务、歧义地名、缺参追问），并补齐知识库缺口条目。');
+    return { lines, md: lines.map(l => '- ' + l).join('\n') };
+  }
+
+  function charts(sum) {
+    const C = S.charts, col = S.colors;
+    const cat = C.vbar({
+      labels: sum.byCategory.map(c => c.category),
+      series: [{ name: '业务流程准确率', color: col.primary, values: sum.byCategory.map(c => c.flow) }, { name: '算子选择准确率', color: col.teal, values: sum.byCategory.map(c => c.op) }],
+      yMax: 1,
+    });
+    const fail = C.donut({ items: sum.failures.map(f => ({ label: f.label, value: f.count, color: f.color })), centerTop: String(sum.total - sum.pass), centerBottom: '失败用例', empty: '没有失败用例' });
+    const ops = C.hbar({ items: sum.byOperator.filter(o => o.expected).map(o => ({ label: o.op, value: o.hit / o.expected, text: `${o.hit}/${o.expected}`, color: o.hit === o.expected ? col.green : o.hit === 0 ? col.red : col.amber })), max: 1 });
+    const lat = C.histogram({ values: sum.tes.filter(t => t.ok).map(t => t.latencyMs), fmt: u.fmtMs, markers: [{ value: sum.latency.median, label: 'P50', color: col.violet }, { value: sum.latency.p95, label: 'P95', color: col.red }] });
+    return { cat, fail, ops, lat };
+  }
+
+  function html({ run, summary: sum, criteria, kbCov }) {
+    const ch = charts(sum), mt = midterm({ run, summary: sum, kbCov });
+    const failed = sum.failedTrials;
+    const crit = [['partial 视为成功', criteria.allowPartial], ['检查调用顺序（用例勾选者）', criteria.checkOrder], ['多余算子判失败', criteria.strictExtra], ['resolve_place 视为辅助算子', criteria.helperPlace], ['检查地名解析', criteria.checkPlaces], ['检查关键参数', criteria.checkArgs], ['结果合理性范围', criteria.checkResults], ['回答关键词（行为类）', criteria.checkAnswer], ['参考数值（辅助）', criteria.checkRef], ['知识检索未命中判失败', criteria.kbInFlow]];
+    const sg = E().suggestions(sum);
+    return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>评测报告 · ${esc(run.label || '')}</title><style>${CSS}</style></head><body><div class="wrap">
+<h1>时空地理计算智能体 · 评测报告</h1>
+<div class="sub">${esc(run.label || '未命名评测')} · 生成于 ${esc(u.fmtDateTime(Date.now(), true))} · 评测时间 ${esc(u.fmtDateTime(run.createdAt, true))} · 模型 <code>${esc((sum.models || []).join(', ') || run.model || '未知')}</code> · B 服务 <code>${esc(run.baseUrl || '')}</code> · ${sum.total} 条 · 总耗时 ${esc(u.fmtMs(run.durationMs))}${run.repeats > 1 ? ` · 每条重复 ${run.repeats} 次` : ''}</div>
+${isMock(run) ? '<div class="warn">⚠ 本报告数据来自模拟后端（模型名带 mock 前缀），仅用于联调演示，不代表真实 Agent 的评测结果。</div>' : ''}
+${run.note ? `<div class="card">${esc(run.note)}</div>` : ''}
+<h2>一、中期检查要点</h2><div class="card"><ul>${mt.lines.map(l => `<li>${esc(l).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</li>`).join('')}</ul></div>
+<h2>二、核心指标</h2><div class="kpis">${kpiRows(sum, kbCov).slice(0, 6).map(r => `<div class="kpi"><span>${esc(r[0])}</span><b>${esc(r[1])}</b><span>${esc(r[2])}</span></div>`).join('')}</div>
+<table><thead><tr><th>指标</th><th>数值</th><th>分子/分母</th><th>口径</th></tr></thead><tbody>${kpiRows(sum, kbCov).map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="small">${esc(r[3])}</td></tr>`).join('')}</tbody></table>
+<div class="small" style="margin-top:8px">耗时：平均 ${esc(u.fmtMs(sum.latency.mean))}，P50 ${esc(u.fmtMs(sum.latency.median))}，P95 ${esc(u.fmtMs(sum.latency.p95))}；平均算子调用 ${u.fmtNum(sum.toolCount.mean, 2)} 次/任务（其中工具计算约 ${esc(u.fmtMs(sum.timeBreak.tool))}，其余为 LLM 与网络）。</div>
+<h2>三、实验图表</h2><div class="charts">
+<div class="card"><h3>分类准确率</h3>${ch.cat}</div><div class="card"><h3>失败类型分布</h3>${ch.fail}</div>
+<div class="card"><h3>期望算子命中情况</h3>${ch.ops}</div><div class="card"><h3>端到端耗时分布</h3>${ch.lat}</div></div>
+<h2>四、失败与错漏分析</h2>
+${sg.length ? `<table><thead><tr><th>类型</th><th>数量</th><th>说明</th><th>改进建议（草稿，需人工审阅）</th></tr></thead><tbody>${sg.map(s => `<tr><td><span class="tag ${s.warn ? 'warn' : 'bad'}">${esc(s.label)}</span></td><td>${s.count}</td><td class="small">${esc(s.desc)}<br>用例：${esc(s.keys.slice(0, 10).join('、'))}${s.keys.length > 10 ? ' 等' : ''}</td><td class="small">${esc(s.fix)}</td></tr>`).join('')}</tbody></table>` : '<div class="card">没有失败或告警。</div>'}
+${failed.length ? `<h3>失败用例明细（前 ${Math.min(failed.length, 30)} 条）</h3><table><thead><tr><th>ID</th><th>问题</th><th>期望调用链</th><th>实际调用链</th><th>原因</th></tr></thead><tbody>${failed.slice(0, 30).map(te => `<tr><td><code>${esc(te.key)}</code></td><td class="q">${esc(te.query)}</td><td>${esc(expectOf(te))}</td><td>${esc(chainOf(te))}</td><td>${te.reasons.filter(r => r.level === 'fail').map(r => `<span class="tag bad">${esc(E().FAIL[r.key].label)}</span><span class="small">${esc(r.detail)}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table>` : ''}
+${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.coveredCount}/${kbCov.total}</b>（${esc(u.fmtPct(kbCov.rate))}）。尚无条目的算子：${esc(kbCov.rows.filter(r => !r.covered).map(r => r.key).join('、') || '无')}。</div>` : ''}
+<h2>${kbCov ? '六' : '五'}、逐条结果</h2>
+<table><thead><tr><th>ID</th><th>分类</th><th>问题</th><th>期望</th><th>实际调用链</th><th>结果</th><th>耗时</th></tr></thead><tbody>${sum.tes.map(te => `<tr><td><code>${esc(te.key)}</code></td><td>${esc(te.category)}</td><td class="q">${esc(te.query)}</td><td>${esc(expectOf(te))}</td><td>${esc(chainOf(te))}</td><td>${te.pass ? '<span class="tag ok">通过</span>' : `<span class="tag bad">${esc(te.primary ? E().FAIL[te.primary].label : '失败')}</span>`}${te.reasons.filter(r => r.level === 'warn').map(r => `<span class="tag warn">${esc(E().FAIL[r.key].label)}</span>`).join('')}</td><td>${esc(u.fmtMs(te.latencyMs))}</td></tr>`).join('')}</tbody></table>
+<h2>${kbCov ? '七' : '六'}、判定口径</h2><div class="card"><ul>${crit.map(c => `<li>${esc(c[0])}：${c[1] ? '是' : '否'}</li>`).join('')}<li>慢请求阈值：${esc(u.fmtMs(criteria.slowMs))}</li></ul><div class="small">说明：题目评分要求关注「领域知识库完整度」与「业务流程准确率」，地理计算数值准确率不作要求；参考数值、合理性范围仅作为辅助排查。</div></div>
+</div></body></html>`;
+  }
+
+  function markdown({ run, summary: sum, criteria, kbCov }) {
+    const mt = midterm({ run, summary: sum, kbCov });
+    const sg = E().suggestions(sum);
+    const cell = s => String(s ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+    const out = [];
+    out.push(`# 时空地理计算智能体 · 评测报告`, '');
+    out.push(`- 评测：${run.label || '未命名'}（${u.fmtDateTime(run.createdAt, true)}）`, `- 模型：${(sum.models || []).join(', ') || run.model || '未知'}　B 服务：${run.baseUrl || ''}`, `- 用例数：${sum.total}　总耗时：${u.fmtMs(run.durationMs)}${run.repeats > 1 ? `　重复：${run.repeats}` : ''}`, '');
+    if (isMock(run)) out.push('> ⚠ 本报告数据来自模拟后端（mock），不代表真实 Agent 的评测结果。', '');
+    out.push('## 中期检查要点', '', mt.md, '', '## 核心指标', '', '| 指标 | 数值 | 分子/分母 | 口径 |', '|---|---|---|---|');
+    kpiRows(sum, kbCov).forEach(r => out.push(`| ${cell(r[0])} | ${cell(r[1])} | ${cell(r[2])} | ${cell(r[3])} |`));
+    out.push('', `耗时：平均 ${u.fmtMs(sum.latency.mean)}，P50 ${u.fmtMs(sum.latency.median)}，P95 ${u.fmtMs(sum.latency.p95)}。`, '', '## 分类准确率', '', '| 分类 | 用例 | 流程准确率 | 算子选择准确率 | 地名解析率 |', '|---|---|---|---|---|');
+    sum.byCategory.forEach(c => out.push(`| ${cell(c.category)} | ${c.total} | ${u.fmtPct(c.flow)} | ${u.fmtPct(c.op)} | ${u.fmtPct(c.place)} |`));
+    out.push('', '## 失败与错漏分析', '');
+    if (sg.length) {
+      out.push('| 类型 | 数量 | 用例 | 改进建议（草稿） |', '|---|---|---|---|');
+      sg.forEach(s => out.push(`| ${cell(s.label)}${s.warn ? '（告警）' : ''} | ${s.count} | ${cell(s.keys.slice(0, 8).join('、'))} | ${cell(s.fix)} |`));
+    } else out.push('没有失败或告警。');
+    if (sum.failedTrials.length) {
+      out.push('', '### 失败用例明细', '', '| ID | 问题 | 期望调用链 | 实际调用链 | 原因 |', '|---|---|---|---|---|');
+      sum.failedTrials.slice(0, 30).forEach(te => out.push(`| ${cell(te.key)} | ${cell(te.query)} | ${cell(expectOf(te))} | ${cell(chainOf(te))} | ${cell(te.reasons.filter(r => r.level === 'fail').map(r => `${E().FAIL[r.key].label}：${r.detail}`).join('；'))} |`));
+    }
+    if (kbCov) out.push('', '## 知识库完整度', '', `覆盖 ${kbCov.coveredCount}/${kbCov.total}（${u.fmtPct(kbCov.rate)}）。缺口：${kbCov.rows.filter(r => !r.covered).map(r => r.key).join('、') || '无'}。`);
+    out.push('', '## 逐条结果', '', '| ID | 分类 | 问题 | 期望 | 实际调用链 | 结果 | 耗时 |', '|---|---|---|---|---|---|---|');
+    sum.tes.forEach(te => out.push(`| ${cell(te.key)} | ${cell(te.category)} | ${cell(te.query)} | ${cell(expectOf(te))} | ${cell(chainOf(te))} | ${te.pass ? '通过' : cell(te.primary ? E().FAIL[te.primary].label : '失败')} | ${u.fmtMs(te.latencyMs)} |`));
+    out.push('', '## 判定口径', '', `partial 视为成功：${criteria.allowPartial ? '是' : '否'}；检查顺序：${criteria.checkOrder ? '是' : '否'}；多余算子判失败：${criteria.strictExtra ? '是' : '否'}；检查地名：${criteria.checkPlaces ? '是' : '否'}；检查参数：${criteria.checkArgs ? '是' : '否'}；合理性范围：${criteria.checkResults ? '是' : '否'}；回答关键词：${criteria.checkAnswer ? '是' : '否'}；参考数值：${criteria.checkRef ? '是' : '否'}。`);
+    return out.join('\n');
+  }
+
+  function csv({ summary: sum }) {
+    const rows = [['key', 'case_id', 'repeat', 'category', 'query', 'pass', 'primary_failure', 'warnings', 'success', 'final_status', 'expected_ops', 'called_ops', 'latency_ms', 'tool_calls', 'answer', 'error']];
+    sum.tes.forEach(te => rows.push([te.key, te.caseId, te.repeat, te.category, te.query, te.pass, te.primary ? E().FAIL[te.primary].label : '', te.reasons.filter(r => r.level === 'warn').map(r => E().FAIL[r.key].label).join(';'), te.success, te.finalStatus, expectOf(te), te.called.join(';'), te.latencyMs == null ? '' : Math.round(te.latencyMs * 100) / 100, te.toolCount, te.norm ? te.norm.answer : '', te.norm ? te.norm.error : (te.trial.error && te.trial.error.message) || '']));
+    return u.toCsv(rows);
+  }
+
+  S.report = { html, markdown, csv, midterm, kpiRows, isMock, charts, chainOf, expectOf };
+})(window.STA = window.STA || {});

@@ -1,0 +1,317 @@
+# -*- coding: utf-8 -*-
+"""浏览器冒烟测试：静态服务前端 + Playwright 驱动各页面，收集控制台错误并截图。
+用法：先启动后端（真实 B 或 dev/mock_backend.py），再  python tests/browser_smoke.py [输出目录]"""
+import functools, http.server, os, socketserver, sys, threading, time, traceback
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHOTS = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "tests", "shots")
+os.makedirs(SHOTS, exist_ok=True)
+PORT = 5173
+
+
+class H(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *a, **k):
+        super().__init__(*a, directory=ROOT, **k)
+
+    def log_message(self, *a):
+        pass
+
+
+socketserver.ThreadingTCPServer.allow_reuse_address = True
+srv = socketserver.ThreadingTCPServer(("127.0.0.1", PORT), H)
+srv.daemon_threads = True
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+errors, results = [], []
+
+
+def step(name):
+    def deco(fn):
+        t0 = time.time()
+        try:
+            fn()
+            results.append((name, True, "", time.time() - t0))
+        except Exception as e:  # noqa: BLE001
+            results.append((name, False, str(e).splitlines()[0][:200], time.time() - t0))
+            traceback.print_exc(limit=1)
+        return fn
+    return deco
+
+
+with sync_playwright() as p:
+    try:
+        br = p.chromium.launch()
+    except Exception:
+        br = p.chromium.launch(channel="msedge")
+    ctx = br.new_context(viewport={"width": 1440, "height": 900}, locale="zh-CN")
+    page = ctx.new_page()
+    page.set_default_timeout(20000)
+    page.on("console", lambda m: errors.append((m.type, m.text[:300])) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(("pageerror", str(e)[:300])))
+    page.on("dialog", lambda d: d.accept())
+    page.on("requestfailed", lambda r: None if "tile" in r.url or "autonavi" in r.url or "cartocdn" in r.url else errors.append(("requestfailed", r.url[:120])))
+    shot = lambda n: page.screenshot(path=os.path.join(SHOTS, n + ".png"))
+    base = f"http://127.0.0.1:{PORT}/index.html"
+
+    @step("加载首页并检测到服务在线")
+    def _():
+        page.goto(base + "#/ask")
+        page.wait_for_selector(".app")
+        page.wait_for_function("document.body.innerText.includes('服务在线')", timeout=20000)
+
+    @step("问答：距离任务 → 回答 / 地图 / 轨迹")
+    def _():
+        page.fill("textarea.textarea", "计算上海到北京的球面距离，并用公里表示。")
+        page.click("button:has-text('运行 Agent')")
+        page.wait_for_selector(".a-text", timeout=40000)
+        txt = page.inner_text(".a-text")
+        assert "1067" in txt or "1,067" in txt, "回答中没有距离: " + txt[:80]
+        page.wait_for_function("document.querySelectorAll('.step-card').length >= 4", timeout=15000)
+        page.wait_for_selector(".leaflet-container")
+        page.wait_for_function("document.querySelectorAll('.leaflet-interactive').length >= 2", timeout=10000)
+        page.wait_for_timeout(1800)
+        shot("01_ask_distance")
+
+    @step("问答：时区换算 → 时间可视化")
+    def _():
+        page.click(".chip:has-text('时区换算')")
+        page.click("button:has-text('运行 Agent')")
+        page.wait_for_function("document.querySelector('.a-text') && document.querySelector('.a-text').innerText.includes('01:00')", timeout=40000)
+        page.wait_for_selector(".time-card", timeout=10000)
+        shot("02_ask_time")
+
+    @step("评测：运行默认测试集 → 自动跳转看板")
+    def _():
+        page.goto(base + "#/eval/run")
+        page.wait_for_selector("button:has-text('开始评测')")
+        page.click("button:has-text('开始评测')")
+        page.wait_for_selector(".kpis", timeout=150000)
+        page.wait_for_timeout(600)
+        shot("03_eval_dashboard")
+        assert page.locator(".kpi").count() == 5
+
+    @step("评测：逐条结果与抽屉详情")
+    def _():
+        page.goto(base + "#/eval/cases")
+        page.wait_for_selector("tr.click")
+        page.click("tr.click >> nth=0")
+        page.wait_for_selector(".drawer")
+        page.wait_for_selector(".drawer .leaflet-container")
+        page.wait_for_timeout(500)
+        shot("04_case_drawer")
+        before = page.inner_text(".drawer-h code")
+        page.keyboard.press("ArrowRight")
+        page.wait_for_function("document.querySelector('.drawer-h code').innerText !== %r" % before)
+        page.keyboard.press("Escape")
+
+    @step("评测：失败分析 / 对比 / 报告 / 测试集")
+    def _():
+        page.goto(base + "#/eval/failures"); page.wait_for_selector(".checklist, .hist-item, .empty"); shot("05_failures")
+        page.goto(base + "#/eval/report"); page.wait_for_selector("iframe.rep-frame"); page.wait_for_selector(".charts-grid svg"); shot("06_report")
+        page.goto(base + "#/eval/compare"); page.wait_for_selector(".tbl"); shot("07_compare")
+        page.goto(base + "#/eval/testset"); page.wait_for_selector(".tbl tbody tr"); shot("08_testset")
+        n = page.locator(".tbl tbody tr").count()
+        assert n >= 40, f"测试集行数 {n}"
+
+    @step("知识库：覆盖矩阵 / 检索实验")
+    def _():
+        page.goto(base + "#/kb"); page.wait_for_selector(".tbl tbody tr"); shot("09_kb")
+        page.click(".seg button:has-text('检索实验')")
+        page.fill(".card input.input", "边界框A和边界框B是否重叠？")
+        page.click(".card button.primary:has-text('检索')")
+        page.wait_for_selector("text=检索结果为空")
+        shot("10_kb_retrieval")
+
+    @step("算子目录")
+    def _():
+        page.goto(base + "#/ops"); page.wait_for_selector(".op-card"); shot("11_ops")
+        assert page.locator(".op-card").count() == 16, "算子卡片数 %d" % page.locator(".op-card").count()
+
+    @step("服务与联调：接口自检")
+    def _():
+        page.goto(base + "#/service")
+        page.click("button:has-text('接口自检')")
+        page.wait_for_function("document.querySelectorAll('.checklist .ci .st.ok').length >= 8", timeout=40000)
+        shot("12_service")
+
+    @step("测试集：新增 / 导入 / 恢复")
+    def _():
+        page.goto(base + "#/eval/testset")
+        page.wait_for_selector(".tbl tbody tr")
+        n0 = page.locator(".tbl tbody tr").count()
+        page.click("button:has-text('新增用例')")
+        page.wait_for_selector(".modal")
+        page.locator(".modal textarea.textarea").first.fill("计算北京到成都的方位角")
+        page.fill(".modal input[placeholder='resolve_place, haversine_distance']", "resolve_place, bearing")
+        page.click(".modal button.primary:has-text('保存')")
+        page.wait_for_function("document.querySelectorAll('.tbl tbody tr').length === %d" % (n0 + 1))
+        page.click("button:has-text('导入')")
+        page.wait_for_selector(".modal")
+        page.locator(".modal textarea.textarea").first.fill("x1 | 计算上海到杭州的距离 | resolve_place, haversine_distance")
+        page.click(".modal button.primary:has-text('导入')")
+        page.wait_for_function("document.querySelectorAll('.tbl tbody tr').length === %d" % (n0 + 2))
+        shot("16_testset_edit")
+        page.click("button:has-text('恢复内置测试集')")
+        page.wait_for_function("document.querySelectorAll('.tbl tbody tr').length === %d" % n0)
+
+    @step("知识库：起草缺口条目 / 新增 / 删除")
+    def _():
+        page.goto(base + "#/kb")
+        page.wait_for_selector(".tbl tbody tr")
+        page.click("button:has-text('起草') >> nth=0")
+        page.wait_for_selector(".modal")
+        assert page.locator(".modal input.input").first.input_value().strip() != ""
+        page.keyboard.press("Escape")
+        page.wait_for_selector(".modal", state="detached")
+        page.click(".seg button:has-text('知识条目')")
+        page.click("button:has-text('新增条目')")
+        page.fill(".modal input[placeholder^='例如']", "测试条目")
+        page.locator(".modal textarea").first.fill("用于测试：公式 haversine，参数 lat lon，单位 米，示例：略。")
+        page.click(".modal button.primary:has-text('保存')")
+        page.wait_for_function("document.body.innerText.includes('测试条目')")
+        page.click(".card:has-text('测试条目') button[title='删除']")
+        page.wait_for_function("!document.body.innerText.includes('测试条目')")
+
+    @step("算子目录：试一试 → 跳转问答并填入示例")
+    def _():
+        page.goto(base + "#/ops")
+        page.wait_for_selector(".op-card")
+        page.click(".op-card button:has-text('试一试') >> nth=0")
+        page.wait_for_selector("textarea.textarea")
+        assert page.input_value("textarea.textarea").strip() != ""
+
+    @step("评测：第二次运行（仅时间类）+ 对比实验")
+    def _():
+        page.goto(base + "#/eval/run")
+        page.wait_for_selector("button:has-text('开始评测')")
+        page.click(".chip:has-text('仅 时间')")
+        page.fill("input[placeholder^='评测']", "仅时间类 · 第二次")
+        page.click("button:has-text('开始评测')")
+        page.wait_for_selector(".kpis", timeout=120000)
+        page.goto(base + "#/eval/compare")
+        page.wait_for_selector(".tbl tbody tr")
+        boxes = page.locator(".tbl input[type=checkbox]")
+        assert boxes.count() >= 2
+        boxes.nth(0).check()
+        boxes.nth(1).check()
+        page.wait_for_selector(".matrix")
+        page.wait_for_selector(".chart-box svg.chart")
+        shot("17_compare")
+
+    @step("评测：运行中途中止 → 保留已完成结果")
+    def _():
+        page.goto(base + "#/eval/run")
+        page.wait_for_selector("button:has-text('开始评测')")
+        page.click(".chip:has-text('全部')")
+        page.click("button:has-text('开始评测')")
+        page.wait_for_selector("button:has-text('中止评测')")
+        page.wait_for_function("(() => { const s=[...document.querySelectorAll('.stat')].find(e=>e.innerText.includes('已完成')); return s && parseInt(s.querySelector('.sv').innerText) >= 8; })()", timeout=40000)
+        page.click("button:has-text('中止评测')")
+        page.wait_for_selector("button:has-text('开始评测')")
+        page.goto(base + "#/eval/dashboard")
+        page.wait_for_selector(".runbar .tag:has-text('已中止')")
+
+    @step("刷新页面后评测记录仍在（IndexedDB）")
+    def _():
+        page.reload()
+        page.goto(base + "#/eval/compare")
+        page.wait_for_function("document.querySelectorAll('.tbl tbody tr').length >= 3", timeout=15000)
+
+    @step("报告导出：HTML 下载 + 图表 PNG")
+    def _():
+        page.goto(base + "#/eval/report")
+        page.wait_for_selector("iframe.rep-frame")
+        with page.expect_download() as d:
+            page.click("button:has-text('下载 HTML 报告')")
+        html = open(d.value.path(), encoding="utf-8").read()
+        assert "评测报告" in html and "模拟" in html and "NaN" not in html
+        page.wait_for_selector(".card.soft svg.chart")
+        with page.expect_download() as d2:
+            page.click(".card.soft button:has-text('PNG') >> nth=0")
+        assert os.path.getsize(d2.value.path()) > 2000
+
+    @step("服务：完整自检（含真实问答）")
+    def _():
+        page.goto(base + "#/service")
+        page.click("button:has-text('完整自检')")
+        page.wait_for_function("document.querySelectorAll('.checklist .ci .st.ok').length >= 10", timeout=60000)
+
+    @step("B 服务离线时的提示与恢复")
+    def _():
+        page.goto(base + "#/service")
+        page.fill(".input.mono >> nth=0", "http://127.0.0.1:9")
+        page.click("button:has-text('应用并检测')")
+        page.wait_for_function("document.querySelector('.side-foot .conn').innerText.includes('服务未连接')")
+        page.goto(base + "#/ask")
+        page.wait_for_selector("text=B 服务未连接")
+        shot("18_offline")
+        page.goto(base + "#/service")
+        page.fill(".input.mono >> nth=0", "http://127.0.0.1:8000")
+        page.click("button:has-text('应用并检测')")
+        page.wait_for_function("document.querySelector('.side-foot .conn').innerText.includes('服务在线')")
+
+    @step("帮助页 / 深色主题 / 移动端")
+    def _():
+        page.goto(base + "#/help"); page.wait_for_selector(".checklist .ci"); shot("13_help")
+        page.goto(base + "#/ask"); page.click(".side-foot button:has-text('主题')"); page.click(".side-foot button:has-text('主题')")
+        page.wait_for_function("document.documentElement.dataset.theme === 'dark'")
+        page.wait_for_selector(".a-text"); page.wait_for_timeout(800); shot("14_dark")
+        page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(500); shot("15_mobile")
+
+    def ask_on_file_page(q, block=None, tiles=None):
+        # 每次用全新上下文：否则页面会恢复上一次问答的历史结果，干扰底图判断
+        c = br.new_context(viewport={"width": 1440, "height": 900}, locale="zh-CN")
+        pg = c.new_page()
+        pg.on("pageerror", lambda e: errors.append(("file.pageerror", str(e)[:200])))
+        if tiles is not None:
+            pg.on("response", lambda r: tiles.append((r.url.split("/")[2], r.status)) if r.request.resource_type == "image" and "{" not in r.url else None)
+        if block:
+            pg.route(block, lambda r: r.abort())
+        pg.goto("file:///" + ROOT.replace("\\", "/") + "/index.html#/ask", wait_until="domcontentloaded")
+        pg.wait_for_function("document.body.innerText.includes('服务在线')", timeout=20000)
+        pg.fill("textarea.textarea", q)
+        pg.click("button:has-text('运行 Agent')")
+        pg.wait_for_selector(".leaflet-container", timeout=40000)
+        return c, pg
+
+    @step("file:// 双击打开：国内任务用高德底图，不走 OSM")
+    def _():
+        tiles = []
+        c, pg = ask_on_file_page("以武汉大学为圆心做半径 2 公里的缓冲区，并判断东湖是否在这个范围内。", tiles=tiles)
+        pg.wait_for_function("document.querySelectorAll('.leaflet-tile-loaded').length >= 4", timeout=20000)
+        pg.wait_for_timeout(1500)
+        hosts = {h for h, s in tiles}
+        assert any("autonavi" in h for h in hosts), hosts
+        assert not any("openstreetmap" in h for h in hosts), hosts
+        assert all(s == 200 for h, s in tiles if "autonavi" in h)
+        pg.screenshot(path=os.path.join(SHOTS, "19_file_amap.png"))
+        c.close()
+
+    @step("file:// 境外任务自动用 Esri；高德被拦截时自动降级")
+    def _():
+        tiles = []
+        c, pg = ask_on_file_page("纽约到伦敦的距离是多少？再告诉我从纽约看伦敦的方位角。", tiles=tiles)
+        pg.wait_for_function("document.querySelectorAll('.leaflet-tile-loaded').length >= 2", timeout=20000)
+        hosts = {h for h, s in tiles}
+        assert any("arcgisonline" in h for h in hosts) and not any("autonavi" in h or "openstreetmap" in h for h in hosts), hosts
+        pg.screenshot(path=os.path.join(SHOTS, "20_file_esri.png"))
+        c.close()
+        c, pg = ask_on_file_page("计算上海到北京的球面距离，并用公里表示。", block="**/*autonavi.com/**")
+        pg.wait_for_selector(".geo-note .tag:has-text('已改用')", timeout=30000)
+        pg.wait_for_function("document.querySelectorAll('.leaflet-tile-loaded').length >= 2", timeout=20000)
+        pg.screenshot(path=os.path.join(SHOTS, "21_fallback.png"))
+        c.close()
+
+    br.close()
+
+srv.shutdown()
+print("\n===== 结果 =====")
+for n, ok, msg, dt in results:
+    print(("PASS " if ok else "FAIL ") + f"{n} ({dt:.1f}s) {msg}")
+print(f"\n控制台/页面错误 {len(errors)} 条：")
+seen = set()
+for t, m in errors:
+    if (t, m) not in seen:
+        seen.add((t, m)); print(f"  [{t}] {m}")
+sys.exit(0 if all(r[1] for r in results) else 1)

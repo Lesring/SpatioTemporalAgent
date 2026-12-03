@@ -1,0 +1,122 @@
+(function (S) {
+  'use strict';
+  const u = S.util;
+  const C = (S.comps = S.comps || {});
+  const P = (S.pages = S.pages || {});
+
+  const EXAMPLES = [
+    { g: '空间', items: [['两地距离', 'P01'], ['方位角', 'P03'], ['缓冲区', 'P04'], ['终点推算', 'P05'], ['点在多边形内', 'G01'], ['边界框重叠', 'G05'], ['折线长度', 'G07']] },
+    { g: '时间', items: [['时间间隔', 'T02'], ['时区换算', 'T03'], ['事件筛选', 'T05'], ['时序重采样', 'T06']] },
+    { g: '复合', items: [['距离 + 方位角', 'C01'], ['空间 + 时间', 'C03'], ['缓冲区 + 判断', 'C05'], ['出发再回算', 'C04']] },
+    { g: '边界', items: [['缺少参数', 'E01'], ['未知地名', 'E02'], ['POI 能力边界', 'E03'], ['地名歧义', 'E06']] },
+  ];
+  const queryOf = id => { const c = S.testset.DEFAULT.find(x => x.id === id); return c ? c.query : ''; };
+
+  C['ask-composer'] = {
+    props: { running: Boolean, elapsed: Number },
+    emits: ['run', 'cancel'],
+    computed: { st() { return S.store.state; }, groups() { return EXAMPLES; }, len() { return this.st.ask.query.length; } },
+    methods: {
+      ex(id) { this.st.ask.query = queryOf(id); this.$nextTick(() => this.$refs.ta && this.$refs.ta.focus()); },
+      run() { this.$emit('run', this.st.ask.query); },
+      clear() { this.st.ask.query = ''; this.$refs.ta && this.$refs.ta.focus(); },
+    },
+    template: `
+      <div class="card composer">
+        <div class="row between" style="margin-bottom:8px">
+          <div class="card-t"><ui-icon name="send" :size="16"/> 提出一个时空计算任务</div>
+          <span class="tiny faint">{{ len }}/4000 · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 运行</span>
+        </div>
+        <textarea ref="ta" class="textarea" v-model="st.ask.query" maxlength="4000" placeholder="用自然语言描述任务，例如：计算武汉大学到东湖的距离，以及从武汉大学看东湖的方位角。" @keydown.ctrl.enter.prevent="run" @keydown.meta.enter.prevent="run"></textarea>
+        <div class="chip-group" v-for="g in groups" :key="g.g"><span class="cl">{{ g.g }}</span><button class="chip" v-for="it in g.items" :key="it[1]" @click="ex(it[1])" :title="'示例：' + it[1]">{{ it[0] }}</button></div>
+        <div class="row mt-3">
+          <button v-if="!running" class="btn primary grow" :disabled="!st.ask.query.trim()" @click="run"><ui-icon name="play" :size="14"/> 运行 Agent</button>
+          <button v-else class="btn danger grow" @click="$emit('cancel')"><span class="spin"></span> 执行中 {{ (elapsed / 1000).toFixed(1) }}s · 点击取消</button>
+          <button class="btn" @click="clear" :disabled="running || !st.ask.query"><ui-icon name="x" :size="14"/> 清空</button>
+        </div>
+        <div v-if="st.ask.error" class="notice red mt-2"><ui-icon name="alert" :size="15"/><div class="pre">{{ st.ask.error }}</div></div>
+      </div>`,
+  };
+
+  C['ask-history'] = {
+    props: { currentId: String },
+    emits: ['load'],
+    computed: { st() { return S.store.state; }, list() { return this.st.ask.history; } },
+    methods: {
+      tone(e) { const f = e.raw && e.raw.process && e.raw.process.final_status; return f === 'completed' ? 'var(--green)' : f === 'partial' ? 'var(--amber)' : 'var(--red)'; },
+      ago: u.fmtAgo, ms: u.fmtMs,
+      del(e) { S.store.deleteHistory(e.id); },
+      clear() { if (confirm('确定清空全部问答历史？')) S.store.clearHistory(); },
+    },
+    template: `
+      <div class="card">
+        <div class="card-h"><div class="card-t"><ui-icon name="history" :size="16"/> 问答历史 <span class="tag">{{ list.length }}</span></div><button class="btn ghost sm" v-if="list.length" @click="clear"><ui-icon name="trash" :size="13"/>清空</button></div>
+        <div class="card-b">
+          <ui-empty v-if="!list.length" icon="history" title="还没有记录" desc="每次运行的完整响应都会保存在浏览器里，可随时回看。"/>
+          <div class="hist" v-else>
+            <div class="hist-item" v-for="e in list" :key="e.id" :class="{active: e.id === currentId}" @click="$emit('load', e)">
+              <span class="dot" :style="{background: tone(e)}"></span>
+              <div class="hq"><div class="ellipsis" :title="e.query">{{ e.query }}</div><div class="tiny faint">{{ ago(e.ts) }} · {{ ms(e.raw && e.raw.meta && e.raw.meta.elapsed_ms) }}</div></div>
+              <button class="btn ghost sm icon x" @click.stop="del(e)" aria-label="删除"><ui-icon name="x" :size="13"/></button>
+            </div>
+          </div>
+        </div>
+      </div>`,
+  };
+
+  P.ask = {
+    data() { return { fresh: false, elapsed: 0, timer: null }; },
+    computed: {
+      st() { return S.store.state; },
+      norm() { const c = this.st.ask.current; return c ? S.model.normalize(c.raw) : null; },
+      running() { return this.st.ask.running; },
+      offline() { return this.st.conn.status === 'offline'; },
+    },
+    watch: {
+      running(v) {
+        clearInterval(this.timer);
+        if (v) { this.elapsed = 0; const t0 = Date.now(); this.timer = setInterval(() => { this.elapsed = Date.now() - t0; }, 100); }
+      },
+    },
+    beforeUnmount() { clearInterval(this.timer); },
+    methods: {
+      async run(q) { const e = await S.store.ask(q); this.fresh = !!e; },
+      load(e) { this.fresh = false; S.store.loadHistoryEntry(e); },
+      cancel() { S.store.cancelAsk(); },
+      check() { S.store.checkHealth(); },
+      go(p) { S.store.go(p); },
+      copyCmd() { u.copy('python -m spatio_temporal_agent.api.server').then(() => S.store.toast('启动命令已复制', 'ok', 1800)); },
+    },
+    template: `
+      <section class="page">
+        <div class="page-head">
+          <div><div class="eyebrow">Agent Playground</div><h1>智能问答</h1><p class="sub">用自然语言发起空间与时间计算，完整查看「知识检索 → 算子调用 → 回答」执行链路，并在地图 / 时间轴上直观看到结果。</p></div>
+          <div class="actions"><span class="tag blue">schema 1.0</span><button class="btn" @click="go('eval')"><ui-icon name="chart" :size="14"/> 批量评测</button></div>
+        </div>
+
+        <div v-if="offline" class="notice red mb-2" style="margin-bottom:14px">
+          <ui-icon name="alert" :size="16"/>
+          <div class="grow"><b>B 服务未连接</b>（{{ st.settings.baseUrl }}）。请先在 B 的目录运行 <code>python -m spatio_temporal_agent.api.server</code>，或用 <code>C部分_Web端\\dev\\mock_backend.py</code> 启动无需 Key 的联调后端。
+            <div class="row mt-1"><button class="btn sm" @click="check"><ui-icon name="refresh" :size="13"/>重新检测</button><button class="btn sm" @click="copyCmd"><ui-icon name="copy" :size="13"/>复制启动命令</button><button class="btn sm" @click="go('service')"><ui-icon name="sliders" :size="13"/>修改地址</button></div></div>
+        </div>
+
+        <result-view v-if="norm && !running" :norm="norm" :client-ms="st.ask.current.clientMs" :animate="fresh && st.settings.animate" :fit-key="st.ask.current.id">
+          <template #top><ask-composer :running="running" :elapsed="elapsed" @run="run" @cancel="cancel"/></template>
+          <template #side><ask-history :current-id="st.ask.current && st.ask.current.id" @load="load"/></template>
+        </result-view>
+
+        <div v-else class="workspace">
+          <div class="col" style="gap:16px;min-width:0">
+            <ask-composer :running="running" :elapsed="elapsed" @run="run" @cancel="cancel"/>
+            <div v-if="running" class="card answer"><div class="thinking"><span class="pulse-dots"><span></span><span></span><span></span></span><div><b>Agent 正在工作</b><div class="small">检索领域知识 → 规划任务 → 调用算子 → 组织回答（LLM 多轮调用通常需要数秒）</div></div></div>
+              <div class="skeleton mt-3" style="height:14px;width:92%"></div><div class="skeleton mt-1" style="height:14px;width:76%"></div><div class="skeleton mt-1" style="height:14px;width:58%"></div></div>
+            <div v-else class="card"><ui-empty icon="chat" title="等待你的第一个问题" desc="选择上方的示例，或直接输入自然语言。回答、算子调用链、知识库命中与地图可视化会显示在这里。"/></div>
+          </div>
+          <div class="col" style="gap:16px;min-width:0">
+            <div class="card"><div class="card-h"><div class="card-t"><ui-icon name="map" :size="16"/> 结果可视化</div></div><div class="card-b"><div class="viz-empty"><div><div class="big empty" style="padding:0"><div class="big"><ui-icon name="globe" :size="24"/></div></div><b>地图与时间轴</b><div class="small mt-1">运行后会按算子结果自动绘制：<br>距离连线 · 方位箭头 · 缓冲圆 · 多边形 · 时间区间</div></div></div></div></div>
+            <ask-history :current-id="''" @load="load"/>
+          </div>
+        </div>
+      </section>`,
+  };
+})(window.STA = window.STA || {});
