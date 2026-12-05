@@ -94,9 +94,20 @@ def create_app(
             except ValueError as e:
                 logger.error("LLM 配置失败: %s", e)
                 raise RuntimeError(str(e)) from e
-            state["executor"] = TaskExecutor(llm=llm)
+            parallel = os.environ.get("AGENT_PARALLEL_TOOLS", "1").strip() not in (
+                "0", "false", "False", "no",
+            )
+            workers = int(os.environ.get("AGENT_TOOL_WORKERS", "8"))
+            state["executor"] = TaskExecutor(
+                llm=llm,
+                parallel_tools=parallel,
+                parallel_workers=workers,
+            )
             state["model"] = llm.model
-            logger.info("TaskExecutor ready model=%s config=%s", llm.model, cfg)
+            logger.info(
+                "TaskExecutor ready model=%s parallel_tools=%s tool_workers=%s config=%s",
+                llm.model, parallel, workers, cfg,
+            )
         else:
             state["model"] = getattr(state["executor"].llm, "model", "")
         state["pool"] = ThreadPoolExecutor(

@@ -46,6 +46,8 @@ HTTP JSON（schema 1.0）→ C 渲染 / 评测
 | LLM 客户端 | `spatio_temporal_agent/agent/llm_client.py` | B |
 | 智能体编排 | `spatio_temporal_agent/agent/spatio_temporal_agent.py` | B |
 | 任务执行器 | `spatio_temporal_agent/agent/executor.py` | B |
+| 同轮工具并行 | `spatio_temporal_agent/agent/parallel.py` | B |
+| 并行效率基准 | `spatio_temporal_agent/benchmark_parallel.py` + `reports/` | B |
 | **契约 schema** | `spatio_temporal_agent/agent/schema.py` | B（锁定） |
 | **HTTP API** | `spatio_temporal_agent/api/server.py` | B |
 | 评测脚本雏形 | `spatio_temporal_agent/evaluate.py` | C 可扩展 |
@@ -76,6 +78,8 @@ python -m spatio_temporal_agent.api.server
 | `AGENT_MAX_BATCH_SIZE` | 单次批量上限 | `50` |
 | `AGENT_CONFIG` | config.json 路径 | 包内 `config.json` |
 | `AGENT_LOG_LEVEL` | 日志级别 | `INFO` |
+| `AGENT_PARALLEL_TOOLS` | 同轮多工具是否并行（`0` 关闭） | `1` |
+| `AGENT_TOOL_WORKERS` | 同轮工具线程池大小 | `8` |
 
 健康检查：`GET http://127.0.0.1:8000/health`
 

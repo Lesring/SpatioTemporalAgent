@@ -2,6 +2,7 @@
 
 from .executor import TaskExecutor
 from .llm_client import LLMClient
+from .parallel import execute_tool_calls
 from .schema import SCHEMA_VERSION, AgentResponse, ProcessStep, ProcessTrace
 from .spatio_temporal_agent import SpatioTemporalAgent
 
@@ -13,4 +14,5 @@ __all__ = [
     "ProcessStep",
     "ProcessTrace",
     "SCHEMA_VERSION",
+    "execute_tool_calls",
 ]

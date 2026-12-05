@@ -1,0 +1,121 @@
+{
+  "meta": {
+    "mode": "offline_tool_wall",
+    "latency_ms_injected": 0.0,
+    "workers": 8,
+    "repeats": 2,
+    "note": "测量的是「同轮工具执行墙钟时间」。注入 latency 模拟 IO（地理编码/网络）；纯 CPU 算子加速比会更低。端到端总耗时仍含 LLM，工具并行主要压缩多工具批次段。"
+  },
+  "overall": {
+    "serial_total_ms": 17.42,
+    "parallel_total_ms": 4.08,
+    "speedup": 4.27,
+    "improvement_pct": 76.58,
+    "scenario_count": 4,
+    "tool_call_count": 25
+  },
+  "scenarios": [
+    {
+      "id": "S1",
+      "query": "同时解析上海、北京、杭州、成都、武汉五个城市的坐标",
+      "note": "单轮 5 次 resolve_place，典型可并行",
+      "serial_total_ms": 0.37,
+      "parallel_total_ms": 1.14,
+      "speedup": 0.325,
+      "improvement_pct": -208.11,
+      "tool_count": 5,
+      "rounds": [
+        {
+          "label": "batch_resolve_5",
+          "count": 5,
+          "serial_wall_ms": 0.37,
+          "parallel_wall_ms": 1.14,
+          "sum_ms": 0.09,
+          "speedup": 0.325,
+          "improvement_pct": -208.11
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "query": "计算上海-北京、上海-杭州、北京-成都三组距离，并给出上海到黄山的方位角",
+      "note": "先并行解析 4 地名，再并行 3 距离 + 1 方位（依赖坐标）",
+      "serial_total_ms": 0.1,
+      "parallel_total_ms": 1.39,
+      "speedup": 0.072,
+      "improvement_pct": -1290.0,
+      "tool_count": 9,
+      "rounds": [
+        {
+          "label": "resolve_places",
+          "count": 5,
+          "serial_wall_ms": 0.05,
+          "parallel_wall_ms": 0.88,
+          "sum_ms": 0.08,
+          "speedup": 0.057,
+          "improvement_pct": -1650.0
+        },
+        {
+          "label": "distances_and_bearing",
+          "count": 4,
+          "serial_wall_ms": 0.05,
+          "parallel_wall_ms": 0.51,
+          "sum_ms": 0.06,
+          "speedup": 0.099,
+          "improvement_pct": -910.0
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "query": "以上海、北京、广州为圆心分别生成 5km 缓冲区，并判断两组边界框是否重叠",
+      "note": "并行 3 次 buffer + 1 次 bbox overlap",
+      "serial_total_ms": 0.08,
+      "parallel_total_ms": 0.86,
+      "speedup": 0.093,
+      "improvement_pct": -975.0,
+      "tool_count": 7,
+      "rounds": [
+        {
+          "label": "resolve_3",
+          "count": 3,
+          "serial_wall_ms": 0.03,
+          "parallel_wall_ms": 0.43,
+          "sum_ms": 0.02,
+          "speedup": 0.07,
+          "improvement_pct": -1333.33
+        },
+        {
+          "label": "buffers_and_overlap",
+          "count": 4,
+          "serial_wall_ms": 0.05,
+          "parallel_wall_ms": 0.43,
+          "sum_ms": 0.05,
+          "speedup": 0.116,
+          "improvement_pct": -760.0
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "query": "复合时空：换算北京时间到伦敦时间，并计算两个时间戳间隔，同时解析南京与西安",
+      "note": "时间算子 + 地名解析混跑，同轮 4 调用",
+      "serial_total_ms": 16.87,
+      "parallel_total_ms": 0.69,
+      "speedup": 24.449,
+      "improvement_pct": 95.91,
+      "tool_count": 4,
+      "rounds": [
+        {
+          "label": "mixed_batch",
+          "count": 4,
+          "serial_wall_ms": 16.87,
+          "parallel_wall_ms": 0.69,
+          "sum_ms": 0.1,
+          "speedup": 24.628,
+          "improvement_pct": 95.94
+        }
+      ]
+    }
+  ]
+}

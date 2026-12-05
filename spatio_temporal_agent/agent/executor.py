@@ -36,6 +36,8 @@ class TaskExecutor:
         kb: Optional[KnowledgeBase] = None,
         max_tool_rounds: int = 8,
         max_tool_calls: int = 20,
+        parallel_tools: bool = True,
+        parallel_workers: int = 8,
     ):
         self.llm = llm
         self.agent = SpatioTemporalAgent(
@@ -43,6 +45,8 @@ class TaskExecutor:
             kb=kb,
             max_tool_rounds=max_tool_rounds,
             max_tool_calls=max_tool_calls,
+            parallel_tools=parallel_tools,
+            parallel_workers=parallel_workers,
         )
         self._stats = {
             "total": 0,
@@ -189,5 +193,6 @@ class TaskExecutor:
                 "model": self.llm.model,
                 "tool_call_count": len(tool_calls),
                 "operator_names": [tc.get("operator") for tc in tool_calls],
+                "parallel": raw.get("parallel_stats") or {},
             },
         )

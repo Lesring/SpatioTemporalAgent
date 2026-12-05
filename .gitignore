@@ -30,5 +30,10 @@ logs/
 .mypy_cache/
 .ruff_cache/
 
+
+B层讲解.md
+
+本地信息/
+
 # data writebacks that may grow noisily (keep seed places tracked)
 # nominatim writebacks stay in places.json — tracked intentionally for demos

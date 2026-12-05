@@ -4,9 +4,11 @@
 1. 接收用户自然语言输入
 2. 检索领域知识库，构建上下文
 3. 调用 LLM（带 tools），让模型判断需要调用哪些算子
-4. 执行算子，将结果返回给 LLM
+4. 执行算子（同轮多工具可并行），将结果返回给 LLM
 5. LLM 组织最终自然语言回答
 """
+
+from __future__ import annotations
 
 import json
 import re
@@ -15,23 +17,17 @@ from typing import Any, Optional
 from ..knowledge_base import KnowledgeBase
 from ..operators.registry import call_operator, get_all_schemas, list_operator_names
 from .llm_client import LLMClient
+from .parallel import execute_tool_calls
 
 
 def _strip_tool_call_artifacts(text: str) -> str:
-    """清洗 LLM 误把工具调用混进最终回答的文本。
-
-    agnes-2.5-flash 在任务复杂 / 轮次多时，有时会在 content 里吐出
-    形如 "resolve_place(...)【参数】...【输出】..." 的工具调用残片，
-    而不是自然语言。此函数把这些残片识别并移除，保留真正的回答。
-    若清洗后为空，则回退为提示文案。
-    """
+    """清洗 LLM 误把工具调用混进最终回答的文本。"""
     if not text or not text.strip():
         return text
     names = list_operator_names()
     lines = []
     for line in text.splitlines():
         stripped = line.strip()
-        # 跳过明显是工具调用 / 参数 / 输出标记的行
         if not stripped:
             continue
         if re.match(r"^[•\-\*\s]*\[?[A-Za-z_]+\(", stripped):
@@ -41,7 +37,6 @@ def _strip_tool_call_artifacts(text: str) -> str:
         if any(n in stripped for n in names) and (
             stripped.startswith(n) or f"({n}" in stripped or f"{n}(" in stripped
         ):
-            # 该行像工具调用残片，跳过
             if len(stripped) < 120 and any(
                 k in stripped for k in ("resolve_place", "haversine", "bearing", "buffer", "【")
             ):
@@ -62,24 +57,24 @@ class SpatioTemporalAgent:
         kb: Optional[KnowledgeBase] = None,
         max_tool_rounds: int = 8,
         max_tool_calls: int = 20,
+        parallel_tools: bool = True,
+        parallel_workers: int = 8,
     ):
         self.llm = llm
         self.kb = kb or KnowledgeBase()
         self.max_tool_rounds = max_tool_rounds
-        self.max_tool_calls = max_tool_calls  # 单次提问的总调用次数上限，防盲猜失控
+        self.max_tool_calls = max_tool_calls
+        self.parallel_tools = parallel_tools
+        self.parallel_workers = max(1, parallel_workers)
         self._tools = get_all_schemas()
 
     def ask(self, user_input: str) -> dict:
         """处理用户输入，返回完整执行结果。
 
         返回 dict：
-        - answer: 最终自然语言回答
-        - tool_calls_made: 执行过的算子调用记录（含 elapsed_ms）
-        - kb_context: 检索到的知识上下文文本
-        - kb_hits: 检索命中的知识条目列表
+        - answer / tool_calls_made / kb_context / kb_hits
+        - parallel_stats: 各轮并行执行统计汇总
         """
-        import time as _time
-
         kb_hits = self.kb.search(user_input)
         kb_context = self.kb.build_context(user_input)
 
@@ -90,6 +85,7 @@ class SpatioTemporalAgent:
         ]
 
         tool_calls_made: list[dict] = []
+        round_stats: list[dict] = []
 
         for _ in range(self.max_tool_rounds):
             resp = self.llm.chat(messages, tools=self._tools)
@@ -98,12 +94,7 @@ class SpatioTemporalAgent:
 
             if not tool_calls:
                 answer = _strip_tool_call_artifacts(msg.get("content") or "")
-                return {
-                    "answer": answer,
-                    "tool_calls_made": tool_calls_made,
-                    "kb_context": kb_context,
-                    "kb_hits": kb_hits,
-                }
+                return self._pack(answer, tool_calls_made, kb_context, kb_hits, round_stats)
 
             messages.append({
                 "role": "assistant",
@@ -111,41 +102,17 @@ class SpatioTemporalAgent:
                 "tool_calls": tool_calls,
             })
 
-            for tc in tool_calls:
-                if len(tool_calls_made) >= self.max_tool_calls:
-                    messages.append({
-                        "role": "tool",
-                        "tool_call_id": tc["id"],
-                        "content": json.dumps({
-                            "success": False,
-                            "error": "已达本次提问的最大算子调用次数，请立即停止调用工具，"
-                                      "基于已获得的工具结果输出自然语言总结，并注明信息可能不完整。",
-                        }, ensure_ascii=False),
-                    })
-                    continue
-
-                func_info = tc["function"]
-                name = func_info["name"]
-                try:
-                    args = json.loads(func_info["arguments"])
-                except json.JSONDecodeError:
-                    args = {}
-
-                t0 = _time.perf_counter()
-                result = call_operator(name, **args)
-                elapsed_ms = (_time.perf_counter() - t0) * 1000
-                tool_calls_made.append({
-                    "operator": name,
-                    "args": args,
-                    "result": result,
-                    "elapsed_ms": round(elapsed_ms, 2),
-                })
-
-                messages.append({
-                    "role": "tool",
-                    "tool_call_id": tc["id"],
-                    "content": json.dumps(result, ensure_ascii=False),
-                })
+            remaining = self.max_tool_calls - len(tool_calls_made)
+            made, tool_msgs, stats = execute_tool_calls(
+                tool_calls,
+                call_fn=call_operator,
+                max_workers=self.parallel_workers,
+                parallel=self.parallel_tools,
+                remaining_quota=remaining,
+            )
+            tool_calls_made.extend(made)
+            messages.extend(tool_msgs)
+            round_stats.append(stats)
 
         messages.append({
             "role": "user",
@@ -159,12 +126,33 @@ class SpatioTemporalAgent:
         resp = self.llm.chat(messages)
         answer = resp["message"].get("content") or "（未能生成最终回答）"
         answer = _strip_tool_call_artifacts(answer)
+        return self._pack(answer, tool_calls_made, kb_context, kb_hits, round_stats)
 
+    def _pack(
+        self,
+        answer: str,
+        tool_calls_made: list[dict],
+        kb_context: str,
+        kb_hits: list,
+        round_stats: list[dict],
+    ) -> dict:
+        wall = sum(s.get("wall_ms", 0) for s in round_stats)
+        cpu_sum = sum(s.get("sum_ms", 0) for s in round_stats)
+        parallel_batches = sum(1 for s in round_stats if s.get("parallel"))
         return {
             "answer": answer,
             "tool_calls_made": tool_calls_made,
             "kb_context": kb_context,
             "kb_hits": kb_hits,
+            "parallel_stats": {
+                "enabled": self.parallel_tools,
+                "workers": self.parallel_workers,
+                "rounds": round_stats,
+                "parallel_batches": parallel_batches,
+                "tool_wall_ms": round(wall, 2),
+                "tool_sum_ms": round(cpu_sum, 2),
+                "tool_speedup": round((cpu_sum / wall), 3) if wall > 0 else 1.0,
+            },
         }
 
     def _build_system_prompt(self, kb_context: str) -> str:
@@ -184,19 +172,23 @@ class SpatioTemporalAgent:
    一个请求可能涉及多次算子调用（先解析地名，再做计算），请按需连续调用。
    **同名地名只需调用一次 resolve_place**，不要反复用不同写法重试；
    若失败且 error_kind 为 rate_limited 或 network_error，属暂时性故障，直接告知用户稍后重试，**不要更换写法反复尝试**。
-2. 若意图是时间相关（两个时间间隔、时区换算、时间段过滤、时序重采样），
+2. **并行批处理（重要）**：若多个工具调用彼此无数据依赖（例如同时 resolve 多个不同地名，
+   或同时计算多组已给定坐标的距离/方位），请在**同一轮**里一次性发出全部 tool_calls，
+   不要拆成多轮串行。只有存在依赖时才分轮（例如：必须先得到坐标，才能算距离）。
+3. 若意图是时间相关（两个时间间隔、时区换算、时间段过滤、时序重采样），
    选择对应的时间算子；时间戳尽量用 ISO 8601 格式。
-3. 若参数缺失，向用户追问。
-4. 若某算子返回 success=False，说明失败原因并给出修正建议。
+4. 若参数缺失，向用户追问。
+5. 若某算子返回 success=False，说明失败原因并给出修正建议。
    **严禁在算子失败后用你自己的记忆/常识补坐标或数值**——
    地名解析失败就如实告知用户解析失败及原因，不得自行猜测经纬度后继续计算。
-5. 对于"附近有哪些 X"这类邻近/列举问题：
+6. 对于"附近有哪些 X"这类邻近/列举问题：
    本组算子不具备"POI 检索"能力，无法穷举某点周边所有公园/地标。
-   正确做法：最多列举 2-3 个你较为确定的候选地名，逐个 resolve_place + haversine_distance 验证是否在范围内，
+   正确做法：最多列举 2-3 个你较为确定的候选地名，在同一轮批量 resolve_place，
+   下一轮再批量 haversine_distance 验证是否在范围内，
    然后说明"以下为已验证候选，非完整列表"，并提示用户可补充更精确的地名。
    **不要一次盲猜 10+ 个候选名**，避免产生大量无用的算子调用。
-6. 一旦收集到足够信息，**立即停止调用工具**，直接输出自然语言最终回答；
+7. 一旦收集到足够信息，**立即停止调用工具**，直接输出自然语言最终回答；
    不要在没有新信息的情况下继续追加算子调用。
-7. 最终回答要简洁、准确，包含数值、单位和必要的坐标；
+8. 最终回答要简洁、准确，包含数值、单位和必要的坐标；
    **禁止在最终回答里输出工具调用、JSON、【参数】/【输出】或代码块**——回答必须是给用户的自然语言。
 """
