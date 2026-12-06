@@ -229,7 +229,9 @@ Base URL：`http://<host>:8000`
 1. **新增算子**：在 `operators/geo_operators.py` 实现 → `operators/registry.py` 注册 schema → 保证 `call_operator` 返回统一 dict：`success` / `result` / `explanation`（失败含 `error`）。
 2. **知识库**：扩 `data/knowledge_items.json`（`title` / `description` / `keywords`）；检索逻辑在 `knowledge_base/`。升级向量 RAG 时保持 `search` / `build_context` 接口。
 3. **数据层**：`places.json` 作本地缓存；未知地名走在线 API 并写回。不要追求「存下全世界 POI」；「附近 2km 公园」类需另提供 POI 检索算子（Overpass 等），由 A 实现、B 自动可调。
-4. **禁止**：改 `agent/schema.py` 字段名或删减 `process.steps` 结构。
+4. **错误反馈格式（A）**：失败时在 `success=false` 基础上返回 `error_type`、`error_source`（`system` / `llm` / `user`）、`retryable`、`hint`、`handled_by`（`program` / `llm`）；地名歧义时带 `candidates`。外接在线知识库不可用时返回 `online_kb_unavailable` 并交给 B 的 LLM 解释。A 只负责反馈，不在工具内部做对话重试。
+5. **错误判断（B）**：B 的 LLM 根据 `spatio_temporal_agent/prompts/AGENT.md` 判断：`llm` 错误按 `hint` 修正工具调用；`user` 错误直接解释并请用户补充；`system` 错误停止并报告。B-C 必填字段未变。错误/边界用例在 `data/error_cases.json`。
+6. **禁止**：改 `agent/schema.py` 字段名或删减 `process.steps` 结构。
 
 ---
 

@@ -10,9 +10,14 @@
 from typing import Any, Callable, Optional
 
 from . import geo_operators
+from ..errors import classify_exception, normalize_tool_error, tool_error
 
 # 算子注册表：name -> (python_function, openai_function_schema)
 _OPERATOR_REGISTRY: dict[str, tuple[Callable, dict]] = {}
+
+def _normalize_result(name: str, result: Any) -> dict:
+    """给算子结果补齐 operator 和统一错误字段。"""
+    return normalize_tool_error(name, result)
 
 
 def _coerce_value(value: Any) -> Any:
@@ -366,38 +371,62 @@ def _get_geocoder() -> "Geocoder":
 
 
 def _resolve_place(place: str, use_online: bool = True) -> dict:
-    """把地名解析为坐标。本地词典命中则离线；未命中则 Nominatim 在线并写回。"""
+    """把地名解析为坐标；有多个明显不同候选时返回 ambiguous。"""
     geo = _get_geocoder()
-    result = geo.geocode(place, use_online=use_online, write_back=True)
+    result = geo.geocode_candidates(place, use_online=use_online, write_back=True)
     if not result.get("success", False):
-        err_kind = result.get("error_kind")
-        hint = {
-            "not_found": "该地名确实无法解析（本地与在线均无）。可让用户提供该地的经纬度或更具体的地址。",
-            "rate_limited": "Nominatim 返回 429 限速，属暂时性故障，直接告知用户稍后重试，**不要换写法反复尝试**。",
-            "blocked": "Nominatim 持续拒绝本机 IP（403），属持续性限制，重试无效。可告知用户：在线地理编码暂不可用，请直接提供该地经纬度，或改用本地词典已收录的地名。",
-            "network_error": "网络临时异常，直接告知用户稍后重试，**不要换写法反复尝试**。",
-            "unavailable": "在线地理编码依赖 httpx，当前不可用；请用户提供经纬度，或改用本地词典已收录地名。",
-        }.get(err_kind, "如实告知用户解析失败的原因")
-        return {
-            "success": False,
-            "operator": "resolve_place",
-            "error_kind": err_kind,
-            "error": result.get("error", f"未能解析地名：{place}"),
-            "hint": hint + " 请如实告知用户，**切勿自行猜测坐标**。",
+        err_kind = result.get("error_kind") or "not_found"
+        mapping = {
+            "ambiguous": ("ambiguous_input", "地名存在多个候选，请让用户选择具体地点后再计算。"),
+            "not_found": ("not_found", "该地名确实无法解析。请让用户提供经纬度或更具体的地址。"),
+            "rate_limited": ("online_kb_unavailable", "外接在线知识库暂时限速；当前无法查询在线知识库，请告知用户稍后重试或提供经纬度。"),
+            "network_error": ("online_kb_unavailable", "外接在线知识库网络不可用；当前无法查询在线知识库，请告知用户稍后重试或提供经纬度。"),
+            "blocked": ("online_kb_unavailable", "外接在线知识库拒绝访问；当前无法查询在线知识库，请告知用户改用本地已收录地名或提供经纬度。"),
+            "unavailable": ("online_kb_unavailable", "外接在线知识库依赖缺失；当前无法查询在线知识库，请告知用户改用本地已收录地名或提供经纬度。"),
         }
+        error_type, hint = mapping.get(err_kind, ("system_error", "地名解析内部异常，停止该计算。"))
+        return tool_error(
+            error_type,
+            result.get("error", f"未能解析地名：{place}"),
+            operator="resolve_place",
+            hint=hint,
+            cause=err_kind,
+        )
+
+    candidates = result.get("candidates") or []
+    if not candidates:
+        return tool_error(
+            "not_found",
+            f"未能解析地名：{place}",
+            operator="resolve_place",
+            hint="请让用户提供更具体的地址或经纬度，切勿猜测坐标。",
+        )
+
+    if len(candidates) > 1:
+        return tool_error(
+            "ambiguous_input",
+            f"地名『{place}』存在多个可能位置",
+            operator="resolve_place",
+            hint="请让用户从候选中选择具体行政区/地点，不要继续计算，也不要猜测坐标。",
+            place=place,
+            candidates=candidates[:5],
+        )
+
+    candidate = candidates[0]
     return {
         "success": True,
         "operator": "resolve_place",
+        "place": place,
         "result": {
-            "name": result["name"],
-            "lat": result["lat"],
-            "lon": result["lon"],
-            "display_name": result["display_name"],
+            "name": candidate["name"],
+            "lat": candidate["lat"],
+            "lon": candidate["lon"],
+            "display_name": candidate["display_name"],
         },
-        "source": result["source"],
+        "source": candidate["source"],
         "explanation": (
-            f"地名『{place}』解析为 ({result['lat']}, {result['lon']})，"
-            f"来源：{'本地词典' if result['source'] == 'local' else 'Nominatim 在线搜索（已写入本地词典）'}"
+            f"地名『{place}』解析为 ({candidate['lat']}, {candidate['lon']})，"
+            f"来源：{'本地词典' if candidate['source'] == 'local' else 'Nominatim 在线搜索（已写入本地词典）'}"
         ),
     }
 
@@ -437,15 +466,19 @@ def get_operator_func(name: str):
 
 
 def call_operator(name: str, **kwargs) -> dict:
-    """按名称和参数调用算子，返回结果 dict。
+    """按名称和参数调用算子，返回标准结果 dict。
 
-    若算子名未知或参数错误，返回 success=False 的错误 dict，
-    而非抛出异常，便于 LLM 在工具调用失败时获得可读反馈。
+    - LLM 选错算子或参数：返回 ``error_source=llm``，供 B 的 LLM 纠正；
+    - 算子内部异常：返回 ``error_source=system``，按系统错误处理。
     """
     if name not in _OPERATOR_REGISTRY:
-        return {"success": False, "operator": name, "error": f"未知算子: {name}"}
+        return tool_error(
+            "unknown_operator",
+            f"未知算子: {name}",
+            operator=name,
+        )
     func, _ = _OPERATOR_REGISTRY[name]
     try:
-        return func(**_coerce_args(kwargs))
-    except Exception as e:
-        return {"success": False, "operator": name, "error": f"算子 {name} 执行出错: {e}"}
+        return _normalize_result(name, func(**_coerce_args(kwargs)))
+    except Exception as exc:
+        return classify_exception(name, exc)

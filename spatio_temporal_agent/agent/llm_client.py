@@ -11,6 +11,8 @@ import os
 import time
 from typing import Any, Optional
 
+from ..errors import LLMApiError
+
 # 默认配置
 _DEFAULTS = {
     "api_base": os.environ.get("LLM_API_BASE", "https://api.openai.com/v1"),
@@ -95,6 +97,7 @@ class LLMClient:
 
         max_retries = 5
         last_exc: Optional[Exception] = None
+        last_status: Optional[int] = None
         for attempt in range(max_retries):
             try:
                 resp = httpx.post(
@@ -114,6 +117,7 @@ class LLMClient:
             if resp.status_code == 429 or resp.status_code >= 500:
                 retry_after = float(resp.headers.get("Retry-After", 0) or 0)
                 wait = retry_after if retry_after > 0 else min(2 ** attempt * 1.5, 30)
+                last_status = resp.status_code
                 last_exc = httpx.HTTPStatusError(
                     f"{resp.status_code}", request=resp.request, response=resp
                 )
@@ -122,13 +126,28 @@ class LLMClient:
                 time.sleep(wait)
                 continue
 
-            resp.raise_for_status()
             break
         else:
-            raise last_exc  # type: ignore[misc]
+            if last_status is not None:
+                raise LLMApiError(
+                    f"LLM API 返回 HTTP {last_status}",
+                    status_code=last_status,
+                ) from last_exc
+            raise LLMApiError("LLM API 请求失败：网络异常") from last_exc
 
-        data = resp.json()
-        choice = data["choices"][0]["message"]
+        try:
+            resp.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            raise LLMApiError(
+                f"LLM API 返回 HTTP {resp.status_code}",
+                status_code=resp.status_code,
+            ) from exc
+
+        try:
+            data = resp.json()
+            choice = data["choices"][0]["message"]
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise LLMApiError("LLM API 响应格式异常") from exc
         return {
             "message": choice,
             "tool_calls": choice.get("tool_calls") or [],

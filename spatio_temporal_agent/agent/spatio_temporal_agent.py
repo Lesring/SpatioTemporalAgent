@@ -12,12 +12,27 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Any, Optional
 
+from ..errors import error_info, stops_agent
 from ..knowledge_base import KnowledgeBase
 from ..operators.registry import call_operator, get_all_schemas, list_operator_names
 from .llm_client import LLMClient
 from .parallel import execute_tool_calls
+
+_ERROR_GUIDANCE_PATH = Path(__file__).resolve().parents[1] / "prompts" / "AGENT.md"
+
+
+def _read_error_guidance() -> str:
+    try:
+        return _ERROR_GUIDANCE_PATH.read_text(encoding="utf-8")
+    except OSError:
+        return "错误处理规范文件缺失；遇到工具失败时如实说明，不要猜测数据。"
+
+
+# 提示词是静态配置，只在模块加载时读取一次；修改后重启服务生效。
+_ERROR_GUIDANCE = _read_error_guidance()
 
 
 def _strip_tool_call_artifacts(text: str) -> str:
@@ -34,8 +49,10 @@ def _strip_tool_call_artifacts(text: str) -> str:
             continue
         if stripped.startswith(("【参数】", "【输出】", "【结果】")):
             continue
-        if any(n in stripped for n in names) and (
-            stripped.startswith(n) or f"({n}" in stripped or f"{n}(" in stripped
+        if any(
+            n in stripped
+            and (stripped.startswith(n) or f"({n}" in stripped or f"{n}(" in stripped)
+            for n in names
         ):
             if len(stripped) < 120 and any(
                 k in stripped for k in ("resolve_place", "haversine", "bearing", "buffer", "【")
@@ -94,7 +111,13 @@ class SpatioTemporalAgent:
 
             if not tool_calls:
                 answer = _strip_tool_call_artifacts(msg.get("content") or "")
-                return self._pack(answer, tool_calls_made, kb_context, kb_hits, round_stats)
+                return self._pack(
+                    answer,
+                    tool_calls_made,
+                    kb_context,
+                    kb_hits,
+                    round_stats,
+                )
 
             messages.append({
                 "role": "assistant",
@@ -114,6 +137,29 @@ class SpatioTemporalAgent:
             messages.extend(tool_msgs)
             round_stats.append(stats)
 
+            system_failure = next(
+                (
+                    tc["result"]
+                    for tc in made
+                    if stops_agent(tc.get("result"))
+                ),
+                None,
+            )
+            if system_failure is not None:
+                packed = self._pack(
+                    "",
+                    tool_calls_made,
+                    kb_context,
+                    kb_hits,
+                    round_stats,
+                )
+                packed["error_info"] = error_info(
+                    "system_error",
+                    system_failure.get("error") or "工具系统错误",
+                    hint=system_failure.get("hint") or "",
+                )
+                return packed
+
         messages.append({
             "role": "user",
             "content": (
@@ -126,7 +172,13 @@ class SpatioTemporalAgent:
         resp = self.llm.chat(messages)
         answer = resp["message"].get("content") or "（未能生成最终回答）"
         answer = _strip_tool_call_artifacts(answer)
-        return self._pack(answer, tool_calls_made, kb_context, kb_hits, round_stats)
+        return self._pack(
+            answer,
+            tool_calls_made,
+            kb_context,
+            kb_hits,
+            round_stats,
+        )
 
     def _pack(
         self,
@@ -166,12 +218,15 @@ class SpatioTemporalAgent:
 领域知识库检索结果（供参考，辅助判断算子选择和参数说明）：
 {kb_context}
 
+错误处理规范（必须遵守，来源：AGENT.md）：
+{_ERROR_GUIDANCE}
+
 执行规则：
 1. 若用户只给了地名（如"上海""北京""黄山"）而没有坐标，
    必须先调用 resolve_place 把地名解析为坐标，再用坐标调用距离/方位/缓冲区等算子；
    一个请求可能涉及多次算子调用（先解析地名，再做计算），请按需连续调用。
    **同名地名只需调用一次 resolve_place**，不要反复用不同写法重试；
-   若失败且 error_kind 为 rate_limited 或 network_error，属暂时性故障，直接告知用户稍后重试，**不要更换写法反复尝试**。
+   若失败且 error_type 为 rate_limited 或 network_error，属系统暂时性故障，直接告知用户稍后重试，**不要更换写法反复尝试**。
 2. **并行批处理（重要）**：若多个工具调用彼此无数据依赖（例如同时 resolve 多个不同地名，
    或同时计算多组已给定坐标的距离/方位），请在**同一轮**里一次性发出全部 tool_calls，
    不要拆成多轮串行。只有存在依赖时才分轮（例如：必须先得到坐标，才能算距离）。

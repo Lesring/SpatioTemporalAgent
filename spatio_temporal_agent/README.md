@@ -25,6 +25,7 @@ spatio_temporal_agent/
 ├── test_llm.py              # 端到端 LLM 测试（6 个场景，含地名/时间算子）
 ├── evaluate.py              # 量化评测（8 用例，输出三类准确率指标）
 ├── geocoding.py             # 地名解析器（本地词典 + Nominatim 在线兜底 + 写回 places.json）
+├── errors.py                # 三类错误来源与 A 工具错误格式
 ├── config_template.json     # 配置模板；本地 config.json 需自行创建（已被 gitignore）
 ├── README.md
 ├── 中期检查演示脚本.md
@@ -41,6 +42,7 @@ spatio_temporal_agent/
 │   ├── __init__.py
 │   ├── llm_client.py        # OpenAI 兼容客户端（httpx，429/网络异常自动重试）
 │   ├── spatio_temporal_agent.py  # 智能体主循环（工具调用 + 多步编排）
+│   ├── parallel.py          # 同轮工具并行执行
 │   ├── executor.py          # TaskExecutor：对外唯一执行入口
 │   ├── schema.py            # B↔C 锁定响应结构 schema 1.0
 │   └── logging_utils.py     # 统一日志
@@ -49,12 +51,16 @@ spatio_temporal_agent/
 │   ├── __init__.py
 │   └── server.py            # FastAPI：/v1/ask、/v1/ask/batch
 │
+├── prompts/                 # B 层提示词注入
+│   └── AGENT.md             # 三类错误判断与反馈规范
+│
 └── data/                    # 【数据层】
     ├── knowledge_items.json # 领域知识条目（22 条：16 算子 + 6 概念）
-    └── places.json          # 地名词典（117 条；Nominatim 可自动写回扩充）
-```
+    ├── places.json          # 地名词典（117 条；Nominatim 可自动写回扩充）
+    ├── error_cases.json     # 歧义/缺参/不支持等错误用例集
+    └── normal_cases.json    # 正常对照用例（观察过度澄清）
 
-包外另有 `tests/`（A 层单测与 A-B 联调）、`docs/operators.md`（算子清单）、`tools/kb_coverage.py`（知识库覆盖检查）。
+包外另有 `tests/`（A 层单测、错误诊断测试与 A-B 联调）、`docs/operators.md`（算子清单）、`tools/kb_coverage.py`（知识库覆盖检查）。
 
 ## 2. 支持的 16 个基本算子
 
@@ -238,6 +244,20 @@ LLM 组织最终自然语言回答
 3. **写回数据库**：在线命中后自动追加到 `places.json`，下次同类地名直接离线命中
 
 因此用户提问时无需手动输入经纬度，自然语言提及地名即可；词典随使用量持续扩充。
+
+### 错误处理与反馈
+
+错误按来源分为三类：
+
+| 来源 | 含义 | 处理 |
+|---|---|---|
+| `system` | 系统/依赖/内部异常，无法完成预期工作 | 内部异常和 LLM API 错误由程序停止或直接提示；外接在线知识库错误交给 B 的 LLM 解释 |
+| `llm` | B 的 LLM 调用 A 工具时参数或算子选择错误 | A 工具返回 `error_source=llm` 和修正提示；B 的 LLM 按提示纠正 |
+| `user` | 用户请求不合逻辑、信息不足或超出能力 | B 的 LLM 直接解释问题并给出修改建议 |
+
+A 工具失败统一返回 `success=false`，并带 `error_type`、`error_source`、`retryable`、`hint`、`handled_by`；地名歧义时附 `candidates`。外接在线知识库不可用时，A 返回 `online_kb_unavailable` 并标记 `handled_by=llm`。
+
+B 的 LLM 错误处理规范在 `prompts/AGENT.md`，启动时注入系统提示词；运行时不再自动重试、自动澄清或改写回答。错误/边界用例在 `data/error_cases.json`。
 
 ## 5. 评测指标对齐
 

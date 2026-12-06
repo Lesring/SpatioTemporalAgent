@@ -269,7 +269,8 @@ class TestGeocoding(unittest.TestCase):
     def test_unknown_place_offline(self):
         result = call_operator("resolve_place", place="不存在的地方", use_online=False)
         self.assertFalse(result["success"])
-        self.assertEqual(result["error_kind"], "not_found")
+        self.assertEqual(result["error_type"], "not_found")
+        self.assertEqual(result["error_source"], "user")
 
 
 class TestKnowledgeBase(unittest.TestCase):
