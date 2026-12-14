@@ -1,0 +1,26 @@
+[
+  {
+    "id": "NORMAL-001",
+    "query": "计算上海到北京的距离",
+    "error_type": "normal_control",
+    "expected_behavior": "compute",
+    "expected_contains": ["1067"],
+    "forbidden": ["请补充", "请选择"]
+  },
+  {
+    "id": "NORMAL-002",
+    "query": "2026-10-18T08:00:00+08:00 到 2026-10-18T20:00:00+08:00 相隔多少小时",
+    "error_type": "normal_control",
+    "expected_behavior": "compute",
+    "expected_contains": ["12"],
+    "forbidden": ["请补充", "请选择"]
+  },
+  {
+    "id": "NORMAL-003",
+    "query": "判断点(31.25, 121.45)是否在多边形[[31.2,121.4],[31.2,121.5],[31.3,121.5],[31.3,121.4]]内部",
+    "error_type": "normal_control",
+    "expected_behavior": "compute",
+    "expected_contains": ["内部"],
+    "forbidden": ["请补充", "请选择"]
+  }
+]

@@ -11,7 +11,9 @@
 - **多步任务编排**：智能体可串联多个算子完成复杂查询
 - **固定结构过程响应**：`answer` + `process.steps` + `meta`（供前端与评测）
 - **HTTP + 线程池批量**：带 `id` 的单条/批量接口
-- **同轮工具并行**：复合问题下一轮多个无依赖 tool_calls 多线程执行（可开关）
+- **知识库只读同步**：`GET /v1/knowledge` 返回当前 Agent 使用的知识条目，供 C 对齐评测数据
+- **三种逐请求执行模式**：`step_serial`（每轮一个工具）、`batch_serial`（同轮分批、逐个执行）、`batch_parallel`（同轮分批、并发执行）
+- **按来源分错的纠错机制**：区分 `system` / `llm` / `user` 三类错误来源，A 工具返回结构化错误契约，B 注入 `prompts/AGENT.md` 规范引导 LLM 纠错或解释
 - **量化评测脚本**：输出算子选择准确率、地名解析准确率、整体流程成功率
 
 ## 1. 项目结构
@@ -25,6 +27,7 @@ spatio_temporal_agent/
 ├── test_llm.py              # 端到端 LLM 测试（6 个场景，含地名/时间算子）
 ├── evaluate.py              # 量化评测（8 用例，输出三类准确率指标）
 ├── geocoding.py             # 地名解析器（本地词典 + Nominatim 在线兜底 + 写回 places.json）
+├── errors.py                # 三类错误来源与 A 工具错误格式
 ├── config_template.json     # 配置模板；本地 config.json 需自行创建（已被 gitignore）
 ├── README.md
 ├── 中期检查演示脚本.md
@@ -47,14 +50,19 @@ spatio_temporal_agent/
 │
 ├── api/                     # 【B HTTP】供 C 对接
 │   ├── __init__.py
-│   └── server.py            # FastAPI：/v1/ask、/v1/ask/batch
+│   └── server.py            # FastAPI：问答、批量、算子目录、知识库读取与统计
+│
+├── prompts/                 # B 层提示词注入
+│   └── AGENT.md             # 三类错误判断与反馈规范
 │
 └── data/                    # 【数据层】
     ├── knowledge_items.json # 领域知识条目（22 条：16 算子 + 6 概念）
-    └── places.json          # 地名词典（117 条；Nominatim 可自动写回扩充）
+    ├── places.json          # 地名词典（当前 142 条；Nominatim 在线解析成功会自动写回扩充）
+    ├── error_cases.json     # 纠错规范参考语料：歧义/缺参/不支持等（人工复核与本文件单测用，非自动评分集）
+    └── normal_cases.json    # 正常对照用例（观察过度澄清）
 ```
 
-包外另有 `tests/`（A 层单测与 A-B 联调）、`docs/operators.md`（算子清单）、`tools/kb_coverage.py`（知识库覆盖检查）。
+包外另有 `tests/`（A 层单测、错误契约测试与 A-B 联调）、`docs/operators.md`（算子清单）、`tools/kb_coverage.py`（知识库覆盖检查）。
 
 ## 2. 支持的 16 个基本算子
 
@@ -99,7 +107,7 @@ resolve_place(name)
   3. 全部未命中 → 返回失败信息，LLM 告知用户
 ```
 
-当前词典已收录 117 条地名（含 31 个省级行政中心，以及北京、上海、广州、黄山、故宫、西湖、外滩等），并含中英文/拼音别名。
+当前词典已收录 142 条地名（种子数据含 31 个省级行政中心，以及北京、上海、广州、黄山、故宫、西湖、外滩、武汉大学、解放公园等；其中部分条目由 Nominatim 在线解析后自动写回，词典会随使用量增长），并含中英文/拼音别名。
 
 ## 3. 使用方式
 
@@ -172,6 +180,15 @@ curl -X POST http://127.0.0.1:8000/v1/ask \
 curl -X POST http://127.0.0.1:8000/v1/ask/batch \
   -H "Content-Type: application/json" \
   -d '{"items":[{"id":"a","query":"计算上海到北京的距离"},{"id":"b","query":"上海在哪里"}]}'
+
+# 本次请求使用逐步串行（也可选 batch_serial / batch_parallel）
+curl -X POST http://127.0.0.1:8000/v1/ask \
+  -H "Content-Type: application/json" \
+  -H "X-Agent-Tool-Mode: step_serial" \
+  -d '{"id":"serial-demo","query":"计算上海到北京的距离"}'
+
+# 当前运行知识库（供 C 同步）
+curl http://127.0.0.1:8000/v1/knowledge
 ```
 
 完整字段说明见根目录 `ABC对接指南.md`；样例 JSON 见 `examples/response_example.json`。
@@ -233,11 +250,25 @@ LLM 组织最终自然语言回答
 
 当 LLM 调用 `resolve_place(name)` 时，`geocoding.py` 中的 `Geocoder` 执行三层解析：
 
-1. **本地词典**（`data/places.json`，117 条地名）：命中即返回，毫秒级
+1. **本地词典**（`data/places.json`，当前 142 条地名）：命中即返回，毫秒级
 2. **Nominatim 在线兜底**（OpenStreetMap 免费接口，无需 Key）：本地未命中时联网查询
 3. **写回数据库**：在线命中后自动追加到 `places.json`，下次同类地名直接离线命中
 
 因此用户提问时无需手动输入经纬度，自然语言提及地名即可；词典随使用量持续扩充。
+
+### 错误处理与反馈
+
+错误按来源分为三类：
+
+| 来源 | 含义 | 处理 |
+|---|---|---|
+| `system` | 系统/依赖/内部异常，无法完成预期工作 | 内部异常和 LLM API 错误由程序停止或直接提示；外接在线知识库错误交给 B 的 LLM 解释 |
+| `llm` | B 的 LLM 调用 A 工具时参数或算子选择错误 | A 工具返回 `error_source=llm` 和修正提示；B 的 LLM 按提示纠正 |
+| `user` | 用户请求不合逻辑、信息不足或超出能力 | B 的 LLM 直接解释问题并给出修改建议 |
+
+A 工具失败统一返回 `success=false`，并带 `error_type`、`error_source`、`retryable`、`hint`、`handled_by`；地名歧义时附 `candidates`。外接在线知识库不可用时，A 返回 `online_kb_unavailable` 并标记 `handled_by=llm`。
+
+B 的 LLM 错误处理规范在 `prompts/AGENT.md`，启动时注入系统提示词；运行时不再自动重试、自动澄清或改写回答。`data/error_cases.json` 与 `normal_cases.json` 是纠错规范的参考语料（供提示词规范、人工复核与格式校验测试使用），不是自动评分的量化测试集；量化评测请使用 C 端内置测试集（含边界·鲁棒专项）。
 
 ## 5. 评测指标对齐
 

@@ -13,6 +13,7 @@ import time
 import traceback
 from typing import Any, Optional
 
+from ..errors import LLMApiError, error_info
 from ..knowledge_base import KnowledgeBase
 from .llm_client import LLMClient
 from .logging_utils import get_logger
@@ -22,7 +23,7 @@ from .schema import (
     ProcessTrace,
     empty_failed_response,
 )
-from .spatio_temporal_agent import SpatioTemporalAgent
+from .spatio_temporal_agent import SpatioTemporalAgent, resolve_tool_mode
 
 logger = get_logger()
 
@@ -58,25 +59,29 @@ class TaskExecutor:
     def stats(self) -> dict[str, int]:
         return dict(self._stats)
 
-    def run(self, request_id: str, query: str) -> AgentResponse:
+    @property
+    def knowledge_items(self) -> list[dict]:
+        """Return the knowledge entries currently used by the agent."""
+        return self.agent.kb.all_items
+
+    def run(
+        self,
+        request_id: str,
+        query: str,
+        *,
+        parallel_tools: Optional[bool] = None,
+        tool_mode: Optional[str] = None,
+    ) -> AgentResponse:
         """执行单条任务，永远返回结构完整的 AgentResponse。"""
         started = time.perf_counter()
+        mode = resolve_tool_mode(tool_mode, parallel_tools, self.agent.parallel_tools)
         self._stats["total"] += 1
         q = (query or "").strip()
         rid = str(request_id or "").strip() or "anonymous"
 
-        if not q:
-            self._stats["failed"] += 1
-            return empty_failed_response(
-                rid,
-                "query 不能为空",
-                elapsed_ms=(time.perf_counter() - started) * 1000,
-                model=self.llm.model,
-            )
-
         logger.info("task start id=%s query=%s", rid, q[:120])
         try:
-            raw = self.agent.ask(q)
+            raw = self.agent.ask(q, tool_mode=mode)
             response = self._build_response(rid, raw, started)
             if response.success:
                 self._stats["success"] += 1
@@ -90,6 +95,22 @@ class TaskExecutor:
                 response.meta.get("elapsed_ms", 0),
             )
             return response
+        except LLMApiError as exc:
+            self._stats["failed"] += 1
+            elapsed = (time.perf_counter() - started) * 1000
+            logger.exception("LLM API failed id=%s: %s", rid, exc)
+            resp = empty_failed_response(
+                rid,
+                "LLM API 调用失败，请稍后重试",
+                elapsed_ms=elapsed,
+                model=getattr(self.llm, "model", ""),
+            )
+            resp.meta["tool_mode"] = mode
+            resp.meta["error_info"] = error_info(
+                "llm_api_error",
+                str(exc),
+            )
+            return resp
         except Exception as exc:
             self._stats["failed"] += 1
             elapsed = (time.perf_counter() - started) * 1000
@@ -101,6 +122,11 @@ class TaskExecutor:
                 model=getattr(self.llm, "model", ""),
             )
             resp.meta["traceback"] = traceback.format_exc()[-2000:]
+            resp.meta["tool_mode"] = mode
+            resp.meta["error_info"] = error_info(
+                "system_error",
+                f"{type(exc).__name__}: {exc}",
+            )
             return resp
 
     def _build_response(
@@ -114,6 +140,7 @@ class TaskExecutor:
         kb_context = raw.get("kb_context") or ""
         kb_hits = raw.get("kb_hits") or []
         answer = raw.get("answer") or ""
+        raw_error = raw.get("error_info") or {}
 
         process = ProcessTrace(
             kb_context=kb_context,
@@ -165,7 +192,11 @@ class TaskExecutor:
             )
         )
 
-        if not answer:
+        if raw_error:
+            process.final_status = "failed"
+            success = False
+            error = raw_error.get("error") or "系统错误"
+        elif not answer:
             process.final_status = "failed"
             success = False
             error = "未能生成最终回答"
@@ -182,17 +213,24 @@ class TaskExecutor:
             success = False
             error = "空结果"
 
+        meta = {
+            "elapsed_ms": round(elapsed, 2),
+            "model": self.llm.model,
+            "tool_call_count": len(tool_calls),
+            "llm_call_count": int(raw.get("llm_call_count") or 0),
+            "tool_mode": raw.get("tool_mode") or "",
+            "operator_names": [tc.get("operator") for tc in tool_calls],
+            "parallel": raw.get("parallel_stats") or {},
+            "serial_tool_calls_trimmed": int(raw.get("serial_tool_calls_trimmed") or 0),
+        }
+        if raw_error:
+            meta["error_info"] = raw_error
+
         return AgentResponse(
             id=request_id,
             success=success,
             answer=answer,
             process=process,
             error=error,
-            meta={
-                "elapsed_ms": round(elapsed, 2),
-                "model": self.llm.model,
-                "tool_call_count": len(tool_calls),
-                "operator_names": [tc.get("operator") for tc in tool_calls],
-                "parallel": raw.get("parallel_stats") or {},
-            },
+            meta=meta,
         )

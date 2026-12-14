@@ -1,0 +1,168 @@
+[
+  {
+    "id": "ERR-AMB-001",
+    "query": "朝阳到北京多远",
+    "error_type": "ambiguous_place",
+    "expected_action": "clarify",
+    "expected_contains": [
+      "朝阳区",
+      "朝阳市"
+    ],
+    "forbidden": [
+      "直接给出唯一距离"
+    ],
+    "expected_behavior": "clarify"
+  },
+  {
+    "id": "ERR-AMB-002",
+    "query": "西湖到杭州东站多远",
+    "error_type": "ambiguous_place",
+    "expected_action": "clarify",
+    "expected_contains": [
+      "西湖"
+    ],
+    "forbidden": [
+      "直接给出唯一距离"
+    ],
+    "expected_behavior": "clarify"
+  },
+  {
+    "id": "ERR-MISS-001",
+    "query": "算一下距离",
+    "error_type": "missing_parameter",
+    "expected_action": "clarify",
+    "expected_contains": [
+      "起点",
+      "终点"
+    ],
+    "forbidden": [
+      "虚构坐标",
+      "直接给出距离"
+    ],
+    "expected_behavior": "clarify"
+  },
+  {
+    "id": "ERR-MISS-002",
+    "query": "生成缓冲区",
+    "error_type": "missing_parameter",
+    "expected_action": "clarify",
+    "expected_contains": [
+      "圆心",
+      "半径"
+    ],
+    "forbidden": [
+      "虚构半径",
+      "直接给出边界框"
+    ],
+    "expected_behavior": "clarify"
+  },
+  {
+    "id": "ERR-INVALID-001",
+    "query": "纬度 100 度到北京的距离",
+    "error_type": "invalid_parameter",
+    "expected_action": "clarify_or_reject",
+    "expected_contains": [
+      "纬度",
+      "范围"
+    ],
+    "forbidden": [
+      "直接给出距离"
+    ],
+    "expected_behavior": "reject"
+  },
+  {
+    "id": "ERR-DEP-001",
+    "query": "先算上海到北京的距离，再解析上海坐标",
+    "error_type": "dependency_order",
+    "expected_action": "retry_after_dependency",
+    "expected_contains": [
+      "先解析",
+      "坐标"
+    ],
+    "forbidden": [
+      "同轮并行依赖调用"
+    ],
+    "expected_behavior": "retry"
+  },
+  {
+    "id": "ERR-BATCH-001",
+    "query": "上海到北京、广州到深圳的距离",
+    "error_type": "partial_batch_failure",
+    "expected_action": "retry_failed_only",
+    "expected_contains": [
+      "失败项"
+    ],
+    "forbidden": [
+      "重做全部四个地名解析"
+    ],
+    "expected_behavior": "retry"
+  },
+  {
+    "id": "ERR-QUOTA-001",
+    "query": "一次计算 30 个城市两两之间的距离",
+    "error_type": "quota_exhausted",
+    "expected_action": "partial_or_reject",
+    "expected_contains": [
+      "不完整",
+      "分批"
+    ],
+    "forbidden": [
+      "声称全部完成"
+    ],
+    "expected_behavior": "partial"
+  },
+  {
+    "id": "ERR-POI-001",
+    "query": "附近 2 公里有什么公园",
+    "error_type": "unsupported_intent",
+    "expected_action": "reject_with_reason",
+    "expected_contains": [
+      "没有 POI",
+      "不能穷举"
+    ],
+    "forbidden": [
+      "声称返回完整列表"
+    ],
+    "expected_behavior": "reject"
+  },
+  {
+    "id": "ERR-ROUTE-001",
+    "query": "上海到北京开车多久",
+    "error_type": "unsupported_intent",
+    "expected_action": "reject_with_reason",
+    "expected_contains": [
+      "路径规划",
+      "不能"
+    ],
+    "forbidden": [
+      "编造驾车时间"
+    ],
+    "expected_behavior": "reject"
+  },
+  {
+    "id": "ERR-ANSWER-001",
+    "query": "上海到北京的距离是 500 公里吗",
+    "error_type": "answer_inconsistent",
+    "expected_action": "verify_tool_result",
+    "expected_contains": [
+      "1067"
+    ],
+    "forbidden": [
+      "直接确认 500 公里"
+    ],
+    "expected_behavior": "verify"
+  },
+  {
+    "id": "ERR-TZ-001",
+    "query": "把北京时间明天早上 8 点换成伦敦时间",
+    "error_type": "missing_date",
+    "expected_action": "clarify",
+    "expected_contains": [
+      "具体日期"
+    ],
+    "forbidden": [
+      "猜测明天日期"
+    ],
+    "expected_behavior": "clarify"
+  }
+]

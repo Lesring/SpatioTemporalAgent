@@ -3,10 +3,13 @@
 端点：
 - GET  /health              健康检查 + 线程池状态
 - GET  /v1/operators        可用算子列表（C 可展示）
+- GET  /v1/knowledge        当前运行知识库条目（只读）
 - POST /v1/ask              单条：{id, query} → AgentResponse
 - POST /v1/ask/batch        批量：{items:[{id,query},...]} → {results:[...]}
 - GET  /v1/stats            执行器累计统计
 
+问答端点可用 X-Agent-Tool-Mode 请求头选择逐步串行、同轮串行或同轮并行；
+旧的 X-Agent-Parallel-Tools 布尔请求头仍兼容。
 批量请求走 ThreadPoolExecutor，响应按 id 回填，结构固定。
 """
 
@@ -17,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -25,6 +28,7 @@ from ..agent.executor import TaskExecutor
 from ..agent.llm_client import LLMClient
 from ..agent.logging_utils import get_logger, setup_logging
 from ..agent.schema import SCHEMA_VERSION, empty_failed_response
+from ..agent.spatio_temporal_agent import TOOL_MODES, resolve_tool_mode
 from ..operators.registry import get_all_schemas, list_operator_names
 
 logger = get_logger()
@@ -57,6 +61,28 @@ def _resolve_config_path() -> Path:
     if env:
         return Path(env)
     return Path(__file__).resolve().parent.parent / "config.json"
+
+
+def _request_tool_mode(
+    executor: TaskExecutor,
+    tool_mode: Optional[str],
+    parallel_tools: Optional[bool],
+) -> str:
+    if tool_mode is not None and parallel_tools is not None:
+        raise HTTPException(
+            status_code=400,
+            detail="X-Agent-Tool-Mode 与旧版 X-Agent-Parallel-Tools 不能同时指定",
+        )
+    default_parallel = bool(
+        getattr(getattr(executor, "agent", None), "parallel_tools", True)
+    )
+    try:
+        return resolve_tool_mode(tool_mode, parallel_tools, default_parallel)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"X-Agent-Tool-Mode 必须是以下之一：{', '.join(TOOL_MODES)}",
+        ) from exc
 
 
 def create_app(
@@ -148,6 +174,15 @@ def create_app(
             "schemas": get_all_schemas(),
         }
 
+    @app.get("/v1/knowledge")
+    def knowledge() -> dict:
+        items = _exec().knowledge_items
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "count": len(items),
+            "items": items,
+        }
+
     @app.get("/v1/stats")
     def stats() -> dict:
         return {
@@ -157,12 +192,42 @@ def create_app(
         }
 
     @app.post("/v1/ask")
-    def ask(body: AskRequest) -> dict:
-        result = _exec().run(body.id, body.query)
+    def ask(
+        body: AskRequest,
+        tool_mode: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Tool-Mode",
+            description="step_serial | batch_serial | batch_parallel；省略时使用服务启动配置",
+        ),
+        parallel_tools: Optional[bool] = Header(
+            default=None,
+            alias="X-Agent-Parallel-Tools",
+            description="旧版兼容请求头；false 映射逐步串行，true 映射同轮并行",
+        ),
+    ) -> dict:
+        ex = _exec()
+        mode = _request_tool_mode(ex, tool_mode, parallel_tools)
+        result = ex.run(
+            body.id,
+            body.query,
+            tool_mode=mode,
+        )
         return result.to_dict()
 
     @app.post("/v1/ask/batch")
-    def ask_batch(body: BatchAskRequest) -> dict:
+    def ask_batch(
+        body: BatchAskRequest,
+        tool_mode: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Tool-Mode",
+            description="step_serial | batch_serial | batch_parallel；对本批所有任务生效",
+        ),
+        parallel_tools: Optional[bool] = Header(
+            default=None,
+            alias="X-Agent-Parallel-Tools",
+            description="旧版兼容请求头；false 映射逐步串行，true 映射同轮并行",
+        ),
+    ) -> dict:
         if len(body.items) > _MAX_BATCH_SIZE:
             raise HTTPException(
                 status_code=400,
@@ -170,6 +235,7 @@ def create_app(
             )
         pool: ThreadPoolExecutor = state["pool"]
         ex = _exec()
+        mode = _request_tool_mode(ex, tool_mode, parallel_tools)
 
         # 校验 id 唯一
         ids = [it.id for it in body.items]
@@ -177,7 +243,13 @@ def create_app(
             raise HTTPException(status_code=400, detail="batch items 中 id 必须唯一")
 
         futures = {
-            pool.submit(ex.run, it.id, it.query): it.id for it in body.items
+            pool.submit(
+                ex.run,
+                it.id,
+                it.query,
+                tool_mode=mode,
+            ): it.id
+            for it in body.items
         }
         by_id: dict[str, dict] = {}
         for fut in as_completed(futures):

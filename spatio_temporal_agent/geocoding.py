@@ -36,6 +36,7 @@ _RETRY_BACKOFF_BASE_S = 2.0  # 退避基数（秒）：2s, 4s, 8s
 class GeocodeErrorKind:
     """区分在线解析失败的原因，避免把"限速/网络故障"误报成"查无此地"。"""
     NOT_FOUND = "not_found"       # Nominatim 明确返回空结果
+    AMBIGUOUS = "ambiguous"        # 同一地名对应多个明显不同的位置
     RATE_LIMITED = "rate_limited"  # 429，重试后仍被限
     BLOCKED = "blocked"           # 403，本机 IP / User-Agent 被 Nominatim 拒绝
     NETWORK = "network_error"     # 连接/超时/5xx/非 JSON 等网络层错误
@@ -94,6 +95,22 @@ class Geocoder:
     def lookup_local(self, name: str) -> Optional[dict]:
         """仅查本地词典（离线）。返回 record 或 None。"""
         return self._index.get(name.strip().lower())
+
+    def lookup_local_candidates(self, name: str) -> list[dict]:
+        """查本地词典中名称/别名完全匹配的全部记录。"""
+        key = name.strip().lower()
+        if not key:
+            return []
+        found: list[dict] = []
+        seen: set[int] = set()
+        for rec in self._records:
+            aliases = [rec.get("name", ""), *rec.get("aliases", [])]
+            if any(str(alias).strip().lower() == key for alias in aliases):
+                marker = id(rec)
+                if marker not in seen:
+                    seen.add(marker)
+                    found.append(rec)
+        return found
 
     def geocode(
         self, name: str, use_online: bool = True, write_back: bool = True
@@ -158,18 +175,96 @@ class Geocoder:
             "source": online["source"],
         }
 
-    # ── Nominatim 在线搜索 ───────────────────────────────────
-    def _nominatim_search(
-        self, name: str
-    ) -> tuple[Optional[dict], str]:
-        """调用 Nominatim，遵守限速并区分失败原因。
+    def geocode_candidates(
+        self,
+        name: str,
+        use_online: bool = True,
+        write_back: bool = True,
+        limit: int = 5,
+    ) -> dict:
+        """返回地名的候选位置；多个不同候选由调用方判断是否歧义。
 
-        返回 (记录或 None, 错误类型)。错误类型取自 GeocodeErrorKind。
+        成功返回 {"success": True, "candidates": [...], "source": ...}。
+        候选字段至少含 name/lat/lon/display_name/source。
         """
+        local = self.lookup_local_candidates(name)
+        if local:
+            return {
+                "success": True,
+                "candidates": [self._candidate_from_record(rec, "local") for rec in local],
+                "source": "local",
+            }
+
+        if not use_online:
+            return self._candidate_error(name, GeocodeErrorKind.NOT_FOUND)
+
+        results, err_kind = self._nominatim_request(name, limit=max(1, limit))
+        if err_kind != GeocodeErrorKind.OK:
+            return self._candidate_error(name, err_kind)
+        if not results:
+            return self._candidate_error(name, GeocodeErrorKind.NOT_FOUND)
+
+        candidates = self._dedupe_candidates(results)
+        if not candidates:
+            return self._candidate_error(name, GeocodeErrorKind.NOT_FOUND)
+
+        # 只有一个候选时才写回；歧义结果不写回，避免污染词典
+        if len(candidates) == 1 and write_back:
+            self._last_online_hit = candidates[0]
+            with self._write_lock:
+                self._upsert_from_online(candidates[0])
+                try:
+                    self.save()
+                except Exception:
+                    pass
+        return {"success": True, "candidates": candidates, "source": "nominatim"}
+
+    @staticmethod
+    def _candidate_from_record(rec: dict, source: str) -> dict:
+        return {
+            "name": rec.get("name", ""),
+            "lat": rec.get("lat"),
+            "lon": rec.get("lon"),
+            "display_name": rec.get("display_name") or rec.get("name", ""),
+            "source": source,
+            "type": rec.get("type") or rec.get("osm_type"),
+        }
+
+    @staticmethod
+    def _dedupe_candidates(candidates: list[dict]) -> list[dict]:
+        unique: list[dict] = []
+        seen: set[tuple[float, float]] = set()
+        for rec in candidates:
+            try:
+                key = (round(float(rec["lat"]), 4), round(float(rec["lon"]), 4))
+            except (KeyError, TypeError, ValueError):
+                continue
+            if key in seen:
+                continue
+            seen.add(key)
+            unique.append(rec)
+        return unique
+
+    @staticmethod
+    def _candidate_error(name: str, err_kind: str) -> dict:
+        msg = {
+            GeocodeErrorKind.NOT_FOUND: f"未找到地名『{name}』：本地词典与在线搜索均未命中",
+            GeocodeErrorKind.RATE_LIMITED: f"在线搜索被限速（429），暂时无法解析『{name}』",
+            GeocodeErrorKind.BLOCKED: f"Nominatim 拒绝本机访问（403），无法解析『{name}』",
+            GeocodeErrorKind.NETWORK: f"在线搜索网络异常，暂时无法解析『{name}』",
+            GeocodeErrorKind.UNAVAILABLE: f"未安装 httpx，在线搜索不可用，无法解析『{name}』",
+        }.get(err_kind, f"在线搜索失败：{name}")
+        return {"success": False, "name": name, "error_kind": err_kind, "error": msg}
+
+    # ── Nominatim 在线搜索 ───────────────────────────────────
+    def _nominatim_request(
+        self, name: str, limit: int = 1
+    ) -> tuple[list[dict], str]:
+        """请求 Nominatim 候选列表，遵守限速并区分失败原因。"""
         try:
             import httpx
         except ImportError:
-            return None, GeocodeErrorKind.UNAVAILABLE
+            return [], GeocodeErrorKind.UNAVAILABLE
 
         global _last_nominatim_call_ts
         last_error = GeocodeErrorKind.NETWORK
@@ -186,7 +281,7 @@ class Geocoder:
             params = {
                 "q": name,
                 "format": "json",
-                "limit": 1,
+                "limit": max(1, limit),
                 "addressdetails": 0,
             }
             try:
@@ -219,23 +314,40 @@ class Geocoder:
                 time.sleep(backoff)
                 continue
 
-            # 明确返回空结果 = 查无此地（不是网络故障）
             if not results:
-                return None, GeocodeErrorKind.NOT_FOUND
+                return [], GeocodeErrorKind.NOT_FOUND
 
-            r = results[0]
-            return {
-                "name": r.get("name") or name,
-                "lat": float(r["lat"]),
-                "lon": float(r["lon"]),
-                "display_name": r.get("display_name", name),
-                "source": "nominatim",
-                "osm_type": r.get("type"),
-                "place_id": r.get("place_id"),
-            }, GeocodeErrorKind.OK
+            candidates: list[dict] = []
+            for r in results:
+                try:
+                    lat = float(r["lat"])
+                    lon = float(r["lon"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                candidates.append({
+                    "name": r.get("name") or name,
+                    "lat": lat,
+                    "lon": lon,
+                    "display_name": r.get("display_name", name),
+                    "source": "nominatim",
+                    "osm_type": r.get("type"),
+                    "place_id": r.get("place_id"),
+                })
+            if not candidates:
+                return [], GeocodeErrorKind.NOT_FOUND
+            return candidates, GeocodeErrorKind.OK
 
         # 所有重试均失败
-        return None, last_error
+        return [], last_error
+
+    def _nominatim_search(
+        self, name: str
+    ) -> tuple[Optional[dict], str]:
+        """兼容单结果接口：返回第一个候选。"""
+        candidates, err_kind = self._nominatim_request(name, limit=1)
+        if err_kind != GeocodeErrorKind.OK or not candidates:
+            return None, err_kind
+        return candidates[0], GeocodeErrorKind.OK
 
     def _upsert_from_online(self, rec: dict) -> None:
         """把在线结果并入本地词典（若不存在），并注册别名。"""

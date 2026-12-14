@@ -48,6 +48,53 @@ class FakeLLM:
         }
 
 
+class MultiToolFakeLLM:
+    """Returns two independent tool calls in one round without network access."""
+
+    model = "fake-multi-tool-llm"
+
+    def __init__(self):
+        self.chat_calls = 0
+
+    def chat(self, messages, tools=None):
+        self.chat_calls += 1
+        tool_count = sum(1 for message in messages if message.get("role") == "tool")
+        serial_mode = "逐步串行工具模式" in messages[0].get("content", "")
+        if (serial_mode and tool_count >= 2) or (not serial_mode and tool_count > 0):
+            return {
+                "message": {"content": "两项计算已完成。"},
+                "tool_calls": [],
+            }
+
+        calls = [
+            ("call-distance-1", {
+                "lat1": 31.2304, "lon1": 121.4737,
+                "lat2": 39.9042, "lon2": 116.4074,
+            }),
+            ("call-distance-2", {
+                "lat1": 30.2741, "lon1": 120.1551,
+                "lat2": 30.5928, "lon2": 114.3055,
+            }),
+        ]
+        tool_calls = [
+            {
+                "id": call_id,
+                "type": "function",
+                "function": {
+                    "name": "haversine_distance",
+                    "arguments": json.dumps(args),
+                },
+            }
+            for call_id, args in calls
+        ]
+        if serial_mode:
+            tool_calls = tool_calls[tool_count:]
+        return {
+            "message": {"content": None},
+            "tool_calls": tool_calls,
+        }
+
+
 @unittest.skipIf(TaskExecutor is None, "需要 B 的 agent 模块；合并到 B 仓库后再运行")
 class TestABIntegration(unittest.TestCase):
     def test_task_executor_uses_a_knowledge_and_operators(self):
@@ -75,6 +122,37 @@ class TestABIntegration(unittest.TestCase):
             ["resolve_place", "resolve_place", "haversine_distance"],
         )
         self.assertEqual(steps[-1].type, "llm_answer")
+
+    def test_request_modes_separate_step_batch_and_execution_parallelism(self):
+        executor = TaskExecutor(llm=MultiToolFakeLLM(), parallel_tools=True)
+        query = "计算两组坐标距离"
+
+        step_serial = executor.run("step-serial", query, tool_mode="step_serial")
+        self.assertEqual(step_serial.meta["tool_mode"], "step_serial")
+        self.assertFalse(step_serial.meta["parallel"]["enabled"])
+        self.assertEqual(step_serial.meta["parallel"]["parallel_batches"], 0)
+        self.assertEqual(step_serial.meta["tool_call_count"], 2)
+        self.assertEqual(step_serial.meta["llm_call_count"], 3)
+        self.assertEqual(step_serial.meta["serial_tool_calls_trimmed"], 1)
+        self.assertEqual(len(step_serial.meta["parallel"]["rounds"]), 2)
+
+        batch_serial = executor.run("batch-serial", query, tool_mode="batch_serial")
+        self.assertEqual(batch_serial.meta["tool_mode"], "batch_serial")
+        self.assertFalse(batch_serial.meta["parallel"]["enabled"])
+        self.assertEqual(batch_serial.meta["tool_call_count"], 2)
+        self.assertEqual(batch_serial.meta["llm_call_count"], 2)
+        self.assertEqual(len(batch_serial.meta["parallel"]["rounds"]), 1)
+        self.assertEqual(batch_serial.meta["parallel"]["rounds"][0]["count"], 2)
+        self.assertFalse(batch_serial.meta["parallel"]["rounds"][0]["parallel"])
+
+        batch_parallel = executor.run("batch-parallel", query, tool_mode="batch_parallel")
+        self.assertEqual(batch_parallel.meta["tool_mode"], "batch_parallel")
+        self.assertTrue(batch_parallel.meta["parallel"]["enabled"])
+        self.assertEqual(batch_parallel.meta["parallel"]["parallel_batches"], 1)
+        self.assertEqual(batch_parallel.meta["tool_call_count"], 2)
+        self.assertEqual(batch_parallel.meta["llm_call_count"], 2)
+        self.assertTrue(batch_parallel.meta["parallel"]["rounds"][0]["parallel"])
+        self.assertTrue(executor.agent.parallel_tools)
 
 
 if __name__ == "__main__":

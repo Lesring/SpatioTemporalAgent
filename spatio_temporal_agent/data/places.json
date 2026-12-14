@@ -768,12 +768,12 @@
     },
     {
       "name": "解放公园",
-      "lat": 38.48304,
-      "lon": 106.1463371,
-      "type": "city",
+      "lat": 30.6106146,
+      "lon": 114.2938346,
+      "type": "park",
       "aliases": [
-        "解放公园, 西花园街道, 西夏区, 银川市, 宁夏回族自治区, 中国",
-        "park"
+        "武汉解放公园",
+        "解放公园, 劳动街道, 江岸区, 武汉市, 湖北省, 中国"
       ],
       "_origin": "nominatim"
     },
@@ -1196,11 +1196,235 @@
         "上海外滩",
         "The Bund"
       ]
+    },
+    {
+      "name": "New Zealand / Aotearoa",
+      "lat": -41.5000831,
+      "lon": 172.8344077,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "Ísland",
+      "lat": 64.9841821,
+      "lon": -18.1059013,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "Suomi / Finland",
+      "lat": 63.2467777,
+      "lon": 25.9209164,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "Australia",
+      "lat": -24.7761086,
+      "lon": 134.755,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "Österreich",
+      "lat": 47.59397,
+      "lon": 14.12456,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "Россия",
+      "lat": 64.6863136,
+      "lon": 97.7453061,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "Norge",
+      "lat": 61.1529386,
+      "lon": 8.7876653,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "México",
+      "lat": 23.6585116,
+      "lon": -102.0077097,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "ایران",
+      "lat": 32.6475314,
+      "lon": 54.5643516,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "Україна",
+      "lat": 49.4871968,
+      "lon": 31.2718321,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "India",
+      "lat": 22.3511148,
+      "lon": 78.6677428,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "ኢትዮጵያ",
+      "lat": 10.2116702,
+      "lon": 38.6521203,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "Philippines",
+      "lat": 12.7503486,
+      "lon": 122.7312101,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "မြန်မာ",
+      "lat": 17.1750495,
+      "lon": 95.9999652,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "ישראל",
+      "lat": 30.8124247,
+      "lon": 34.8594762,
+      "type": "city",
+      "aliases": [],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "美龄宫",
+      "lat": 32.0477013,
+      "lon": 118.8414593,
+      "type": "city",
+      "aliases": [
+        "美龄宫, 9, 中山陵, 孝陵卫街道, 玄武区, 南京市, 江苏省, 210095, 中国",
+        "house"
+      ],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "锦溪镇人民政府",
+      "lat": 31.1835814,
+      "lon": 120.8970963,
+      "type": "city",
+      "aliases": [
+        "锦溪镇人民政府, 陈墓, 锦溪镇, 昆山市, 苏州市, 江苏省, 中国",
+        "commercial"
+      ],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "清正源府",
+      "lat": 30.378431,
+      "lon": 120.1302223,
+      "type": "city",
+      "aliases": [
+        "清正源府, 康运社区, 康桥街道, 拱墅区, 杭州市, 浙江省, 中国"
+      ],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "杭州兴达市政公用服务有限公司",
+      "lat": 30.1969768,
+      "lon": 120.2765315,
+      "type": "city",
+      "aliases": [
+        "杭州兴达市政公用服务有限公司, 宁围街道, 萧山区, 杭州市, 浙江省, 中国"
+      ],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "南京市栖霞区人民政府",
+      "lat": 32.0983808,
+      "lon": 118.9041347,
+      "type": "city",
+      "aliases": [
+        "南京市栖霞区人民政府, 仙林街道, 栖霞区, 南京市, 江苏省, 中国",
+        "governmental"
+      ],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "南京博物院",
+      "lat": 32.0422995,
+      "lon": 118.819887,
+      "type": "city",
+      "aliases": [
+        "南京博物院, 321, 中山东路, 梅园新村街道, 玄武区, 南京市, 江苏省, 210018, 中国",
+        "museum"
+      ],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "夫子庙",
+      "lat": 32.0262978,
+      "lon": 118.7857444,
+      "type": "city",
+      "aliases": [
+        "夫子庙, 建康路, 洪武路街道, 秦淮区, 南京市, 江苏省, 210001, 中国"
+      ],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "新街口",
+      "lat": 32.0435852,
+      "lon": 118.7789021,
+      "type": "city",
+      "aliases": [
+        "新街口, 中山南路, 新街口地下商业中心, 五老村街道, 秦淮区, 南京市, 江苏省, 210005, 中国"
+      ],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "玄武湖",
+      "lat": 32.0744113,
+      "lon": 118.795514,
+      "type": "city",
+      "aliases": [
+        "玄武湖, 玄武区, 南京市, 江苏省, 中国"
+      ],
+      "_origin": "nominatim"
+    },
+    {
+      "name": "沙湖公园",
+      "lat": 30.5683316,
+      "lon": 114.3288751,
+      "type": "city",
+      "aliases": [
+        "沙湖公园, 武昌区, 武汉市, 湖北省, 430000, 中国"
+      ],
+      "_origin": "nominatim"
     }
   ],
   "_meta": {
     "version": 1,
-    "updated_at": "2026-11-11",
-    "note": "地名词典。坐标为城市中心或地标近似位置；Nominatim 在线解析成功后会回填此文件。"
+    "updated_at": "2026-12-14",
+    "note": "地名词典。Nominatim 在线解析成功后会回填此文件。"
   }
 }

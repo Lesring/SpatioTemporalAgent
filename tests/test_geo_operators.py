@@ -269,7 +269,8 @@ class TestGeocoding(unittest.TestCase):
     def test_unknown_place_offline(self):
         result = call_operator("resolve_place", place="不存在的地方", use_online=False)
         self.assertFalse(result["success"])
-        self.assertEqual(result["error_kind"], "not_found")
+        self.assertEqual(result["error_type"], "not_found")
+        self.assertEqual(result["error_source"], "user")
 
 
 class TestKnowledgeBase(unittest.TestCase):
@@ -348,6 +349,22 @@ class TestPlacesData(unittest.TestCase):
     def test_common_places_added(self):
         for name in ("香港", "澳门", "故宫", "西湖", "外滩", "苏州"):
             self.assertIn(name, self.by_name)
+
+    def test_wuhan_jiefang_park_points_to_wuhan(self):
+        # 评测用例 E06：武汉大学到解放公园应在 30 公里内（该条目曾误写为银川的解放公园）
+        park = self.by_name["解放公园"]
+        self.assertAlmostEqual(park["lat"], 30.6106, delta=0.05)
+        self.assertAlmostEqual(park["lon"], 114.2938, delta=0.05)
+        self.assertIn("武汉解放公园", park.get("aliases", []))
+        result = call_operator(
+            "haversine_distance",
+            lat1=30.5389,
+            lon1=114.365,
+            lat2=park["lat"],
+            lon2=park["lon"],
+        )
+        self.assertTrue(result["success"])
+        self.assertLess(result["result"], 30000)
 
 
 if __name__ == "__main__":

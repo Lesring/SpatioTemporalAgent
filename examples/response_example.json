@@ -28,13 +28,16 @@
         "type": "tool_call",
         "status": "ok",
         "name": "resolve_place",
-        "args": {"name": "上海"},
+        "args": {"place": "上海", "use_online": true},
         "result": {
           "success": true,
           "operator": "resolve_place",
-          "result": {"name": "上海", "lat": 31.2304, "lon": 121.4737}
+          "place": "上海",
+          "result": {"name": "上海", "lat": 31.2304, "lon": 121.4737, "display_name": "上海"},
+          "source": "local",
+          "explanation": "地名『上海』解析为 (31.2304, 121.4737)，来源：本地词典"
         },
-        "message": "解析成功",
+        "message": "地名『上海』解析为 (31.2304, 121.4737)，来源：本地词典",
         "elapsed_ms": 2.1
       },
       {
@@ -42,13 +45,16 @@
         "type": "tool_call",
         "status": "ok",
         "name": "resolve_place",
-        "args": {"name": "北京"},
+        "args": {"place": "北京", "use_online": true},
         "result": {
           "success": true,
           "operator": "resolve_place",
-          "result": {"name": "北京", "lat": 39.9042, "lon": 116.4074}
+          "place": "北京",
+          "result": {"name": "北京", "lat": 39.9042, "lon": 116.4074, "display_name": "北京"},
+          "source": "local",
+          "explanation": "地名『北京』解析为 (39.9042, 116.4074)，来源：本地词典"
         },
-        "message": "解析成功",
+        "message": "地名『北京』解析为 (39.9042, 116.4074)，来源：本地词典",
         "elapsed_ms": 1.0
       },
       {
@@ -66,7 +72,8 @@
           "success": true,
           "operator": "haversine_distance",
           "result": 1067310.12,
-          "unit": "米"
+          "unit": "米",
+          "explanation": "两点间距离为 1067.31 公里（1067310.12 米）"
         },
         "message": "两点间距离为 1067.31 公里",
         "elapsed_ms": 0.3
@@ -89,6 +96,22 @@
     "elapsed_ms": 1820.5,
     "model": "gpt-4o",
     "tool_call_count": 3,
-    "operator_names": ["resolve_place", "resolve_place", "haversine_distance"]
+    "llm_call_count": 3,
+    "tool_mode": "batch_parallel",
+    "operator_names": ["resolve_place", "resolve_place", "haversine_distance"],
+    "serial_tool_calls_trimmed": 0,
+    "parallel": {
+      "enabled": true,
+      "mode": "batch_parallel",
+      "workers": 8,
+      "parallel_batches": 1,
+      "tool_wall_ms": 2.2,
+      "tool_sum_ms": 2.4,
+      "tool_speedup": 1.091,
+      "rounds": [
+        {"parallel": true, "count": 2, "workers": 2, "wall_ms": 2.1, "sum_ms": 2.1, "speedup": 1.0},
+        {"parallel": false, "count": 1, "workers": 1, "wall_ms": 0.3, "sum_ms": 0.3, "speedup": 1.0}
+      ]
+    }
   }
 }

@@ -14,8 +14,19 @@
 |------|------|
 | `TaskExecutor` | 带 id 的任务执行、异常兜底、统计 |
 | 固定 `AgentResponse` | `answer` + `process.steps` + `meta` |
-| HTTP API | `POST /v1/ask`、`POST /v1/ask/batch`（线程池） |
+| HTTP API | `POST /v1/ask`、`POST /v1/ask/batch`（线程池）、`GET /v1/knowledge`（只读同步）；请求头 `X-Agent-Tool-Mode` 可选择逐步串行、同轮串行或同轮并行 |
+| 纠错机制 | 按来源分为 `system` / `llm` / `user` 三类错误：A 工具失败返回统一错误契约（`error_type`、`error_source`、`retryable`、`hint`、`handled_by`，歧义时附 `candidates`）；B 注入 `prompts/AGENT.md` 规范引导 LLM 修正或解释；系统类错误立即停止并返回 `meta.error_info` |
 | 日志 | 统一 logging |
+
+## 错误处理一览
+
+| 错误来源 | 典型错误 | 处理方式 |
+|---|---|---|
+| `llm` | 参数类型/范围错误 `invalid_argument`、未知算子 `unknown_operator`、工具调用格式错误 `invalid_tool_call` | A 返回可修正提示，B 的 LLM 按 `hint` 修正一次后重试，不猜测坐标或数值 |
+| `user` | 地名歧义 `ambiguous_input`、查无此地 `not_found`、请求超出能力 `unsupported`/`user_error` | B 的 LLM 不再调用工具，直接向用户解释并请其补充或改写（歧义时列出候选） |
+| `system` | 算子内部异常 `system_error`、LLM API 失败 `llm_api_error`、外接在线知识库不可用 `online_kb_unavailable` | 内部异常与 LLM API 失败由程序停止/直接提示；`online_kb_unavailable`（`handled_by=llm`）交由 B 的 LLM 向用户解释 |
+
+错误用例与正常对照见 `spatio_temporal_agent/data/error_cases.json`、`normal_cases.json`。两份文件是**纠错规范的参考语料**（供提示词规范、人工复核与格式校验测试使用，`tests/test_error_contract.py` 会校验其字段、ID 与动作合法），**不是自动评分的量化测试集**；自动评分的测试集是 C 端 `C部分_Web端/js/data/testset.js` 的内置用例（含边界·鲁棒专项，两者分工见 C 端 README）。实现见 `spatio_temporal_agent/errors.py`、`operators/registry.py`、`geocoding.py`、`agent/spatio_temporal_agent.py`、`agent/executor.py`。更细的规范见 [`spatio_temporal_agent/prompts/AGENT.md`](./spatio_temporal_agent/prompts/AGENT.md)。
 
 ## 快速启动
 
@@ -33,13 +44,34 @@ curl -X POST http://127.0.0.1:8000/v1/ask ^
   -d "{\"id\":\"demo\",\"query\":\"计算上海到北京的距离\"}"
 ```
 
+## 三种工具模式基准
+
+`benchmark_tool_modes.py` 会将 30 条复合时空问题分别提交给 `step_serial`、`batch_serial`、
+`batch_parallel` 三种模式，统计客户端端到端时间、LLM 调用次数、各模式平均耗时，以及每题最快模式次数。
+默认会发送 90 个问答请求；每个请求可能触发多次 LLM 调用并产生 API 费用。建议先查看运行计划：
+
+```bash
+python benchmark_tool_modes.py --dry-run
+# 小规模联调（会真实调用后端；limit=1 即 3 个请求）
+python benchmark_tool_modes.py --limit 1 --base-url http://127.0.0.1:8000
+# 完整 30 题 × 3 模式
+python benchmark_tool_modes.py
+```
+
+完整结果保存为带时间戳的 JSON 和 CSV，默认放在 `reports/`。最快模式只在三种模式都成功的题目上比较；
+遇到接近的耗时会按 `--tie-tolerance-ms` 计为并列。若后端使用 `mock` 模型，报告会提示结果仅供联调。
+
 ## 目录概览
 
 ```
 ├── ABC对接指南.md              # 三方对接（必读）
 ├── README.md
 ├── requirements.txt
+├── benchmark_tool_modes.py     # 30 题 × 三种工具模式的端到端耗时基准
+├── docs/operators.md           # 16 个算子的输入输出、算法与失败情形
 ├── examples/response_example.json
+├── reports/                    # 并行效率与工具模式基准的落盘结果
+├── tests/                      # 64 个离线单测（算子、地理编码并发、A-B 联调、错误契约与语料校验）
 └── spatio_temporal_agent/      # 主代码包（A 算子/知识库 + B Agent/API）
 ```
 

@@ -1,6 +1,6 @@
 # 基本算子清单
 
-本文是 A 层的算子说明，代码路径相对 `Project_v01/SpatioTemporalAgent/`。每个算子都通过 `operators/registry.py` 注册为 LLM 可调用的工具，统一返回 `success/result/explanation`（失败含 `error`）。
+本文是 A 层的算子说明，代码路径相对 `SpatioTemporalAgent/`（如 `spatio_temporal_agent/operators/registry.py`）。每个算子都通过 `operators/registry.py` 注册为 LLM 可调用的工具，统一返回 `success/result/explanation`；失败时由 `errors.py` 补齐为统一错误契约（含 `error`、`error_type`、`error_source`、`retryable`、`hint`、`handled_by`，地名歧义时另含 `candidates`）。
 
 ## 1. 分类与清单
 
@@ -17,7 +17,7 @@
 | `polygon_centroid` | 空间构造 | 至少 3 个有序顶点 | 质心经纬度 | 面积加权质心（局部平面）；退化时顶点平均 | 顶点不足、面积为 0 |
 | `line_length` | 空间度量 | 至少 2 个有序点 | 米 | 相邻点 Haversine 累加 | 点数不足、坐标越界 |
 | `angle_between` | 空间度量 | origin、a、b 三个点 | 度，0-180 | 两条射线的方位角之差 | 坐标格式错误 |
-| `resolve_place` | 地名解析 | 地名，可选 `use_online` | 经纬度、来源 | 本地 `places.json` 优先，未命中查 Nominatim 并写回 | 查无此地、限速、403、网络异常、缺 httpx |
+| `resolve_place` | 地名解析 | 地名，可选 `use_online` | 经纬度、来源；歧义时 `candidates` | 本地 `places.json` 优先；未命中查 Nominatim（最多 5 个候选）并写回；多个不同候选返回 `ambiguous` | 查无此地、地名歧义、限速、403、网络异常、缺 httpx |
 | `temporal_distance` | 时间 | 两个 ISO 8601 时间戳 | 小时 | 同一时区感知状态才能相减 | 混用 aware/naive、解析失败 |
 | `timezone_convert` | 时间 | 时间戳、源时区、目标时区 | ISO 8601 字符串 | IANA 时区；naive 时间按 `from_tz` 解释 | 时区名无效、解析失败 |
 | `time_range_filter` | 时间 | 事件列表、start、end | 过滤后列表、条数 | `[start, end]` 闭区间；start/end 同时 aware 或同时 naive | 混用 aware/naive、start 晚于 end |
@@ -43,11 +43,29 @@
 {
   "success": false,
   "operator": "buffer_circle",
-  "error": "缓冲区半径不能为负: -100.0"
+  "error_type": "invalid_argument",
+  "error_source": "llm",
+  "retryable": true,
+  "handled_by": "llm",
+  "error": "算子 buffer_circle 参数错误: 缓冲区半径不能为负: -100.0",
+  "hint": "请修正参数类型或取值范围后重试，不要猜测坐标或数值。"
 }
 ```
 
-B 依赖 `success` 判断步骤状态，依赖 `result` 展示/评测，依赖 `explanation`/`error` 写步骤说明。算子名和已有参数名不要随意改；改名会同时影响 LLM prompt 和 C 的测试用例。
+B 依赖 `success` 判断步骤状态，依赖 `result` 展示/评测，依赖 `explanation`/`error` 写步骤说明。A 层错误额外带：
+
+| 字段 | 含义 |
+|---|---|
+| `error_type` | 错误类型，如 `invalid_argument`、`unknown_operator`、`ambiguous_input`、`not_found`、`unsupported`、`online_kb_unavailable`、`system_error` |
+| `error_source` | 错误来源：`system` / `llm` / `user` |
+| `handled_by` | `program` 表示程序停止；`llm` 表示交给 B 的 LLM 解释 |
+| `retryable` | 是否允许 B 的 LLM 修正后重试 |
+| `hint` | 给 B/LLM 的处理建议 |
+| `candidates` | 地名歧义时的候选列表 |
+
+`error_source=llm` 表示工具调用本身可修正（如参数越界、未知算子）；`user` 表示需要用户补充或改写（如地名歧义 `ambiguous_input`、查无此地 `not_found`）；`system` 表示系统/依赖故障（如算子内部异常、外接在线知识库不可用），不应由 LLM 反复重试。其中 `online_kb_unavailable` 虽属 `system`，但 `handled_by=llm`，由 B 的 LLM 向用户解释并建议改用本地地名或直接给经纬度。完整规范见 `spatio_temporal_agent/prompts/AGENT.md` 与 `errors.py`。
+
+算子名和已有参数名不要随意改；改名会同时影响 LLM prompt 和 C 的测试用例。
 
 ## 3. 已知近似与边界
 

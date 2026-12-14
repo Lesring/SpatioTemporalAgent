@@ -78,8 +78,8 @@ python -m spatio_temporal_agent.api.server
 | `AGENT_MAX_BATCH_SIZE` | 单次批量上限 | `50` |
 | `AGENT_CONFIG` | config.json 路径 | 包内 `config.json` |
 | `AGENT_LOG_LEVEL` | 日志级别 | `INFO` |
-| `AGENT_PARALLEL_TOOLS` | 同轮多工具是否并行（`0` 关闭） | `1` |
-| `AGENT_TOOL_WORKERS` | 同轮工具线程池大小 | `8` |
+| `AGENT_PARALLEL_TOOLS` | 默认工具模式：`1` 为同轮并行，`0` 为逐步串行（HTTP 请求头可覆盖） | `1` |
+| `AGENT_TOOL_WORKERS` | 同轮并行模式的工具线程池大小 | `8` |
 
 健康检查：`GET http://127.0.0.1:8000/health`
 
@@ -100,6 +100,17 @@ Base URL：`http://<host>:8000`
   "query": "计算上海到北京的距离"
 }
 ```
+
+可选请求头：`X-Agent-Tool-Mode: step_serial|batch_serial|batch_parallel`，仅覆盖本次 HTTP 请求：
+
+- `step_serial`：每轮最多一个 `tool_call`，执行结果回传 LLM 后再决定下一步。
+- `batch_serial`：提示模型把无依赖调用放在同一轮，由服务端逐个执行后再回传结果。
+- `batch_parallel`：提示模型把无依赖调用放在同一轮，由线程池并发执行。
+
+三种模式中，有数据依赖的调用都需要分轮。省略新请求头时，沿用 `AGENT_PARALLEL_TOOLS` 默认值。
+旧版 `X-Agent-Parallel-Tools: false|true` 仍兼容，分别映射到 `step_serial|batch_parallel`。
+响应的 `meta.tool_mode` 和 `meta.llm_call_count` 会回报实际模式与模型调用次数；JSON 请求体和
+`AgentResponse` 外层结构不变。
 
 **响应（固定结构）：**
 
@@ -180,7 +191,12 @@ Base URL：`http://<host>:8000`
 | `process.steps[].status` | string | `ok` \| `error` \| `skipped` |
 | `error` | string\|null | 失败原因；成功时为 `null` |
 | `meta.elapsed_ms` | number | 端到端耗时 |
+| `meta.llm_call_count` | number | 本次任务的大模型调用次数（含最终回答） |
+| `meta.tool_mode` | string | `step_serial` \| `batch_serial` \| `batch_parallel` |
+| `meta.parallel.mode` | string | 与 `meta.tool_mode` 相同；保留并行统计对象中的实际模式 |
+| `meta.parallel.rounds[]` | array | 每个工具调用轮次的执行批次数量、串并行状态与耗时 |
 | `meta.operator_names` | string[] | 实际调用的算子名（评测算子命中率用） |
+| `meta.error_info` | object（可选） | 系统类失败时的错误摘要：`error_type`、`error_source`、`retryable`、`handled_by`、`error`、`hint` |
 
 失败时**结构不变**，`success=false`，`process.final_status="failed"`，`error` 有文案。
 
@@ -202,6 +218,7 @@ Base URL：`http://<host>:8000`
 - 每条必须有唯一 `id`
 - 服务端用线程池并发；默认 `AGENT_MAX_WORKERS=4`（LLM IO 密集，过大易触发限流）
 - 单次 `items` 上限默认 50
+- 可选请求头 `X-Agent-Tool-Mode` 对本批所有任务生效；旧版 `X-Agent-Parallel-Tools` 仍兼容
 - **响应 `results` 顺序与请求 `items` 顺序一致**（同时每条自带 `id`）
 
 **响应：**
@@ -220,7 +237,13 @@ Base URL：`http://<host>:8000`
 |------|------|------|
 | GET | `/health` | 探活、模型名、算子列表、stats |
 | GET | `/v1/operators` | 算子名 + function schema（C 可做说明页） |
+| GET | `/v1/knowledge` | 只读获取当前运行知识库条目（C 可同步） |
 | GET | `/v1/stats` | 累计 success/failed |
+| Header | `X-Agent-Tool-Mode` | 选择 `step_serial` / `batch_serial` / `batch_parallel` |
+| Header | `X-Agent-Parallel-Tools` | 旧版兼容：`false` → `step_serial`，`true` → `batch_parallel` |
+
+`GET /v1/knowledge` 响应示例：`{"schema_version":"1.0","count":22,"items":[...]}`。
+`items` 来自服务当前使用的 `KnowledgeBase` 实例，包含原始知识条目字段；该接口只读，不修改知识库。
 
 ---
 
@@ -229,7 +252,9 @@ Base URL：`http://<host>:8000`
 1. **新增算子**：在 `operators/geo_operators.py` 实现 → `operators/registry.py` 注册 schema → 保证 `call_operator` 返回统一 dict：`success` / `result` / `explanation`（失败含 `error`）。
 2. **知识库**：扩 `data/knowledge_items.json`（`title` / `description` / `keywords`）；检索逻辑在 `knowledge_base/`。升级向量 RAG 时保持 `search` / `build_context` 接口。
 3. **数据层**：`places.json` 作本地缓存；未知地名走在线 API 并写回。不要追求「存下全世界 POI」；「附近 2km 公园」类需另提供 POI 检索算子（Overpass 等），由 A 实现、B 自动可调。
-4. **禁止**：改 `agent/schema.py` 字段名或删减 `process.steps` 结构。
+4. **错误反馈格式（A）**：失败时在 `success=false` 基础上返回 `error_type`、`error_source`（`system` / `llm` / `user`）、`retryable`、`hint`、`handled_by`（`program` / `llm`）；地名歧义时带 `candidates`。外接在线知识库不可用时返回 `online_kb_unavailable` 并交给 B 的 LLM 解释。A 只负责反馈，不在工具内部做对话重试。
+5. **错误判断（B）**：B 的 LLM 根据 `spatio_temporal_agent/prompts/AGENT.md` 判断：`llm` 错误按 `hint` 修正工具调用；`user` 错误直接解释并请用户补充；`system` 错误停止并报告。B-C 必填字段未变。错误/边界用例在 `data/error_cases.json`（纠错规范参考语料，供人工复核与格式测试使用；自动评分的量化测试集以 C 端内置测试集为准）。
+6. **禁止**：改 `agent/schema.py` 字段名或删减 `process.steps` 结构。
 
 ---
 
