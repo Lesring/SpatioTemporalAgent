@@ -18,6 +18,7 @@ from typing import Any, Optional
 from ..errors import error_info, stops_agent
 from ..knowledge_base import KnowledgeBase
 from ..operators.registry import call_operator, get_all_schemas, list_operator_names
+from .experience import try_experience_path
 from .llm_client import LLMClient
 from .parallel import execute_tool_calls
 
@@ -108,26 +109,48 @@ class SpatioTemporalAgent:
         *,
         parallel_tools: Optional[bool] = None,
         tool_mode: Optional[str] = None,
+        history_messages: Optional[list[dict]] = None,
+        session_hint: str = "",
+        use_experience: Optional[bool] = None,
     ) -> dict:
         """处理用户输入，返回完整执行结果。
 
         tool_mode 为本次请求选择的调度策略。parallel_tools 保留为旧调用方兼容参数。
+        history_messages / session_hint：多轮记忆（T8），省略时与旧行为一致。
+        use_experience：经验快路径（T9）；None 时读环境变量 AGENT_EXPERIENCE_PATH（默认关）。
 
         返回 dict：
         - answer / tool_calls_made / kb_context / kb_hits
         - parallel_stats: 各轮并行执行统计汇总
         """
+        # T9：可选经验快路径（默认关闭）；命中则跳过 LLM 工具循环
+        if use_experience is not False:
+            from .experience import experience_enabled
+
+            enabled = use_experience is True or experience_enabled()
+            if enabled and not history_messages:
+                # 有多轮历史时交给 LLM，避免模板误吞「再算一个」等追问
+                exp = try_experience_path(user_input, force=True)
+                if exp is not None:
+                    kb_hits = self.kb.search(user_input)
+                    kb_context = self.kb.build_context(user_input)
+                    exp["kb_hits"] = kb_hits
+                    exp["kb_context"] = kb_context
+                    return exp
+
         mode = resolve_tool_mode(tool_mode, parallel_tools, self.parallel_tools)
         parallel_enabled = mode == "batch_parallel"
         step_serial = mode == "step_serial"
         kb_hits = self.kb.search(user_input)
         kb_context = self.kb.build_context(user_input)
 
-        system_prompt = self._build_system_prompt(kb_context, mode)
+        system_prompt = self._build_system_prompt(kb_context, mode, session_hint=session_hint)
         messages: list[dict] = [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_input},
         ]
+        if history_messages:
+            messages.extend(history_messages)
+        messages.append({"role": "user", "content": user_input})
 
         tool_calls_made: list[dict] = []
         round_stats: list[dict] = []
@@ -150,6 +173,7 @@ class SpatioTemporalAgent:
                 return self._pack(
                     answer, tool_calls_made, kb_context, kb_hits, round_stats,
                     mode, llm_call_count, serial_tool_calls_trimmed,
+                    experience_hit=False,
                 )
 
             if step_serial and len(tool_calls) > 1:
@@ -192,6 +216,7 @@ class SpatioTemporalAgent:
                     mode,
                     llm_call_count,
                     serial_tool_calls_trimmed,
+                    experience_hit=False,
                 )
                 packed["error_info"] = error_info(
                     "system_error",
@@ -216,6 +241,7 @@ class SpatioTemporalAgent:
         return self._pack(
             answer, tool_calls_made, kb_context, kb_hits, round_stats,
             mode, llm_call_count, serial_tool_calls_trimmed,
+            experience_hit=False,
         )
 
     def _pack(
@@ -228,11 +254,14 @@ class SpatioTemporalAgent:
         tool_mode: str,
         llm_call_count: int,
         serial_tool_calls_trimmed: int,
+        experience_hit: bool = False,
+        experience_rule: str = "",
+        experience_formula: Optional[list] = None,
     ) -> dict:
         wall = sum(s.get("wall_ms", 0) for s in round_stats)
         cpu_sum = sum(s.get("sum_ms", 0) for s in round_stats)
         parallel_batches = sum(1 for s in round_stats if s.get("parallel"))
-        return {
+        packed = {
             "answer": answer,
             "tool_calls_made": tool_calls_made,
             "kb_context": kb_context,
@@ -240,6 +269,7 @@ class SpatioTemporalAgent:
             "llm_call_count": llm_call_count,
             "serial_tool_calls_trimmed": serial_tool_calls_trimmed,
             "tool_mode": tool_mode,
+            "experience_hit": bool(experience_hit),
             "parallel_stats": {
                 "enabled": tool_mode == "batch_parallel",
                 "mode": tool_mode,
@@ -251,8 +281,17 @@ class SpatioTemporalAgent:
                 "tool_speedup": round((cpu_sum / wall), 3) if wall > 0 else 1.0,
             },
         }
+        if experience_hit:
+            packed["experience_rule"] = experience_rule
+            packed["experience_formula"] = experience_formula or []
+        return packed
 
-    def _build_system_prompt(self, kb_context: str, tool_mode: str = "batch_parallel") -> str:
+    def _build_system_prompt(
+        self,
+        kb_context: str,
+        tool_mode: str = "batch_parallel",
+        session_hint: str = "",
+    ) -> str:
         tool_mode_rule = (
             """2. **并行工具模式**：若多个工具调用彼此无数据依赖（例如同时 resolve 多个不同地名，
    或同时计算多组已给定坐标的距离/方位），请在**同一轮**里一次性发出全部 tool_calls，
@@ -297,4 +336,15 @@ class SpatioTemporalAgent:
    不要在没有新信息的情况下继续追加算子调用。
 8. 最终回答要简洁、准确，包含数值、单位和必要的坐标；
    **禁止在最终回答里输出工具调用、JSON、【参数】/【输出】或代码块**——回答必须是给用户的自然语言。
+{self._session_block(session_hint)}
+"""
+
+    @staticmethod
+    def _session_block(session_hint: str) -> str:
+        hint = (session_hint or "").strip()
+        if not hint:
+            return ""
+        return f"""
+多轮会话上下文（请继承，不要要求用户重复已给出的地名/参数）：
+{hint}
 """

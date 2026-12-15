@@ -23,6 +23,7 @@ from .schema import (
     ProcessTrace,
     empty_failed_response,
 )
+from .session_memory import DEFAULT_MAX_TURNS, SessionMemory
 from .spatio_temporal_agent import SpatioTemporalAgent, resolve_tool_mode
 
 logger = get_logger()
@@ -39,6 +40,8 @@ class TaskExecutor:
         max_tool_calls: int = 20,
         parallel_tools: bool = True,
         parallel_workers: int = 8,
+        session_memory: Optional[SessionMemory] = None,
+        session_max_turns: int = DEFAULT_MAX_TURNS,
     ):
         self.llm = llm
         self.agent = SpatioTemporalAgent(
@@ -49,6 +52,7 @@ class TaskExecutor:
             parallel_tools=parallel_tools,
             parallel_workers=parallel_workers,
         )
+        self.sessions = session_memory or SessionMemory(max_turns=session_max_turns)
         self._stats = {
             "total": 0,
             "success": 0,
@@ -71,28 +75,58 @@ class TaskExecutor:
         *,
         parallel_tools: Optional[bool] = None,
         tool_mode: Optional[str] = None,
+        session_id: Optional[str] = None,
+        use_experience: Optional[bool] = None,
     ) -> AgentResponse:
-        """执行单条任务，永远返回结构完整的 AgentResponse。"""
+        """执行单条任务，永远返回结构完整的 AgentResponse。
+
+        session_id 可选（T8）：传入则注入最近 N 轮上下文并回写本轮。
+        省略时行为与旧版完全一致。
+        """
         started = time.perf_counter()
         mode = resolve_tool_mode(tool_mode, parallel_tools, self.agent.parallel_tools)
         self._stats["total"] += 1
         q = (query or "").strip()
         rid = str(request_id or "").strip() or "anonymous"
+        sid = (session_id or "").strip() or None
 
-        logger.info("task start id=%s query=%s", rid, q[:120])
+        history = self.sessions.history_messages(sid) if sid else []
+        hint = self.sessions.context_hint(sid) if sid else ""
+
+        logger.info(
+            "task start id=%s session=%s query=%s",
+            rid,
+            sid or "-",
+            q[:120],
+        )
         try:
-            raw = self.agent.ask(q, tool_mode=mode)
-            response = self._build_response(rid, raw, started)
+            raw = self.agent.ask(
+                q,
+                tool_mode=mode,
+                history_messages=history or None,
+                session_hint=hint,
+                use_experience=use_experience,
+            )
+            response = self._build_response(rid, raw, started, session_id=sid)
+            if sid:
+                self.sessions.append(
+                    sid,
+                    q,
+                    response.answer,
+                    tool_calls_made=raw.get("tool_calls_made") or [],
+                )
+                response.meta["session_turns"] = len(self.sessions.get_turns(sid))
             if response.success:
                 self._stats["success"] += 1
             else:
                 self._stats["failed"] += 1
             logger.info(
-                "task end id=%s success=%s status=%s elapsed_ms=%.1f",
+                "task end id=%s success=%s status=%s elapsed_ms=%.1f experience=%s",
                 rid,
                 response.success,
                 response.process.final_status,
                 response.meta.get("elapsed_ms", 0),
+                response.meta.get("experience_hit"),
             )
             return response
         except LLMApiError as exc:
@@ -134,6 +168,7 @@ class TaskExecutor:
         request_id: str,
         raw: dict[str, Any],
         started: float,
+        session_id: Optional[str] = None,
     ) -> AgentResponse:
         elapsed = (time.perf_counter() - started) * 1000
         tool_calls = raw.get("tool_calls_made") or []
@@ -222,7 +257,14 @@ class TaskExecutor:
             "operator_names": [tc.get("operator") for tc in tool_calls],
             "parallel": raw.get("parallel_stats") or {},
             "serial_tool_calls_trimmed": int(raw.get("serial_tool_calls_trimmed") or 0),
+            "experience_hit": bool(raw.get("experience_hit")),
         }
+        if raw.get("experience_hit"):
+            meta["experience_rule"] = raw.get("experience_rule") or ""
+            meta["experience_formula"] = raw.get("experience_formula") or []
+        if session_id:
+            meta["session_id"] = session_id
+            meta["session_turns"] = len(self.sessions.get_turns(session_id))
         if raw_error:
             meta["error_info"] = raw_error
 

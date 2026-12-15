@@ -10,6 +10,7 @@
 
 问答端点可用 X-Agent-Tool-Mode 请求头选择逐步串行、同轮串行或同轮并行；
 旧的 X-Agent-Parallel-Tools 布尔请求头仍兼容。
+可选 session_id（T8）写入请求体，不改变锁定响应字段；省略时行为与旧版一致。
 批量请求走 ThreadPoolExecutor，响应按 id 回填，结构固定。
 """
 
@@ -28,6 +29,7 @@ from ..agent.executor import TaskExecutor
 from ..agent.llm_client import LLMClient
 from ..agent.logging_utils import get_logger, setup_logging
 from ..agent.schema import SCHEMA_VERSION, empty_failed_response
+from ..agent.session_memory import DEFAULT_MAX_TURNS
 from ..agent.spatio_temporal_agent import TOOL_MODES, resolve_tool_mode
 from ..operators.registry import get_all_schemas, list_operator_names
 
@@ -36,11 +38,17 @@ logger = get_logger()
 # 默认线程池大小：LLM 多为 IO 等待，4~8 较稳；可用环境变量覆盖
 _DEFAULT_MAX_WORKERS = int(os.environ.get("AGENT_MAX_WORKERS", "4"))
 _MAX_BATCH_SIZE = int(os.environ.get("AGENT_MAX_BATCH_SIZE", "50"))
+_SESSION_MAX_TURNS = int(os.environ.get("AGENT_SESSION_MAX_TURNS", str(DEFAULT_MAX_TURNS)))
 
 
 class AskRequest(BaseModel):
     id: str = Field(..., description="请求唯一 id，响应原样带回")
     query: str = Field(..., description="自然语言任务")
+    # T8：可选；省略时与 schema 1.0 旧客户端完全兼容
+    session_id: Optional[str] = Field(
+        default=None,
+        description="可选会话 id；传入则启用多轮记忆，不改变锁定响应外层字段",
+    )
 
 
 class BatchAskRequest(BaseModel):
@@ -61,6 +69,20 @@ def _resolve_config_path() -> Path:
     if env:
         return Path(env)
     return Path(__file__).resolve().parent.parent / "config.json"
+
+
+def _parse_optional_bool(raw: Optional[str]) -> Optional[bool]:
+    if raw is None:
+        return None
+    v = raw.strip().lower()
+    if v in ("1", "true", "yes", "on"):
+        return True
+    if v in ("0", "false", "no", "off"):
+        return False
+    raise HTTPException(
+        status_code=400,
+        detail="X-Agent-Experience-Path 应为 1/true 或 0/false",
+    )
 
 
 def _request_tool_mode(
@@ -128,6 +150,7 @@ def create_app(
                 llm=llm,
                 parallel_tools=parallel,
                 parallel_workers=workers,
+                session_max_turns=_SESSION_MAX_TURNS,
             )
             state["model"] = llm.model
             logger.info(
@@ -204,13 +227,21 @@ def create_app(
             alias="X-Agent-Parallel-Tools",
             description="旧版兼容请求头；false 映射逐步串行，true 映射同轮并行",
         ),
+        experience_path: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Experience-Path",
+            description="可选：1/true 强制开启经验快路径，0/false 强制关闭；省略则跟环境变量 AGENT_EXPERIENCE_PATH",
+        ),
     ) -> dict:
         ex = _exec()
         mode = _request_tool_mode(ex, tool_mode, parallel_tools)
+        use_exp = _parse_optional_bool(experience_path)
         result = ex.run(
             body.id,
             body.query,
             tool_mode=mode,
+            session_id=body.session_id,
+            use_experience=use_exp,
         )
         return result.to_dict()
 
@@ -227,6 +258,11 @@ def create_app(
             alias="X-Agent-Parallel-Tools",
             description="旧版兼容请求头；false 映射逐步串行，true 映射同轮并行",
         ),
+        experience_path: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Experience-Path",
+            description="可选：对本批强制开/关经验快路径",
+        ),
     ) -> dict:
         if len(body.items) > _MAX_BATCH_SIZE:
             raise HTTPException(
@@ -236,6 +272,7 @@ def create_app(
         pool: ThreadPoolExecutor = state["pool"]
         ex = _exec()
         mode = _request_tool_mode(ex, tool_mode, parallel_tools)
+        use_exp = _parse_optional_bool(experience_path)
 
         # 校验 id 唯一
         ids = [it.id for it in body.items]
@@ -248,6 +285,8 @@ def create_app(
                 it.id,
                 it.query,
                 tool_mode=mode,
+                session_id=it.session_id,
+                use_experience=use_exp,
             ): it.id
             for it in body.items
         }
