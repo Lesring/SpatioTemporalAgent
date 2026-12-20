@@ -69,6 +69,17 @@ def _clean_place(name: str) -> str:
     return s.strip("的了吗？?，,。 ")
 
 
+_COORDINATE_LIKE = re.compile(
+    r"[\d()（）,，°]|坐标|经纬度|\blat\b|\blon\b",
+    re.IGNORECASE,
+)
+
+
+def _looks_like_coordinates(value: str) -> bool:
+    """地名槽位若含数字/括号/坐标标记，交给 LLM 路径处理，避免与经纬度输入混淆。"""
+    return bool(_COORDINATE_LIKE.search(value or ""))
+
+
 def _parse_distance_to_m(num: str, unit: str) -> float:
     value = float(num.replace(",", ""))
     u = (unit or "米").strip().lower()
@@ -82,7 +93,15 @@ def _parse_distance_to_m(num: str, unit: str) -> float:
 def _plan_distance(match: re.Match[str]) -> Optional[ExperiencePlan]:
     a = _clean_place(match.group("a"))
     b = _clean_place(match.group("b"))
-    if not a or not b or a == b or len(a) > 40 or len(b) > 40:
+    if (
+        not a
+        or not b
+        or a == b
+        or len(a) > 40
+        or len(b) > 40
+        or _looks_like_coordinates(a)
+        or _looks_like_coordinates(b)
+    ):
         return None
     return ExperiencePlan(
         rule_id="distance_ab",
@@ -111,7 +130,7 @@ def _plan_destination(match: re.Match[str]) -> Optional[ExperiencePlan]:
     direction = match.group("dir")
     dist_m = _parse_distance_to_m(match.group("num"), match.group("unit"))
     bearing = _DIRECTION_BEARING.get(direction)
-    if not origin or bearing is None or dist_m < 0:
+    if not origin or bearing is None or dist_m < 0 or _looks_like_coordinates(origin):
         return None
     return ExperiencePlan(
         rule_id="destination_from_place",
@@ -144,7 +163,7 @@ def _plan_destination(match: re.Match[str]) -> Optional[ExperiencePlan]:
 def _plan_buffer(match: re.Match[str]) -> Optional[ExperiencePlan]:
     place = _clean_place(match.group("place"))
     radius_m = _parse_distance_to_m(match.group("num"), match.group("unit"))
-    if not place or radius_m < 0:
+    if not place or radius_m < 0 or _looks_like_coordinates(place):
         return None
     return ExperiencePlan(
         rule_id="buffer_around_place",
@@ -165,7 +184,13 @@ def _plan_buffer(match: re.Match[str]) -> Optional[ExperiencePlan]:
 def _plan_bearing(match: re.Match[str]) -> Optional[ExperiencePlan]:
     a = _clean_place(match.group("a"))
     b = _clean_place(match.group("b"))
-    if not a or not b or a == b:
+    if (
+        not a
+        or not b
+        or a == b
+        or _looks_like_coordinates(a)
+        or _looks_like_coordinates(b)
+    ):
         return None
     return ExperiencePlan(
         rule_id="bearing_ab",
@@ -238,14 +263,16 @@ def match_experience(query: str) -> Optional[ExperiencePlan]:
     q = (query or "").strip()
     if not q or len(q) > 200:
         return None
+    plans: list[ExperiencePlan] = []
     for rule in RULES:
         m = rule.pattern.search(q)
         if not m:
             continue
         plan = rule.build_plan(m)
         if plan is not None:
-            return plan
-    return None
+            plans.append(plan)
+    # 同时命中多条规则说明可能是复合问题（如“距离和方位角”），交给 LLM 拆解。
+    return plans[0] if len(plans) == 1 else None
 
 
 def execute_experience_plan(plan: ExperiencePlan) -> dict[str, Any]:

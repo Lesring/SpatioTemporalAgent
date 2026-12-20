@@ -54,6 +54,15 @@ class TestExperienceMatching(unittest.TestCase):
         self.assertIsNone(match_experience("今天天气怎么样"))
         self.assertIsNone(match_experience("半径改成8000"))
 
+    def test_coordinate_like_slots_fall_back(self):
+        self.assertIsNone(match_experience("计算(31.2, 121.4)到(39.9, 116.4)的距离"))
+        self.assertIsNone(match_experience("计算点(31.2,121.4)到点(39.9,116.4)的距离"))
+        self.assertIsNone(match_experience("上海到(39.9,116.4)的距离"))
+        self.assertIsNone(match_experience("以(31.2,121.4)为中心半径5000米的缓冲区"))
+
+    def test_composite_query_falls_back(self):
+        self.assertIsNone(match_experience("计算上海到北京的距离和方位角"))
+
 
 class TestExperienceExecution(unittest.TestCase):
     def test_execute_distance(self):
@@ -103,6 +112,30 @@ class TestExperienceExecution(unittest.TestCase):
             self.assertTrue(resp.success)
             self.assertFalse(resp.meta.get("experience_hit"))
             self.assertEqual(resp.answer, "走 LLM 路径")
+
+    def test_operator_failure_falls_back_to_llm(self):
+        class FallbackLLM:
+            model = "fake-fallback"
+
+            def __init__(self):
+                self.called = False
+
+            def chat(self, messages, tools=None):
+                self.called = True
+                return {"message": {"content": "LLM 兜底回答"}, "tool_calls": []}
+
+        llm = FallbackLLM()
+        failed = {"success": False, "error": "模拟算子失败", "error_type": "system_error",
+                  "error_source": "system", "retryable": False, "handled_by": "program"}
+        with mock.patch(
+            "spatio_temporal_agent.agent.experience.call_operator",
+            return_value=failed,
+        ):
+            ex = TaskExecutor(llm=llm, parallel_tools=False)
+            resp = ex.run("e3", "计算上海到北京的距离", use_experience=True)
+        self.assertTrue(llm.called, "经验路径算子失败后应回退到 LLM")
+        self.assertFalse(resp.meta.get("experience_hit"))
+        self.assertEqual(resp.answer, "LLM 兜底回答")
 
 
 class TestExperienceOnOffCompare(unittest.TestCase):

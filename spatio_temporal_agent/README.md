@@ -182,6 +182,8 @@ python3 -m spatio_temporal_agent.api.server
 - 请求头 `X-Agent-Experience-Path: 1|0`：按请求强制开/关经验快路径
 - 响应 `meta.experience_hit` / `meta.session_id` / `meta.session_turns`：可选观测字段
 
+经验快路径只处理“纯地名”的 4 类固定句式；地名槽位若包含数字/括号/经纬度标记、多个意图同时命中，或规则命中后算子执行失败，都会自动回退 LLM，不会把模板解析失败直接当作最终回答。
+
 ```bash
 # 单条
 curl -X POST http://127.0.0.1:8000/v1/ask \

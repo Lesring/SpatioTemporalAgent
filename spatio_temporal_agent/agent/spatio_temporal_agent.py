@@ -133,6 +133,13 @@ class SpatioTemporalAgent:
             if enabled and not history_messages:
                 # 有多轮历史时交给 LLM，避免模板误吞「再算一个」等追问
                 exp = try_experience_path(user_input, force=True)
+                if exp is not None and any(
+                    not (tc.get("result") or {}).get("success", True)
+                    for tc in exp.get("tool_calls_made") or []
+                ):
+                    # 规则命中了但算子执行失败（例如地名槽位实际是坐标或写法异常），
+                    # 不直接把失败话术当最终答案，回退到 LLM 工具循环再判断一次。
+                    exp = None
                 if exp is not None:
                     kb_hits = self.kb.search(user_input)
                     kb_context = self.kb.build_context(user_input)

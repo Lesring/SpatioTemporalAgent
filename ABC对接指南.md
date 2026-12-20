@@ -119,6 +119,7 @@ Base URL：`http://<host>:8000`
 可选请求头 `X-Agent-Experience-Path: 1|0` 按请求强制开启/关闭经验规则快路径，省略时跟随服务端
 `AGENT_EXPERIENCE_PATH`（默认关闭）。命中时响应 `meta.experience_hit=true`、`meta.tool_mode="experience"`，
 直接执行算子链、不调用 LLM；有多轮历史时快路径自动让位给 LLM，避免模板误吞追问。
+经验快路径只处理纯地名的固定句式；含坐标/经纬度、地名与坐标混用、复合意图或算子执行失败时会回退 LLM。
 
 **响应（固定结构）：**
 
