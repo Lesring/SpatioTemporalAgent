@@ -87,6 +87,8 @@ class TestExperienceExecution(unittest.TestCase):
         self.assertEqual(resp.meta.get("llm_call_count"), 0)
         self.assertIn("resolve_place", resp.meta["operator_names"])
         self.assertIn("haversine_distance", resp.meta["operator_names"])
+        self.assertIn("经验规则模板生成回答", resp.process.steps[-1].message)
+        self.assertNotIn("LLM 第", resp.process.steps[-1].message)
 
     def test_executor_default_off_calls_llm(self):
         class OneShotLLM:

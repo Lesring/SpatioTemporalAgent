@@ -261,13 +261,17 @@ class TaskExecutor:
             )
             step_i += 1
 
+        if answer and raw.get("experience_hit"):
+            answer_message = "经验规则模板生成回答（未调用 LLM）"
+        else:
+            answer_message = "生成最终自然语言回答" if answer else "未生成回答"
         process.steps.append(
             ProcessStep(
                 step=step_i,
                 type="llm_answer",
                 status="ok" if answer else "error",
                 name="final_answer",
-                message="生成最终自然语言回答" if answer else "未生成回答",
+                message=answer_message,
             )
         )
 

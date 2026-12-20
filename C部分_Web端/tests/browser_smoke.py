@@ -110,6 +110,26 @@ with sync_playwright() as p:
         page.wait_for_function("document.querySelectorAll('.step-card').length >= 5", timeout=10000)
         assert page.locator(".trace-round.parallel .step-card").count() == 2, "并行工具没有被放在同一轨迹框中"
 
+    @step("问答：经验快路径 → 答案与执行轨迹明确标注")
+    def _():
+        page.goto(base + "#/ask")
+        page.wait_for_selector(".composer")
+        page.click(".composer button:text-is('开')")
+        page.fill("textarea.textarea", "计算上海到北京的距离")
+        page.click("button:has-text('运行 Agent')")
+        page.wait_for_function("document.querySelector('.meta-row') && document.querySelector('.meta-row').innerText.includes('经验快路径命中')", timeout=40000)
+        page.wait_for_function("document.querySelector('.a-text') && document.querySelector('.a-text').innerText.includes('1067')", timeout=40000)
+        page.wait_for_selector("text=经验快路径命中（T9）")
+        page.wait_for_function("document.querySelectorAll('.step-card').length >= 5", timeout=15000)
+        row = page.inner_text(".meta-row")
+        assert "LLM 调用 0 次" in row, row
+        page.wait_for_selector(".step-card:has-text('规则模板生成回答')", timeout=10000)
+        page.wait_for_selector(".step-card:has-text('经验模板 · 未调用 LLM')", timeout=10000)
+        assert page.locator(".step-card:has-text('LLM 第 0 次')").count() == 0, "经验快路径不应显示 LLM 第 0 次"
+        shot("00_ask_experience")
+        page.click(".composer button:text-is('跟随服务端')")
+        assert page.evaluate("JSON.parse(localStorage.getItem('sta.settings')).experienceMode") == "auto"
+
     @step("问答：距离任务 → 回答 / 地图 / 轨迹")
     def _():
         page.fill("textarea.textarea", "计算上海到北京的球面距离，并用公里表示。")

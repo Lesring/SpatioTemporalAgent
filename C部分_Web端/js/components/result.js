@@ -113,7 +113,7 @@
           <span class="tag amber" v-if="norm.meta.serialToolCallsTrimmed">逐步串行模式本轮截断 {{ norm.meta.serialToolCallsTrimmed }} 个额外调用</span>
         </div>
         <div class="mt-2" v-if="norm.calledOps.length"><div class="tiny faint mb-2" style="margin-bottom:6px">实际调用链</div><ui-chain :called="norm.calledOps" :bad="bad"/></div>
-        <div class="small muted mt-2" v-if="norm.meta.elapsedMs">耗时构成：工具计算 <b>{{ ms(toolMs) }}</b> · LLM 与网络 <b>≈ {{ ms(rest) }}</b></div>
+        <div class="small muted mt-2" v-if="norm.meta.elapsedMs">耗时构成：工具计算 <b>{{ ms(toolMs) }}</b> · {{ norm.meta.experienceHit ? '规则模板与网络' : 'LLM 与网络' }} <b>≈ {{ ms(rest) }}</b></div>
       </div>`,
   };
 
@@ -157,7 +157,12 @@
       dotCls(s) { return s.bad ? 'bad' : s.skipped ? 'skip' : STEP_CLS[s.type] || 'tool'; },
       hasCorr(group) { return group.steps.some(s => !!this.corrRetry[s.idx]); },
       icon(s) { return STEP_ICON[s.type] || 'tool'; },
-      title(s) { return s.type === 'tool_call' ? s.name || '(未命名算子)' : s.type === 'kb_retrieve' ? '领域知识检索' : s.type === 'llm_answer' ? '生成最终回答' : s.name || '异常'; },
+      title(s) {
+        if (s.type === 'tool_call') return s.name || '(未命名算子)';
+        if (s.type === 'kb_retrieve') return '领域知识检索';
+        if (s.type === 'llm_answer') return this.norm.meta.experienceHit ? '规则模板生成回答' : '生成最终回答';
+        return s.name || '异常';
+      },
       zh(s) { return s.type === 'tool_call' && S.opMeta[s.name] ? S.opMeta[s.name].zh : ''; },
       tone(s) { return s.bad ? 'red' : s.skipped ? '' : 'green'; },
       modeLabel(mode) { return M.TOOL_MODE_LABELS[mode] || mode; },
@@ -190,6 +195,16 @@
           </div>
         </div>
         <div class="card-b">
+          <div v-if="norm.meta.experienceHit" class="notice blue mb-2">
+            <ui-icon name="zap" :size="15"/>
+            <div>
+              <b>经验快路径命中（T9）</b>：规则 <code>{{ norm.meta.experienceRule || '—' }}</code>；已跳过 LLM 工具循环（LLM 调用 0 次），以下算子链由参数化经验直接执行。
+              <details class="fold" v-if="norm.meta.experienceFormula.length" @click.stop>
+                <summary>经验规则 / 参数化算子公式</summary>
+                <pre class="json">{{ JSON.stringify(norm.meta.experienceFormula, null, 2) }}</pre>
+              </details>
+            </div>
+          </div>
           <div v-if="tab==='trace'" class="timeline">
             <div v-if="!norm.steps.length" class="empty">响应中没有执行步骤。</div>
             <div
@@ -223,7 +238,8 @@
                   <span v-if="corrRetry[s.idx] && corrRetry[s.idx].argsChanged" class="tag amber sq">参数已变更</span>
                   <span v-if="corrResolvedFail[s.idx]" class="tag green sq">纠错后已成功</span>
                   <span v-if="s.type==='kb_retrieve'" class="tag sq">命中 {{ norm.kbHits.length }} 条</span>
-                  <span v-if="s.type==='llm_answer' && norm.meta.llmCallCount !== null" class="tag outline sq">LLM 第 {{ norm.meta.llmCallCount }} 次</span>
+                  <span v-if="s.type==='llm_answer' && norm.meta.experienceHit" class="tag green sq">经验模板 · 未调用 LLM</span>
+                  <span v-else-if="s.type==='llm_answer' && norm.meta.llmCallCount !== null" class="tag outline sq">LLM 第 {{ norm.meta.llmCallCount }} 次</span>
                   <span class="tag outline sq right">{{ ms(s.elapsedMs) }}</span>
                 </div>
                 <div class="step-msg" v-if="s.message">{{ s.message }}</div>
