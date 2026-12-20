@@ -2852,6 +2852,7 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
     { key: 'redundant_call', label: '重复调用', color: '#64748b', desc: '同一算子以相同参数被重复调用，多为重复解析 / 重复计算，仅浪费调用次数（告警）。失败后的原样重试与超过一次修正由「过度重试」判失败。', fix: '在 Agent 层对 resolve_place 做会话级缓存与去重。' },
     { key: 'slow', label: '耗时过长', color: '#64748b', desc: '端到端耗时超过阈值。', fix: '并行 tool_calls、减少对话轮次、缓存地名解析、选用更快的模型。' },
     { key: 'kb_miss', label: '知识检索未命中', color: '#0891b2', desc: '未检索到与期望算子相关的知识条目（默认仅告警；若知识库本身没有对应条目则属于完整度缺口）。', fix: '补充条目与口语化关键词；检索改为「向量 + 关键词」混合并提高 top_k；为缺口算子补写条目。' },
+    { key: 'answer_number_mismatch', label: '回答数值不一致', color: '#ca8a04', desc: '回答中带单位的距离/角度/时间数值无法在本次响应某次算子成功返回结果中找到（允许单位换算与千分位）。仅告警，不影响流程准确率。', fix: '回答应引用算子实际返回值，避免自行估算或改写；若属于可接受的近似，可在判据中关闭「检查回答数值一致性」。' },
   ];
   const FAIL = Object.fromEntries(FAIL_META.map((m, i) => [m.key, { ...m, order: i }]));
 
@@ -2864,6 +2865,7 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
     checkArgs: true,
     checkResults: true,   // 合理性范围
     checkAnswer: true,    // answerAll / answerAny：行为类关键词（追问、能力边界等）
+    checkAnswerNums: true, // 回答中带单位的数值应能在算子结果中找到；仅 warn
     checkRef: false,      // refAny：数值参考，辅助项（地理计算数值准确率不作评测要求）
     kbInFlow: false,      // 知识检索未命中也判流程失败
     slowMs: 60000,
@@ -2979,6 +2981,74 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
     return issues;
   }
 
+  // ---- 回答数值一致性（仅 warn，不参与流程准确率）----
+  // 只抽取“带单位”的距离 / 角度 / 时间数值，避免把坐标、日期、计数误当成度量；
+  // 允许千分位与公里/米、小时/分钟/秒换算，与任意一次成功算子的返回数值比对。
+  const ANSWER_MEASURE_RE = /(-?\d[\d,]*(?:\.\d+)?)\s*(公里|千米|km|米|m|度|°|小时|分钟|秒)/gi;
+
+  function _collectNumbers(value, out) {
+    if (typeof value === 'number') {
+      if (Number.isFinite(value)) out.push(value);
+      return;
+    }
+    if (Array.isArray(value)) { value.forEach(v => _collectNumbers(v, out)); return; }
+    if (value && typeof value === 'object') {
+      Object.values(value).forEach(v => _collectNumbers(v, out));
+      return;
+    }
+    if (typeof value === 'string') {
+      const re = /-?\d[\d,]*(?:\.\d+)?/g;
+      let m;
+      while ((m = re.exec(value))) {
+        const x = Number(m[0].replace(/,/g, ''));
+        if (Number.isFinite(x)) out.push(x);
+      }
+    }
+  }
+
+  function _answerMeasurements(answer) {
+    const out = [];
+    const re = new RegExp(ANSWER_MEASURE_RE.source, 'gi');
+    let m;
+    while ((m = re.exec(String(answer || '')))) {
+      const value = Number(m[1].replace(/,/g, ''));
+      if (!Number.isFinite(value)) continue;
+      const rawUnit = m[2].toLowerCase();
+      let kind = '', base = value;
+      if (rawUnit === '公里' || rawUnit === '千米' || rawUnit === 'km') { kind = 'distance'; base = value * 1000; }
+      else if (rawUnit === '米' || rawUnit === 'm') { kind = 'distance'; base = value; }
+      else if (rawUnit === '度' || rawUnit === '°') { kind = 'angle'; base = value; }
+      else if (rawUnit === '小时') { kind = 'time'; base = value * 3600; }
+      else if (rawUnit === '分钟') { kind = 'time'; base = value * 60; }
+      else if (rawUnit === '秒') { kind = 'time'; base = value; }
+      if (kind) out.push({ text: m[0].trim(), value, unit: m[2], kind, base });
+    }
+    return out;
+  }
+
+  function _closeNumber(a, b) {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+    return Math.abs(a - b) <= Math.max(Math.abs(b) * 0.01, 0.5);
+  }
+
+  function checkAnswerNumericConsistency(norm) {
+    const answer = norm && typeof norm.answer === 'string' ? norm.answer : '';
+    const measures = _answerMeasurements(answer);
+    if (!measures.length) return [];
+    const candidates = [];
+    (norm && norm.toolSteps ? norm.toolSteps : []).forEach(s => {
+      const r = s.result;
+      if (!r || (typeof r === 'object' && r.success === false)) return;
+      _collectNumbers(r, candidates);
+    });
+    return measures.filter(m => !candidates.some(x => {
+      if (m.kind === 'distance') return _closeNumber(m.base, x) || _closeNumber(m.base, x * 1000) || _closeNumber(m.base, x / 1000);
+      if (m.kind === 'angle') return _closeNumber(m.base, x);
+      if (m.kind === 'time') return _closeNumber(m.base, x) || _closeNumber(m.base, x * 3600) || _closeNumber(m.base, x * 60);
+      return false;
+    }));
+  }
+
   function evalTrial(trial, cr, ctx) {
     const c = trial.case || {};
     const te = {
@@ -2988,6 +3058,7 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
       opHit: null, missing: [], extra: [], forbidden: [], orderOk: null,
       placeOk: null, placeDetail: [], argsOk: null, argsDetail: [], resultsOk: null, resultsDetail: [],
       answerOk: null, refOk: null, kb: null, redundant: 0,
+      answerNumIssues: [],
       corrections: [], correctionStats: { attempts: 0, resolved: 0, unresolved: 0 },
       latencyMs: null, toolMs: 0, toolCount: 0, success: false, finalStatus: '', retryIssues: [], guard: null,
     };
@@ -3129,6 +3200,13 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
     if ((c.refAny || []).length && cr.checkRef) {
       te.refOk = c.refAny.some(p => u.regexOf(p).test(ans));
       if (!te.refOk) add('answer_mismatch', 'fail', '回答未出现参考数值：' + c.refAny.join(' / '));
+    }
+    if (cr.checkAnswerNums) {
+      const issues = checkAnswerNumericConsistency(n);
+      if (issues.length) {
+        te.answerNumIssues = issues;
+        add('answer_number_mismatch', 'warn', '回答中的带单位数值未在算子结果中找到：' + issues.map(i => i.text).join('、'));
+      }
     }
 
     if (ctx && ctx.opToTitles && (groups.length || (c.expectKb || []).length)) {
@@ -3279,7 +3357,7 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
       .concat(Object.keys(summary.warns).filter(k => !summary.failures.some(f => f.key === k)).map(k => ({ ...FAIL[k], count: summary.warns[k].length, keys: summary.warns[k], warn: true })));
   }
 
-  S.evaluator = { FAIL, FAIL_META, DEFAULT_CRITERIA, parseGroup, groupLabel, orderedSubsequence, evalTrial, summarize, suggestions };
+  S.evaluator = { FAIL, FAIL_META, DEFAULT_CRITERIA, parseGroup, groupLabel, orderedSubsequence, checkAnswerNumericConsistency, evalTrial, summarize, suggestions };
 })(window.STA = window.STA || {});
 
 </script>
@@ -3384,7 +3462,7 @@ code{font-family:Consolas,monospace;background:#eef1f8;border-radius:4px;padding
   function html({ run, summary: sum, criteria, kbCov }) {
     const ch = charts(sum), mt = midterm({ run, summary: sum, kbCov });
     const failed = sum.failedTrials;
-    const crit = [['partial 视为成功', criteria.allowPartial], ['检查调用顺序（用例勾选者）', criteria.checkOrder], ['多余算子判失败', criteria.strictExtra], ['resolve_place 视为辅助算子', criteria.helperPlace], ['检查地名解析', criteria.checkPlaces], ['检查关键参数', criteria.checkArgs], ['结果合理性范围', criteria.checkResults], ['回答关键词（行为类）', criteria.checkAnswer], ['参考数值（辅助）', criteria.checkRef], ['知识检索未命中判失败', criteria.kbInFlow]];
+    const crit = [['partial 视为成功', criteria.allowPartial], ['检查调用顺序（用例勾选者）', criteria.checkOrder], ['多余算子判失败', criteria.strictExtra], ['resolve_place 视为辅助算子', criteria.helperPlace], ['检查地名解析', criteria.checkPlaces], ['检查关键参数', criteria.checkArgs], ['结果合理性范围', criteria.checkResults], ['回答关键词（行为类）', criteria.checkAnswer], ['回答数值一致性（仅告警）', criteria.checkAnswerNums], ['参考数值（辅助）', criteria.checkRef], ['知识检索未命中判失败', criteria.kbInFlow]];
     const sg = E().suggestions(sum);
     return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>评测报告 · ${esc(run.label || '')}</title><style>${CSS}</style></head><body><div class="wrap">
 <h1>时空地理计算智能体 · 评测报告</h1>
@@ -3439,7 +3517,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
     if (kbCov) out.push('', '## 知识库完整度', '', `覆盖 ${kbCov.coveredCount}/${kbCov.total}（${u.fmtPct(kbCov.rate)}）。缺口：${kbCov.rows.filter(r => !r.covered).map(r => r.key).join('、') || '无'}。`);
     out.push('', '## 逐条结果', '', '| ID | 分类 | 问题 | 期望 | 实际调用链 | 结果 | 耗时 |', '|---|---|---|---|---|---|---|');
     sum.tes.forEach(te => out.push(`| ${cell(te.key)} | ${cell(te.category)} | ${cell(te.query)} | ${cell(expectOf(te))} | ${cell(chainOf(te))} | ${te.pass ? '通过' : cell(te.primary ? E().FAIL[te.primary].label : '失败')} | ${u.fmtMs(te.latencyMs)} |`));
-    out.push('', '## 判定口径', '', `partial 视为成功：${criteria.allowPartial ? '是' : '否'}；检查顺序：${criteria.checkOrder ? '是' : '否'}；多余算子判失败：${criteria.strictExtra ? '是' : '否'}；检查地名：${criteria.checkPlaces ? '是' : '否'}；检查参数：${criteria.checkArgs ? '是' : '否'}；合理性范围：${criteria.checkResults ? '是' : '否'}；回答关键词：${criteria.checkAnswer ? '是' : '否'}；参考数值：${criteria.checkRef ? '是' : '否'}；最多纠错次数：新后端以每条 meta.max_corrections 为准（旧后端兜底 ${criteria.maxCorrections ?? 1}）。`);
+    out.push('', '## 判定口径', '', `partial 视为成功：${criteria.allowPartial ? '是' : '否'}；检查顺序：${criteria.checkOrder ? '是' : '否'}；多余算子判失败：${criteria.strictExtra ? '是' : '否'}；检查地名：${criteria.checkPlaces ? '是' : '否'}；检查参数：${criteria.checkArgs ? '是' : '否'}；合理性范围：${criteria.checkResults ? '是' : '否'}；回答关键词：${criteria.checkAnswer ? '是' : '否'}；回答数值一致性（仅告警）：${criteria.checkAnswerNums ? '是' : '否'}；参考数值：${criteria.checkRef ? '是' : '否'}；最多纠错次数：新后端以每条 meta.max_corrections 为准（旧后端兜底 ${criteria.maxCorrections ?? 1}）。`);
     return out.join('\n');
   }
 
@@ -5623,6 +5701,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           ['checkArgs', '检查关键参数', '用例中设定的期望参数必须出现在某次调用中'],
           ['checkResults', '检查结果合理性范围', '发现同名地名歧义、坐标错误等；不是计算精度要求'],
           ['checkAnswer', '检查回答关键词（行为类）', '例如缺参应追问、能力边界应说明'],
+          ['checkAnswerNums', '检查回答数值一致性（仅告警）', '回答中带单位的距离/角度/时间应能在某次算子成功结果中找到，允许单位换算与千分位；不影响流程准确率'],
           ['checkRef', '检查参考数值（辅助）', '地理计算数值准确率不在评测范围内，默认关闭'],
           ['kbInFlow', '知识检索未命中判失败', '默认只告警，不影响流程准确率'],
         ];

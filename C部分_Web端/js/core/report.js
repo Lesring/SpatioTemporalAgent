@@ -98,7 +98,7 @@ code{font-family:Consolas,monospace;background:#eef1f8;border-radius:4px;padding
   function html({ run, summary: sum, criteria, kbCov }) {
     const ch = charts(sum), mt = midterm({ run, summary: sum, kbCov });
     const failed = sum.failedTrials;
-    const crit = [['partial 视为成功', criteria.allowPartial], ['检查调用顺序（用例勾选者）', criteria.checkOrder], ['多余算子判失败', criteria.strictExtra], ['resolve_place 视为辅助算子', criteria.helperPlace], ['检查地名解析', criteria.checkPlaces], ['检查关键参数', criteria.checkArgs], ['结果合理性范围', criteria.checkResults], ['回答关键词（行为类）', criteria.checkAnswer], ['参考数值（辅助）', criteria.checkRef], ['知识检索未命中判失败', criteria.kbInFlow]];
+    const crit = [['partial 视为成功', criteria.allowPartial], ['检查调用顺序（用例勾选者）', criteria.checkOrder], ['多余算子判失败', criteria.strictExtra], ['resolve_place 视为辅助算子', criteria.helperPlace], ['检查地名解析', criteria.checkPlaces], ['检查关键参数', criteria.checkArgs], ['结果合理性范围', criteria.checkResults], ['回答关键词（行为类）', criteria.checkAnswer], ['回答数值一致性（仅告警）', criteria.checkAnswerNums], ['参考数值（辅助）', criteria.checkRef], ['知识检索未命中判失败', criteria.kbInFlow]];
     const sg = E().suggestions(sum);
     return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>评测报告 · ${esc(run.label || '')}</title><style>${CSS}</style></head><body><div class="wrap">
 <h1>时空地理计算智能体 · 评测报告</h1>
@@ -153,7 +153,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
     if (kbCov) out.push('', '## 知识库完整度', '', `覆盖 ${kbCov.coveredCount}/${kbCov.total}（${u.fmtPct(kbCov.rate)}）。缺口：${kbCov.rows.filter(r => !r.covered).map(r => r.key).join('、') || '无'}。`);
     out.push('', '## 逐条结果', '', '| ID | 分类 | 问题 | 期望 | 实际调用链 | 结果 | 耗时 |', '|---|---|---|---|---|---|---|');
     sum.tes.forEach(te => out.push(`| ${cell(te.key)} | ${cell(te.category)} | ${cell(te.query)} | ${cell(expectOf(te))} | ${cell(chainOf(te))} | ${te.pass ? '通过' : cell(te.primary ? E().FAIL[te.primary].label : '失败')} | ${u.fmtMs(te.latencyMs)} |`));
-    out.push('', '## 判定口径', '', `partial 视为成功：${criteria.allowPartial ? '是' : '否'}；检查顺序：${criteria.checkOrder ? '是' : '否'}；多余算子判失败：${criteria.strictExtra ? '是' : '否'}；检查地名：${criteria.checkPlaces ? '是' : '否'}；检查参数：${criteria.checkArgs ? '是' : '否'}；合理性范围：${criteria.checkResults ? '是' : '否'}；回答关键词：${criteria.checkAnswer ? '是' : '否'}；参考数值：${criteria.checkRef ? '是' : '否'}；最多纠错次数：新后端以每条 meta.max_corrections 为准（旧后端兜底 ${criteria.maxCorrections ?? 1}）。`);
+    out.push('', '## 判定口径', '', `partial 视为成功：${criteria.allowPartial ? '是' : '否'}；检查顺序：${criteria.checkOrder ? '是' : '否'}；多余算子判失败：${criteria.strictExtra ? '是' : '否'}；检查地名：${criteria.checkPlaces ? '是' : '否'}；检查参数：${criteria.checkArgs ? '是' : '否'}；合理性范围：${criteria.checkResults ? '是' : '否'}；回答关键词：${criteria.checkAnswer ? '是' : '否'}；回答数值一致性（仅告警）：${criteria.checkAnswerNums ? '是' : '否'}；参考数值：${criteria.checkRef ? '是' : '否'}；最多纠错次数：新后端以每条 meta.max_corrections 为准（旧后端兜底 ${criteria.maxCorrections ?? 1}）。`);
     return out.join('\n');
   }
 

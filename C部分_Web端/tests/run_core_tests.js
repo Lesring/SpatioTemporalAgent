@@ -629,6 +629,48 @@ test('纠错规范：失败后原样重试算过度重试；修正一次仍失�
   assert.ok(e5.retryIssues.some(it => it.kind === 'no_correction'), JSON.stringify(e5.retryIssues));
 });
 
+test('T10 数值一致性：单位换算/千分位匹配；找不到仅告警，不影响通过；可关闭', () => {
+  const c = base('T10-NUM', {
+    expectOps: ['haversine_distance'],
+    expectResults: [{ op: 'haversine_distance', min: 1.0e6, max: 1.14e6 }],
+    answerAny: ['1067|公里'],
+  });
+  const okRaw = resp({
+    calls: [dist(1067310.17)],
+    answer: '上海到北京的距离约为 1,067.31 公里（1067310.17 米）。',
+  });
+  const e1 = S.evaluator.evalTrial(tr(c, okRaw), cr, {});
+  assert.ok(e1.pass, JSON.stringify(e1.reasons));
+  assert.ok(!e1.reasons.some(r => r.key === 'answer_number_mismatch'), JSON.stringify(e1.reasons));
+
+  const badRaw = resp({
+    calls: [dist(1067310.17)],
+    answer: '上海到北京的距离约为 2000 公里。',
+  });
+  const e2 = S.evaluator.evalTrial(tr(c, badRaw), cr, {});
+  const warn = e2.reasons.find(r => r.key === 'answer_number_mismatch');
+  assert.ok(warn && warn.level === 'warn', JSON.stringify(e2.reasons));
+  assert.ok(e2.pass, '数值不一致仅告警，不应改变业务流程判定');
+  const e3 = S.evaluator.evalTrial(tr(c, badRaw), { ...cr, checkAnswerNums: false }, {});
+  assert.ok(!e3.reasons.some(r => r.key === 'answer_number_mismatch'), '关闭口径后不应告警');
+
+  const angleCase = base('T10-ANG', { expectOps: ['bearing'] });
+  const angleRaw = resp({
+    calls: [{ name: 'bearing', args: {}, result: { success: true, operator: 'bearing', result: 45.2, unit: '度' } }],
+    answer: '从上海看北京的方位角约为 45.2 度。',
+  });
+  const ea = S.evaluator.evalTrial(tr(angleCase, angleRaw), cr, {});
+  assert.ok(!ea.reasons.some(r => r.key === 'answer_number_mismatch'), JSON.stringify(ea.reasons));
+
+  const timeCase = base('T10-TIME', { expectOps: ['temporal_distance'] });
+  const timeRaw = resp({
+    calls: [{ name: 'temporal_distance', args: {}, result: { success: true, operator: 'temporal_distance', result: 57.5, unit: '小时', explanation: '两个时间点相差 57.50 小时' } }],
+    answer: '两个时间点相差约 57.5 小时。',
+  });
+  const et = S.evaluator.evalTrial(tr(timeCase, timeRaw), cr, {});
+  assert.ok(!et.reasons.some(r => r.key === 'answer_number_mismatch'), JSON.stringify(et.reasons));
+});
+
 test('内置歧义用例 E08/E09：列出候选并请用户确认可通过；失败后继续盲算判误用/过度重试', () => {
   const e08 = S.testset.DEFAULT.find(c => c.id === 'E08');
   const e09 = S.testset.DEFAULT.find(c => c.id === 'E09');
