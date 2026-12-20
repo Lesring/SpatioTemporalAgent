@@ -124,15 +124,17 @@ def create_app(
                 "0", "false", "False", "no",
             )
             workers = int(os.environ.get("AGENT_TOOL_WORKERS", "8"))
+            max_corrections = int(os.environ.get("AGENT_MAX_CORRECTIONS", "1"))
             state["executor"] = TaskExecutor(
                 llm=llm,
                 parallel_tools=parallel,
                 parallel_workers=workers,
+                max_corrections=max_corrections,
             )
             state["model"] = llm.model
             logger.info(
-                "TaskExecutor ready model=%s parallel_tools=%s tool_workers=%s config=%s",
-                llm.model, parallel, workers, cfg,
+                "TaskExecutor ready model=%s parallel_tools=%s tool_workers=%s max_corrections=%s config=%s",
+                llm.model, parallel, workers, max_corrections, cfg,
             )
         else:
             state["model"] = getattr(state["executor"].llm, "model", "")

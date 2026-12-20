@@ -108,7 +108,10 @@
     'are', 'what', 'how', 'please', 'calculate', 'compute',
   ]);
 
-  // Keep tokenization and field weights aligned with B's KnowledgeBase.search.
+  // BM25 参数与字段权重；必须与后端 knowledge_base/__init__.py 保持一致。
+  const BM25_K1 = 1.2, BM25_B = 0.75, FIELD_WEIGHTS = { title: 3, keywords: 2, description: 1 };
+
+  // 保持与后端 KnowledgeBase 相同的分词、字段权重和 BM25 参数。
   function tokenize(text) {
     if (typeof text !== 'string' || !text.trim()) return [];
     const parts = text.toLowerCase().match(/[\u4e00-\u9fff]+|[a-zA-Z0-9]+/g) || [];
@@ -125,15 +128,44 @@
   function search(items, query, topK = 3) {
     if (!Array.isArray(items) || topK <= 0) return [];
     const q = new Set(tokenize(query));
-    const scored = [];
+    if (!q.size) return [];
+
+    const docs = [];
+    const df = new Map();
+    let totalLength = 0;
     items.forEach((it, idx) => {
-      const titleTokens = new Set(tokenize(it.title || ''));
-      const keywordTokens = new Set((it.keywords || []).flatMap(tokenize));
-      const descriptionTokens = new Set(tokenize(it.description || ''));
-      const overlap = tokens => [...q].filter(t => tokens.has(t)).length;
-      const score = 3 * overlap(titleTokens) + 2 * overlap(keywordTokens) + overlap(descriptionTokens);
-      const matched = [...q].filter(t => titleTokens.has(t) || keywordTokens.has(t) || descriptionTokens.has(t));
-      if (score > 0) scored.push({ score, idx, item: it, matched });
+      const titleTokens = tokenize(it.title || '');
+      const keywordTokens = tokenize((it.keywords || []).join(' '));
+      const descriptionTokens = tokenize(it.description || '');
+      const tf = new Map();
+      const add = (tokens, weight) => tokens.forEach(t => tf.set(t, (tf.get(t) || 0) + weight));
+      add(titleTokens, FIELD_WEIGHTS.title);
+      add(keywordTokens, FIELD_WEIGHTS.keywords);
+      add(descriptionTokens, FIELD_WEIGHTS.description);
+      const docLength = FIELD_WEIGHTS.title * titleTokens.length
+        + FIELD_WEIGHTS.keywords * keywordTokens.length
+        + FIELD_WEIGHTS.description * descriptionTokens.length;
+      totalLength += docLength;
+      for (const token of tf.keys()) df.set(token, (df.get(token) || 0) + 1);
+      docs.push({ idx, item: it, tf, docLength });
+    });
+
+    const totalDocs = docs.length;
+    const avgdl = docs.length ? totalLength / docs.length : 1;
+    const scored = [];
+    docs.forEach(({ idx, item, tf, docLength }) => {
+      const lengthNorm = 1 - BM25_B + BM25_B * (docLength / (avgdl || 1));
+      let score = 0;
+      const matched = [];
+      q.forEach(token => {
+        const frequency = tf.get(token) || 0;
+        if (!frequency) return;
+        const docFreq = df.get(token) || 0;
+        const idf = Math.log(1 + (totalDocs - docFreq + 0.5) / (docFreq + 0.5));
+        score += idf * (frequency * (BM25_K1 + 1) / (frequency + BM25_K1 * lengthNorm));
+        matched.push(token);
+      });
+      if (score > 0) scored.push({ score, idx, item, matched });
     });
     scored.sort((a, b) => {
       const scoreOrder = b.score - a.score;
@@ -171,5 +203,5 @@
     };
   }
 
-  S.kb = { DIMS, parseItems, buildCoverage, completeness, draftItem, covers, aliasesOf, tokenize, search, simulateRetrieval };
+  S.kb = { DIMS, BM25_K1, BM25_B, FIELD_WEIGHTS, parseItems, buildCoverage, completeness, draftItem, covers, aliasesOf, tokenize, search, simulateRetrieval };
 })(window.STA = window.STA || {});

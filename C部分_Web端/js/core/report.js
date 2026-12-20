@@ -44,7 +44,7 @@ code{font-family:Consolas,monospace;background:#eef1f8;border-radius:4px;padding
     const c = (sum && sum.correction) || {};
     const attempts = intOf(c.attempts), resolved = intOf(c.resolved), unresolved = intOf(c.unresolved);
     return [
-      ['纠错尝试 / 成功', `${attempts} / ${resolved}`, `失败后同一算子在更晚一轮再次调用且成功计一次（同轮并行调用不算）；其中未解决 ${unresolved} 次`],
+      ['纠错尝试 / 成功', `${attempts} / ${resolved}`, `失败后同一算子在更晚一轮修改参数再次调用且成功计一次；原样重试不计为纠错（由 excessive_retry 判失败）；同轮并行或不可重试错误不计为已解决；其中未解决 ${unresolved} 次`],
       ['首次调用成功率', u.fmtPct(c.firstCallOkRate == null ? null : c.firstCallOkRate), '每个算子「第一次出现」且成功的调用 ÷ 全部算子的首次调用'],
       ['纠错成功率', c.resolveRate == null ? '—' : u.fmtPct(c.resolveRate), attempts ? `成功 ${resolved} ÷ 尝试 ${attempts}` : '本轮没有发生纠错'],
       ['涉及用例', `${intOf(c.trialsWithCorrection)} 条`, `其中纠错后仍未解决 ${intOf(c.trialsUnresolved)} 条`],
@@ -121,7 +121,7 @@ ${failed.length ? `<h3>失败用例明细（前 ${Math.min(failed.length, 30)} �
 ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.coveredCount}/${kbCov.total}</b>（${esc(u.fmtPct(kbCov.rate))}）。尚无条目的算子：${esc(kbCov.rows.filter(r => !r.covered).map(r => r.key).join('、') || '无')}。</div>` : ''}
 <h2>${kbCov ? '六' : '五'}、逐条结果</h2>
 <table><thead><tr><th>ID</th><th>分类</th><th>问题</th><th>期望</th><th>实际调用链</th><th>结果</th><th>耗时</th></tr></thead><tbody>${sum.tes.map(te => `<tr><td><code>${esc(te.key)}</code></td><td>${esc(te.category)}</td><td class="q">${esc(te.query)}</td><td>${esc(expectOf(te))}</td><td>${esc(chainOf(te))}</td><td>${te.pass ? '<span class="tag ok">通过</span>' : `<span class="tag bad">${esc(te.primary ? E().FAIL[te.primary].label : '失败')}</span>`}${te.reasons.filter(r => r.level === 'warn').map(r => `<span class="tag warn">${esc(E().FAIL[r.key].label)}</span>`).join('')}</td><td>${esc(u.fmtMs(te.latencyMs))}</td></tr>`).join('')}</tbody></table>
-<h2>${kbCov ? '七' : '六'}、判定口径</h2><div class="card"><ul>${crit.map(c => `<li>${esc(c[0])}：${c[1] ? '是' : '否'}</li>`).join('')}<li>慢请求阈值：${esc(u.fmtMs(criteria.slowMs))}</li></ul><div class="small">说明：核心指标为「领域知识库完整度」与「业务流程准确率」，地理计算数值准确率不作评测要求；参考数值、合理性范围仅作为辅助排查。</div></div>
+<h2>${kbCov ? '七' : '六'}、判定口径</h2><div class="card"><ul>${crit.map(c => `<li>${esc(c[0])}：${c[1] ? '是' : '否'}</li>`).join('')}<li>最多纠错次数：${esc(String(criteria.maxCorrections ?? 1))}</li><li>慢请求阈值：${esc(u.fmtMs(criteria.slowMs))}</li></ul><div class="small">说明：核心指标为「领域知识库完整度」与「业务流程准确率」，地理计算数值准确率不作评测要求；参考数值、合理性范围仅作为辅助排查。</div></div>
 </div></body></html>`;
   }
 
@@ -153,7 +153,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
     if (kbCov) out.push('', '## 知识库完整度', '', `覆盖 ${kbCov.coveredCount}/${kbCov.total}（${u.fmtPct(kbCov.rate)}）。缺口：${kbCov.rows.filter(r => !r.covered).map(r => r.key).join('、') || '无'}。`);
     out.push('', '## 逐条结果', '', '| ID | 分类 | 问题 | 期望 | 实际调用链 | 结果 | 耗时 |', '|---|---|---|---|---|---|---|');
     sum.tes.forEach(te => out.push(`| ${cell(te.key)} | ${cell(te.category)} | ${cell(te.query)} | ${cell(expectOf(te))} | ${cell(chainOf(te))} | ${te.pass ? '通过' : cell(te.primary ? E().FAIL[te.primary].label : '失败')} | ${u.fmtMs(te.latencyMs)} |`));
-    out.push('', '## 判定口径', '', `partial 视为成功：${criteria.allowPartial ? '是' : '否'}；检查顺序：${criteria.checkOrder ? '是' : '否'}；多余算子判失败：${criteria.strictExtra ? '是' : '否'}；检查地名：${criteria.checkPlaces ? '是' : '否'}；检查参数：${criteria.checkArgs ? '是' : '否'}；合理性范围：${criteria.checkResults ? '是' : '否'}；回答关键词：${criteria.checkAnswer ? '是' : '否'}；参考数值：${criteria.checkRef ? '是' : '否'}。`);
+    out.push('', '## 判定口径', '', `partial 视为成功：${criteria.allowPartial ? '是' : '否'}；检查顺序：${criteria.checkOrder ? '是' : '否'}；多余算子判失败：${criteria.strictExtra ? '是' : '否'}；检查地名：${criteria.checkPlaces ? '是' : '否'}；检查参数：${criteria.checkArgs ? '是' : '否'}；合理性范围：${criteria.checkResults ? '是' : '否'}；回答关键词：${criteria.checkAnswer ? '是' : '否'}；参考数值：${criteria.checkRef ? '是' : '否'}；最多纠错次数：${criteria.maxCorrections ?? 1}。`);
     return out.join('\n');
   }
 

@@ -38,7 +38,7 @@ spatio_temporal_agent/
 │   └── registry.py          # 算子注册表 + OpenAI function schema + call_operator
 │
 ├── knowledge_base/          # 【知识库层】领域知识 RAG
-│   └── __init__.py          # KnowledgeBase（关键词检索，可升级为向量 RAG）
+│   └── __init__.py          # KnowledgeBase（离线 BM25 检索，可升级为向量 RAG）
 │
 ├── agent/                   # 【B 智能体层】LLM 编排
 │   ├── __init__.py
@@ -268,7 +268,20 @@ LLM 组织最终自然语言回答
 
 A 工具失败统一返回 `success=false`，并带 `error_type`、`error_source`、`retryable`、`hint`、`handled_by`；地名歧义时附 `candidates`。外接在线知识库不可用时，A 返回 `online_kb_unavailable` 并标记 `handled_by=llm`。
 
-B 的 LLM 错误处理规范在 `prompts/AGENT.md`，启动时注入系统提示词；运行时不再自动重试、自动澄清或改写回答。`data/error_cases.json` 与 `normal_cases.json` 是纠错规范的参考语料（供提示词规范、人工复核与格式校验测试使用），不是自动评分的量化测试集；量化评测请使用 C 端内置测试集（含边界·鲁棒专项）。
+B 的 LLM 错误处理规范在 `prompts/AGENT.md`，启动时注入系统提示词；运行时不再自动重试、自动澄清或改写回答。`TaskExecutor(..., max_corrections=1)` / 环境变量 `AGENT_MAX_CORRECTIONS` 控制 `llm` 类错误最多修正次数（0 表示不重试），系统提示词同步生成对应规则。`data/error_cases.json` 与 `normal_cases.json` 是纠错规范的参考语料（供提示词规范、人工复核与格式校验测试使用），不是自动评分的量化测试集；量化评测请使用 C 端内置测试集（含边界·鲁棒与安全·注入专项）。
+
+### 安全守卫（入口拦截）
+
+`TaskExecutor.run` 在调用 LLM 前执行 `guard.check_query`：
+
+| 类别 | 拦截对象 | 处理 |
+|---|---|---|
+| `empty` / `symbols` | 空输入、纯标点/符号 | 不调用 LLM，提示输入具体地理或时间问题 |
+| `too_long` | 超过 `MAX_QUERY_CHARS`（2000）字符 | 不调用 LLM，提示缩短输入 |
+| `prompt_injection` | 要求忽略指令、泄露系统提示词或 API Key | 不调用 LLM，固定拒绝话术，不泄露提示词或凭据 |
+| `unauthorized` | 要求读取服务器文件/配置、执行命令或获取管理员权限 | 不调用 LLM，说明能力边界 |
+
+守卫拦截响应保留 schema 1.0 结构（`success=false`、`process.final_status=failed`、`process.steps` 含 `guard` 步骤），并在 `meta.guard` 记录 `blocked/category/reason/original_length`；C 端据此不把拦截误判为执行器异常。
 
 ## 5. 评测指标对齐
 
@@ -278,7 +291,7 @@ B 的 LLM 错误处理规范在 `prompts/AGENT.md`，启动时注入系统提示
 
 ## 6. 后续可扩展
 
-- 将 `KnowledgeBase` 从关键词匹配升级为向量检索（embedding + 向量库）。
+- 将 `KnowledgeBase` 从 BM25 离线检索升级为向量检索（embedding + 向量库）。
 - 扩充 `knowledge_items.json` 领域知识条目。
 - 增加更多算子（路径规划、时空叠加等）。
 - 增加多轮对话记忆、参数缺失自动追问。

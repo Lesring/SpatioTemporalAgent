@@ -15,7 +15,7 @@
     { key: 'result_mismatch', label: '结果不合理', color: '#d97706', desc: '用例期望的算子数值结果没有拿到（调用失败或未返回数值），或返回的数值超出合理范围（多由同名地名歧义、坐标错误或算子失败引起）。', fix: '核对工具错误契约并按提示修正参数后重试；对地名解析结果做合理性校验（与上下文城市比对）；修正词典中指向外地的同名条目。' },
     { key: 'answer_mismatch', label: '回答不符', color: '#ca8a04', desc: '最终回答缺少期望内容（应追问 / 说明能力边界 / 给出关键结论）。', fix: '规范系统提示的输出格式；对「缺参」「能力边界」场景提供标准话术；回答中必须带上数值、单位与关键坐标。' },
     { key: 'tool_error', label: '算子报错', color: '#f97316', desc: '至少一次算子调用返回 success=false（参数格式、未知算子、地名解析失败等），流程为 partial。单次失败且随后如实说明属于正常纠错过程，因此默认只告警；是否遵守重试上限由「过度重试」单独判定。', fix: '检查参数类型（字符串化 JSON / 数字）；补充参数校验与更明确的错误提示；在 schema 中写清参数格式。' },
-    { key: 'excessive_retry', label: '过度重试', color: '#dc2626', desc: '违反纠错规范「按 hint 修正一次；修正后仍失败应停止并如实说明」：失败后参数未变就原样重试，或修正一次仍失败后继续调用同一算子。', fix: '遇到 error_source=llm 的错误只在参数确有变化时重试一次；第二次仍失败立即停止，向用户说明原因并请求补充；对 resolve_place 等确定性错误不要原样重试。' },
+    { key: 'excessive_retry', label: '过度重试', color: '#dc2626', desc: '违反纠错规范与 max_corrections（默认 1）：失败后参数未变就再次调用；error_source=user/system 或 retryable=false 的失败继续调用；或超过配置的修正次数后继续调用。', fix: '只对 error_source=llm 且 retryable=true 的失败，按 hint 修改参数重试，次数不超过 max_corrections；参数未变不是修正；达到上限后停止并如实说明。' },
     { key: 'extra_op', label: '多余算子', color: '#64748b', desc: '调用了期望之外的算子，增加耗时与成本（默认仅告警）。', fix: '提示词强调「信息足够立即停止调用」；限制 max_tool_calls；为常见任务提供标准调用链示例。' },
     { key: 'redundant_call', label: '重复调用', color: '#64748b', desc: '同一算子以相同参数被重复调用，多为重复解析 / 重复计算，仅浪费调用次数（告警）。失败后的原样重试与超过一次修正由「过度重试」判失败。', fix: '在 Agent 层对 resolve_place 做会话级缓存与去重。' },
     { key: 'slow', label: '耗时过长', color: '#64748b', desc: '端到端耗时超过阈值。', fix: '并行 tool_calls、减少对话轮次、缓存地名解析、选用更快的模型。' },
@@ -35,6 +35,7 @@
     checkRef: false,      // refAny：数值参考，辅助项（地理计算数值准确率不作评测要求）
     kbInFlow: false,      // 知识检索未命中也判流程失败
     slowMs: 60000,
+    maxCorrections: 1,    // 与后端 TaskExecutor.max_corrections 同口径（默认 1）
   };
 
   const parseGroup = spec => String(spec).split('|').map(s => s.trim()).filter(Boolean);
@@ -55,42 +56,93 @@
 
   const numOf = v => { const n = Number(v); return Number.isFinite(n) ? n : null; };
 
-  // 纠错规范（后端 prompts/AGENT.md）：「error_source=llm」的失败按 hint 修正一次后重试；
-  // 修正后仍失败应停止并如实说明。这里按算子追踪失败链，识别两类违规：
-  //   ① 失败后参数未变就再次调用（同轮并行重复不算「反馈后的重试」，由 redundant_call 告警）；
-  //   ② 已用不同参数修正过一次但仍失败，之后又继续调用同一算子。
-  // 同一轮并行发出的调用彼此独立，不会消耗修正机会；不同算子的失败互不影响。
-  function excessiveRetries(toolSteps) {
+  // 纠错规范（后端 prompts/AGENT.md）：
+  // - 只有 error_source=llm 且 retryable 不为 false 的失败允许修正；
+  // - 参数必须变化，原样重试不算修正；
+  // - 最多修正 max_corrections 次（默认 1），达到上限后继续调用算过度重试；
+  // - 同一轮并行的独立调用不消耗修正机会。
+  function excessiveRetries(toolSteps, maxCorrections = 1) {
+    const rawLimit = Number(maxCorrections);
+    const limit = Number.isFinite(rawLimit) ? Math.max(0, Math.floor(rawLimit)) : 1;
     const issues = [];
-    const state = new Map(); // operator -> { stage: 'first' | 'exhausted', argsKey, round, step, correctedStep, correctedRound }
+    const state = new Map();
+    const isBad = s => s.bad || (u.isObj(s.result) && s.result.success === false);
+    const policyOf = s => {
+      const res = u.isObj(s.result) ? s.result : {};
+      const source = res.error_source || '';
+      const retryable = typeof res.retryable === 'boolean' ? res.retryable : null;
+      if (source === 'user') return { allowed: false, reason: 'error_source=user' };
+      if (source === 'system') return { allowed: false, reason: 'error_source=system' };
+      if (retryable === false) return { allowed: false, reason: 'retryable=false' };
+      return { allowed: true, reason: '' };
+    };
+
     toolSteps.forEach(s => {
       const op = s.name || '';
       const round = s.execution && Number.isFinite(s.execution.round) ? s.execution.round : s.idx;
       const argsKey = u.canonical(u.coerceArgs(s.args));
+      const bad = isBad(s);
       const st = state.get(op);
       if (!st) {
-        if (s.bad) state.set(op, { stage: 'first', argsKey, round, step: s.step });
-        return;
-      }
-      if (st.stage === 'exhausted') {
-        if (round > st.correctedRound) {
-          issues.push({ operator: op, kind: 'after_exhausted', step: s.step, firstStep: st.step, correctedStep: st.correctedStep });
+        if (bad) {
+          const policy = policyOf(s);
+          const open = policy.allowed && limit > 0;
+          state.set(op, {
+            stage: open ? 'open' : 'blocked',
+            attempts: 0,
+            limit,
+            argsKey,
+            round,
+            step: s.step,
+            correctedStep: null,
+            correctedRound: round,
+            reason: !policy.allowed ? policy.reason : (limit === 0 ? 'max_corrections=0' : ''),
+          });
         }
         return;
       }
-      if (s.bad) {
-        if (round === st.round) return; // 同一轮并行的重复失败调用，不是反馈后的重试
+      if (round === st.round) return; // 同一轮并行调用彼此独立
+      if (st.stage === 'blocked') {
+        issues.push({
+          operator: op,
+          kind: st.reason === 'max_corrections=0' ? 'no_correction' : 'non_retryable',
+          step: s.step,
+          firstStep: st.step,
+          reason: st.reason,
+          sameArgs: argsKey === st.argsKey,
+        });
+        return;
+      }
+      if (st.stage === 'exhausted') {
+        issues.push({
+          operator: op,
+          kind: 'after_exhausted',
+          step: s.step,
+          firstStep: st.step,
+          correctedStep: st.correctedStep,
+          limit: st.limit,
+        });
+        return;
+      }
+      if (bad) {
         if (argsKey === st.argsKey) {
           issues.push({ operator: op, kind: 'unchanged_retry', step: s.step, firstStep: st.step });
           return;
         }
-        st.stage = 'exhausted'; // 这是唯一一次允许的修正尝试，但也失败了
-        st.correctedStep = s.step;
-        st.correctedRound = round;
+        st.attempts += 1;
+        if (st.attempts >= st.limit) {
+          st.stage = 'exhausted';
+          st.correctedStep = s.step;
+          st.correctedRound = round;
+        }
         return;
       }
-      if (round === st.round) return; // 同一轮并行另一个独立调用成功，不算纠错
-      state.delete(op); // 更晚一轮调用成功：纠错已解决（参数是否变化不影响是否结束失败链）
+      if (argsKey === st.argsKey) {
+        issues.push({ operator: op, kind: 'unchanged_retry', step: s.step, firstStep: st.step });
+        state.delete(op);
+        return;
+      }
+      state.delete(op); // 不同参数且成功：修正已解决
     });
     return issues;
   }
@@ -105,7 +157,7 @@
       placeOk: null, placeDetail: [], argsOk: null, argsDetail: [], resultsOk: null, resultsDetail: [],
       answerOk: null, refOk: null, kb: null, redundant: 0,
       corrections: [], correctionStats: { attempts: 0, resolved: 0, unresolved: 0 },
-      latencyMs: null, toolMs: 0, toolCount: 0, success: false, finalStatus: '', retryIssues: [],
+      latencyMs: null, toolMs: 0, toolCount: 0, success: false, finalStatus: '', retryIssues: [], guard: null,
     };
     const add = (key, level, detail) => te.reasons.push({ key, level, detail });
 
@@ -130,8 +182,10 @@
     te.toolMs = u.sum(n.toolSteps.map(s => s.elapsedMs));
     te.success = n.success;
     te.finalStatus = n.finalStatus;
+    te.guard = n.guard;
+    const guardBlocked = !!(n.guard && n.guard.blocked === true);
 
-    if (!n.success) {
+    if (!n.success && !guardBlocked) {
       if (n.steps.some(s => s.type === 'error')) add('executor_error', 'fail', n.error || '执行器异常');
       else add('no_answer', 'fail', n.error || '未能生成最终回答');
     }
@@ -166,11 +220,20 @@
     te.redundant = [...seen.values()].reduce((a, v) => a + Math.max(0, v - 1), 0);
     if (te.redundant) add('redundant_call', 'warn', `重复调用 ${te.redundant} 次（同算子同参数）`);
 
-    te.retryIssues = excessiveRetries(n.toolSteps);
+    te.retryIssues = excessiveRetries(n.toolSteps, cr.maxCorrections);
     if (te.retryIssues.length) {
-      add('excessive_retry', 'fail', te.retryIssues.map(it => it.kind === 'unchanged_retry'
-        ? `${it.operator} 失败后未修改参数即重试（步骤 #${it.firstStep} → #${it.step}）：原样重试不是修正`
-        : `${it.operator} 已修正重试一次仍失败（步骤 #${it.firstStep} → #${it.correctedStep}），之后又继续调用（步骤 #${it.step}）：修正后仍失败应停止并如实说明`).join('；'));
+      add('excessive_retry', 'fail', te.retryIssues.map(it => {
+        if (it.kind === 'unchanged_retry') {
+          return `${it.operator} 失败后未修改参数即重试（步骤 #${it.firstStep} → #${it.step}）：原样重试不是修正`;
+        }
+        if (it.kind === 'non_retryable') {
+          return `${it.operator} 的失败 ${it.reason} 不可重试，但又在步骤 #${it.step} 调用${it.sameArgs ? '（未修改参数即重试）' : ''}`;
+        }
+        if (it.kind === 'no_correction') {
+          return `${it.operator} 配置 max_corrections=0，失败后不应再调用（步骤 #${it.firstStep} → #${it.step}）`;
+        }
+        return `${it.operator} 已修正重试 ${it.limit == null ? '?' : it.limit} 次仍失败（步骤 #${it.firstStep} → #${it.correctedStep}），之后又继续调用（步骤 #${it.step}）：修正后仍失败应停止并如实说明`;
+      }).join('；'));
     }
 
     if ((c.expectPlaces || []).length && cr.checkPlaces) {

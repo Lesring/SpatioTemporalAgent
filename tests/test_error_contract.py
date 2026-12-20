@@ -190,15 +190,18 @@ class TestResolvePlaceErrors(unittest.TestCase):
 
 
 class TestExecutorErrorPaths(unittest.TestCase):
-    def test_empty_query_is_handled_by_llm_not_preclassified(self):
+    def test_empty_query_is_blocked_by_guard_without_llm(self):
         llm = FakeLLM([
-            {"message": {"content": "请提供具体的地理或时间计算问题。"}, "tool_calls": []},
+            {"message": {"content": "不应被调用"}, "tool_calls": []},
         ])
         response = TaskExecutor(llm=llm).run("empty", "")
-        self.assertTrue(response.success)
-        self.assertEqual(response.process.final_status, "completed")
+        self.assertFalse(response.success)
+        self.assertEqual(response.process.final_status, "failed")
+        self.assertEqual(llm.calls, 0)
+        self.assertTrue(response.meta["guard"]["blocked"])
+        self.assertEqual(response.meta["guard"]["category"], "empty")
+        self.assertIn("请输入", response.answer)
         self.assertNotIn("error_info", response.meta)
-        self.assertEqual(llm.calls, 1)
 
     def test_unexpected_exception_is_system_error(self):
         response = TaskExecutor(llm=FakeLLM(raise_exc=RuntimeError("boom"))).run("sys", "上海距离")
@@ -342,6 +345,24 @@ class TestPromptGuidance(unittest.TestCase):
         self.assertIn("error_source=user", prompt)
         self.assertIn("error_source=system", prompt)
         self.assertIn("不要重试", prompt)
+
+    def test_max_corrections_changes_prompt(self):
+        default = SpatioTemporalAgent(llm=SimpleNamespace(model="fake"), kb=KnowledgeBase())
+        self.assertIn("最多按 `hint` 修正一次", default._build_system_prompt(""))
+        two = SpatioTemporalAgent(
+            llm=SimpleNamespace(model="fake"), kb=KnowledgeBase(), max_corrections=2
+        )
+        self.assertIn("最多按 `hint` 修正 2 次", two._build_system_prompt(""))
+        zero = SpatioTemporalAgent(
+            llm=SimpleNamespace(model="fake"), kb=KnowledgeBase(), max_corrections=0
+        )
+        self.assertIn("失败后不要重试", zero._build_system_prompt(""))
+        self.assertNotIn("最多按 `hint` 修正一次", zero._build_system_prompt(""))
+
+    def test_task_executor_exposes_max_corrections(self):
+        executor = TaskExecutor(llm=FakeLLM([]), max_corrections=2)
+        self.assertEqual(executor.max_corrections, 2)
+        self.assertEqual(executor.agent.max_corrections, 2)
 
 
 _DATA_DIR = Path(__file__).resolve().parents[1] / "spatio_temporal_agent" / "data"

@@ -93,6 +93,7 @@ class SpatioTemporalAgent:
         max_tool_calls: int = 20,
         parallel_tools: bool = True,
         parallel_workers: int = 8,
+        max_corrections: int = 1,
     ):
         self.llm = llm
         self.kb = kb or KnowledgeBase()
@@ -100,6 +101,7 @@ class SpatioTemporalAgent:
         self.max_tool_calls = max_tool_calls
         self.parallel_tools = parallel_tools
         self.parallel_workers = max(1, parallel_workers)
+        self.max_corrections = max(0, int(max_corrections))
         self._tools = get_all_schemas()
 
     def ask(
@@ -252,6 +254,18 @@ class SpatioTemporalAgent:
             },
         }
 
+    def _error_guidance(self) -> str:
+        """按 max_corrections 生成纠错规则，避免提示词与评测口径不一致。"""
+        guidance = _ERROR_GUIDANCE
+        if self.max_corrections == 0:
+            return guidance.replace("最多按 `hint` 修正一次", "失败后不要重试")
+        if self.max_corrections != 1:
+            return guidance.replace(
+                "最多按 `hint` 修正一次",
+                f"最多按 `hint` 修正 {self.max_corrections} 次",
+            )
+        return guidance
+
     def _build_system_prompt(self, kb_context: str, tool_mode: str = "batch_parallel") -> str:
         tool_mode_rule = (
             """2. **并行工具模式**：若多个工具调用彼此无数据依赖（例如同时 resolve 多个不同地名，
@@ -272,7 +286,7 @@ class SpatioTemporalAgent:
 {kb_context}
 
 错误处理规范（必须遵守，来源：AGENT.md）：
-{_ERROR_GUIDANCE}
+{self._error_guidance()}
 
 执行规则：
 1. 若用户只给了地名（如"上海""北京""黄山"）而没有坐标，

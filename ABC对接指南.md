@@ -197,6 +197,7 @@ Base URL：`http://<host>:8000`
 | `meta.parallel.rounds[]` | array | 每个工具调用轮次的执行批次数量、串并行状态与耗时 |
 | `meta.operator_names` | string[] | 实际调用的算子名（评测算子命中率用） |
 | `meta.error_info` | object（可选） | 系统类失败时的错误摘要：`error_type`、`error_source`、`retryable`、`handled_by`、`error`、`hint` |
+| `meta.guard` | object（可选） | 安全守卫拦截时返回：`blocked`（true）、`category`（`empty` / `symbols` / `too_long` / `prompt_injection` / `unauthorized`）、`reason`、`original_length`；不改变 schema 1.0 必填字段 |
 
 失败时**结构不变**，`success=false`，`process.final_status="failed"`，`error` 有文案。
 
@@ -254,7 +255,8 @@ Base URL：`http://<host>:8000`
 3. **数据层**：`places.json` 作本地缓存；未知地名走在线 API 并写回。不要追求「存下全世界 POI」；「附近 2km 公园」类需另提供 POI 检索算子（Overpass 等），由 A 实现、B 自动可调。
 4. **错误反馈格式（A）**：失败时在 `success=false` 基础上返回 `error_type`、`error_source`（`system` / `llm` / `user`）、`retryable`、`hint`、`handled_by`（`program` / `llm`）；地名歧义时带 `candidates`。外接在线知识库不可用时返回 `online_kb_unavailable` 并交给 B 的 LLM 解释。A 只负责反馈，不在工具内部做对话重试。
 5. **错误判断（B）**：B 的 LLM 根据 `spatio_temporal_agent/prompts/AGENT.md` 判断：`llm` 错误按 `hint` 修正工具调用；`user` 错误直接解释并请用户补充；`system` 错误停止并报告。B-C 必填字段未变。错误/边界用例在 `data/error_cases.json`（纠错规范参考语料，供人工复核与格式测试使用；自动评分的量化测试集以 C 端内置测试集为准）。
-6. **禁止**：改 `agent/schema.py` 字段名或删减 `process.steps` 结构。
+6. **安全守卫（B）**：`TaskExecutor.run` 在调用 LLM 前执行 `guard.check_query`，拦截空输入、纯符号、超长、提示注入与越权请求，返回固定拒绝话术和 `meta.guard`，不调用 LLM、不泄露提示词或凭据；拦截响应仍是标准 `AgentResponse`（`success=false`、`process.final_status=failed`），C 端不应判为执行器异常。
+7. **禁止**：改 `agent/schema.py` 字段名或删减 `process.steps` 结构。
 
 ---
 

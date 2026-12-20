@@ -14,6 +14,7 @@ import traceback
 from typing import Any, Optional
 
 from ..errors import LLMApiError, error_info
+from ..guard import check_query
 from ..knowledge_base import KnowledgeBase
 from .llm_client import LLMClient
 from .logging_utils import get_logger
@@ -39,8 +40,10 @@ class TaskExecutor:
         max_tool_calls: int = 20,
         parallel_tools: bool = True,
         parallel_workers: int = 8,
+        max_corrections: int = 1,
     ):
         self.llm = llm
+        self.max_corrections = max(0, int(max_corrections))
         self.agent = SpatioTemporalAgent(
             llm=llm,
             kb=kb,
@@ -48,6 +51,7 @@ class TaskExecutor:
             max_tool_calls=max_tool_calls,
             parallel_tools=parallel_tools,
             parallel_workers=parallel_workers,
+            max_corrections=self.max_corrections,
         )
         self._stats = {
             "total": 0,
@@ -78,6 +82,17 @@ class TaskExecutor:
         self._stats["total"] += 1
         q = (query or "").strip()
         rid = str(request_id or "").strip() or "anonymous"
+
+        guard = check_query(q)
+        if guard.blocked:
+            self._stats["failed"] += 1
+            logger.info(
+                "task blocked id=%s category=%s length=%s",
+                rid,
+                guard.category,
+                guard.original_length,
+            )
+            return self._guard_response(rid, guard, started)
 
         logger.info("task start id=%s query=%s", rid, q[:120])
         try:
@@ -128,6 +143,34 @@ class TaskExecutor:
                 f"{type(exc).__name__}: {exc}",
             )
             return resp
+
+    def _guard_response(self, request_id: str, guard: Any, started: float) -> AgentResponse:
+        """守卫拦截：返回固定话术，不调用 LLM，不泄露系统提示词或凭据。"""
+        elapsed = (time.perf_counter() - started) * 1000
+        process = ProcessTrace(final_status="failed")
+        process.steps.append(
+            ProcessStep(
+                step=1,
+                type="error",
+                status="error",
+                name="guard",
+                message=guard.message,
+            )
+        )
+        return AgentResponse(
+            id=request_id,
+            success=False,
+            answer=guard.message,
+            process=process,
+            error=f"请求被安全守卫拦截：{guard.reason}",
+            meta={
+                "elapsed_ms": round(elapsed, 2),
+                "model": getattr(self.llm, "model", ""),
+                "tool_call_count": 0,
+                "operator_names": [],
+                "guard": guard.to_dict(),
+            },
+        )
 
     def _build_response(
         self,
@@ -219,6 +262,7 @@ class TaskExecutor:
             "tool_call_count": len(tool_calls),
             "llm_call_count": int(raw.get("llm_call_count") or 0),
             "tool_mode": raw.get("tool_mode") or "",
+            "max_corrections": self.max_corrections,
             "operator_names": [tc.get("operator") for tc in tool_calls],
             "parallel": raw.get("parallel_stats") or {},
             "serial_tool_calls_trimmed": int(raw.get("serial_tool_calls_trimmed") or 0),

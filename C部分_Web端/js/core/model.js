@@ -92,11 +92,17 @@
         error: res.error || '',
       };
     });
-    // 纠错可见性：同一算子在「更晚的一轮」再次调用且成功，才算一次纠错尝试（纯派生，不改动原始 JSON）。
-    // 同一轮并行发出的多个调用彼此独立（如同时解析「上海」「北京」），其中一个失败、另一个成功不是纠错。
-    // 没有轮次信息（meta.parallel.rounds 缺失）时无法区分并行与串行：只有参数发生变化才视为修正重试。
+    // 纠错可见性：同一算子在「更晚的一轮」用修改后的参数再次调用且成功，才算一次已解决纠错。
+    // - 同一轮并行发出的多个调用彼此独立，不算纠错；
+    // - 参数未变不是修正（与 excessive_retry 一致）；
+    // - error_source=user/system 或 retryable=false 的失败不可重试，不计为已解决。
     const callBad = s => s.bad || (u.isObj(s.result) && s.result.success === false);
     const roundOf = s => (s.execution && Number.isFinite(s.execution.round) ? s.execution.round : null);
+    const retryAllowed = res => {
+      const source = res.error_source || '';
+      const retryable = typeof res.retryable === 'boolean' ? res.retryable : null;
+      return !(source === 'user' || source === 'system' || retryable === false);
+    };
     const corrections = [];
     const pendingFails = new Map();
     toolSteps.forEach(s => {
@@ -111,6 +117,8 @@
             argsKey: u.canonical(u.coerceArgs(s.args)),
             errorType: res.error_type || res.error_kind || '',
             errorSource: res.error_source || '',
+            retryable: typeof res.retryable === 'boolean' ? res.retryable : null,
+            allowed: retryAllowed(res),
           });
         }
         return;
@@ -121,7 +129,7 @@
       const argsChanged = argsKey !== p.argsKey;
       const roundsKnown = p.failedRound !== null && round !== null;
       if (roundsKnown && round === p.failedRound) return; // 同轮并行调用，不是重试
-      if (!roundsKnown && !argsChanged) return; // 无轮次信息且参数未变：无法证明是修正重试
+      if (!p.allowed || !argsChanged) return; // 非 llm 错误或原样重试不算修正
       pendingFails.delete(op);
       corrections.push({
         operator: op,
@@ -171,6 +179,7 @@
       placeCalls,
       kbHits: Array.isArray(proc.kb_hits) ? proc.kb_hits.filter(u.isObj) : [],
       kbContext: typeof proc.kb_context === 'string' ? proc.kb_context : '',
+      guard: u.isObj(meta.guard) ? meta.guard : null,
       calledOps,
       meta: {
         elapsedMs: num(meta.elapsed_ms),

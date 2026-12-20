@@ -107,7 +107,7 @@
       {
         title: '地名解析（地理编码）',
         description: '把地名、地标或地址解析为经纬度（地理编码）。先查本地地名词典 places.json 精确匹配名称或别名，未命中再调用 Nominatim 在线搜索并写回词典；仅在只有一个候选时才写回，多个明显不同候选判为歧义。输入地名，输出 {name, lat, lon} 与来源 source。在线接口有 1.1 秒限速和重试，坐标是近似值；查无此地、地名歧义、限速或网络异常时会失败并返回错误，不猜坐标。',
-        keywords: ['地名', '地址', '坐标', '地理编码', '在哪里', '解析', '上海', '北京', 'resolve_place', 'geocoding'],
+        keywords: ['地名', '地址', '坐标', '地理编码', '在哪里', '解析', 'resolve_place', 'geocoding'],
         category: '地名解析',
         operator: 'resolve_place',
         examples: ['上海在哪里', '把杭州解析成经纬度'],
@@ -125,7 +125,7 @@
       {
         title: '时区换算',
         description: '把 ISO 8601 时间戳从一个 IANA 时区换算到另一个时区，如 Asia/Shanghai 到 Europe/London。输入时间戳、源时区 from_tz 和目标时区 to_tz，输出目标时区的 ISO 8601 时间字符串（带偏移）。仅在时间戳不带时区时按 from_tz 解释；若时间戳自带偏移，则以自身偏移为准，夏令时由 IANA 时区数据库处理。时间格式无效、时区名不存在或时间戳为空时会失败并返回错误。',
-        keywords: ['时区', '换算', '北京时间', '伦敦时间', 'UTC', 'timezone_convert', 'Asia/Shanghai', 'Europe/London'],
+        keywords: ['时区', '换算', '伦敦时间', 'UTC', 'timezone_convert', 'Asia/Shanghai', 'Europe/London'],
         category: '时间',
         operator: 'timezone_convert',
         examples: ['把北京时间 2026-10-18 08:00 换算成伦敦时间', 'UTC 时间转成上海时间'],

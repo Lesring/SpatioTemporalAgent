@@ -1,14 +1,16 @@
 """领域知识库模块。
 
-当前实现为离线关键词检索（RAG 的轻量版本）：
+当前实现为离线 BM25 检索（RAG 的轻量版本）：
 1. 对查询和条目做中文 2-gram、英文/数字分词；
-2. 标题、关键词、描述分别加权打分；
-3. 返回最相关的前 top_k 条，供 B 注入 system prompt。
+2. 字段权重：标题 3、关键词 2、描述 1；
+3. 用 BM25 计算相关度，返回前 top_k 条，供 B 注入 system prompt。
 
+同时保留旧的字段加权检索（search_weighted），只用于离线对照。
 知识库内容由 data/knowledge_items.json 加载。
 """
 
 import json
+import math
 import os
 import re
 
@@ -34,26 +36,100 @@ _STOPWORDS = {
     "are", "what", "how", "please", "calculate", "compute",
 }
 
+# BM25 参数与字段权重；C 端 js/core/kb.js 需要保持同一口径
+BM25_K1 = 1.2
+BM25_B = 0.75
+FIELD_WEIGHTS = {"title": 3, "keywords": 2, "description": 1}
+
 
 class KnowledgeBase:
-    """基于关键词的轻量领域知识库。"""
+    """离线 BM25 领域知识库。"""
 
     def __init__(self, data_path: str = _KNOWLEDGE_DATA_PATH):
         self._items: list[dict] = []
+        self._documents: list[tuple[dict, dict[str, float], int]] = []
+        self._df: dict[str, int] = {}
+        self._avgdl: float = 1.0
         self._load(data_path)
 
     def _load(self, path: str) -> None:
         if not os.path.exists(path):
+            self._items = []
+            self._build_index()
             return
         with open(path, encoding="utf-8") as f:
             self._items = json.load(f)
+        self._build_index()
+
+    def _build_index(self) -> None:
+        """预计算每条文档的加权词频、长度和语料级 df。"""
+        self._documents = []
+        self._df = {}
+        total_length = 0
+
+        for item in self._items:
+            title_tokens = self._tokenize(item.get("title", ""))
+            keyword_tokens = self._tokenize(
+                " ".join(str(keyword) for keyword in item.get("keywords", []))
+            )
+            description_tokens = self._tokenize(item.get("description", ""))
+
+            tf: dict[str, float] = {}
+            for token in title_tokens:
+                tf[token] = tf.get(token, 0.0) + FIELD_WEIGHTS["title"]
+            for token in keyword_tokens:
+                tf[token] = tf.get(token, 0.0) + FIELD_WEIGHTS["keywords"]
+            for token in description_tokens:
+                tf[token] = tf.get(token, 0.0) + FIELD_WEIGHTS["description"]
+
+            doc_length = (
+                FIELD_WEIGHTS["title"] * len(title_tokens)
+                + FIELD_WEIGHTS["keywords"] * len(keyword_tokens)
+                + FIELD_WEIGHTS["description"] * len(description_tokens)
+            )
+            total_length += doc_length
+            for token in tf:
+                self._df[token] = self._df.get(token, 0) + 1
+            self._documents.append((item, tf, doc_length))
+
+        self._avgdl = total_length / len(self._documents) if self._documents else 1.0
 
     @property
     def all_items(self) -> list[dict]:
         return self._items
 
     def search(self, query: str, top_k: int = 3) -> list[dict]:
-        """返回与查询最相关的前 top_k 条知识条目。"""
+        """返回 BM25 相关度最高的前 top_k 条知识条目。"""
+        if not self._documents or top_k <= 0:
+            return []
+
+        query_tokens = set(self._tokenize(query))
+        if not query_tokens:
+            return []
+
+        total_docs = len(self._documents)
+        scored: list[tuple[float, dict]] = []
+        for item, tf, doc_length in self._documents:
+            score = 0.0
+            length_norm = (
+                1.0 - BM25_B + BM25_B * (doc_length / self._avgdl if self._avgdl else 1.0)
+            )
+            for token in query_tokens:
+                frequency = tf.get(token, 0.0)
+                if frequency <= 0:
+                    continue
+                df = self._df.get(token, 0)
+                idf = math.log(1.0 + (total_docs - df + 0.5) / (df + 0.5))
+                denominator = frequency + BM25_K1 * length_norm
+                score += idf * (frequency * (BM25_K1 + 1.0) / denominator)
+            if score > 0:
+                scored.append((score, item))
+
+        scored.sort(key=lambda pair: (-pair[0], pair[1].get("title", "")))
+        return [item for _, item in scored[:top_k]]
+
+    def search_weighted(self, query: str, top_k: int = 3) -> list[dict]:
+        """旧版字段加权检索，只用于与 BM25 做离线对照。"""
         if not self._items or top_k <= 0:
             return []
 
@@ -68,8 +144,6 @@ class KnowledgeBase:
             for keyword in item.get("keywords", []):
                 keyword_tokens.update(self._tokenize(keyword))
             description_tokens = set(self._tokenize(item.get("description", "")))
-
-            # 标题 > 关键词 > 描述；小语料下比 IDF 更稳定
             score = (
                 3 * len(query_tokens & title_tokens)
                 + 2 * len(query_tokens & keyword_tokens)
