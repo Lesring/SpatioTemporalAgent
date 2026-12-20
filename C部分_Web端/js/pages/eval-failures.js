@@ -75,7 +75,7 @@
               <div class="notice blue"><ui-icon name="zap" :size="15"/><div><b>改进建议（自动生成，仅供参考）</b><div class="small">{{ cur.fix }}</div></div></div>
             </div></div>
             <div class="tbl-wrap"><table class="tbl">
-              <thead><tr><th>ID</th><th>问题</th><th>期望 / 实际调用链</th><th>详情</th></tr></thead>
+              <thead><tr><th>ID</th><th>问题</th><th>期望调用链 / 实际调用链</th><th>详情</th></tr></thead>
               <tbody><tr v-for="t in curCases" :key="t.key" class="click" @click="sel = t.key">
                 <td class="nowrap"><code>{{ t.key }}</code></td><td class="q"><div class="case-q">{{ t.query }}</div></td>
                 <td style="min-width:220px"><ui-chain :called="t.called" :expect="t.expectGroups" :missing="t.missing" :extra="t.extra" :bad="badIdx(t)"/></td>

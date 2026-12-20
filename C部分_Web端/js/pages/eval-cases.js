@@ -41,7 +41,7 @@
           <div class="card pad">
             <div class="tiny faint">问题</div><div style="font-size:15px;font-weight:650;margin:2px 0 10px" class="pre">{{ te.query }}</div>
             <div class="row top wrap" style="gap:18px">
-              <div><div class="tiny faint" style="margin-bottom:5px">期望 → 实际调用链</div><ui-chain :called="te.called" :expect="te.expectGroups" :missing="te.missing" :extra="te.extra" :bad="bad"/></div>
+              <div><div class="tiny faint" style="margin-bottom:5px">期望调用链 / 实际调用链</div><ui-chain :called="te.called" :expect="te.expectGroups" :missing="te.missing" :extra="te.extra" :bad="bad"/></div>
               <div v-if="te.case.note" class="small muted"><ui-icon name="info" :size="13"/> {{ te.case.note }}</div>
             </div>
           </div>
@@ -102,7 +102,7 @@
           <button class="btn sm" @click="exportCsv"><ui-icon name="download" :size="13"/>导出 CSV</button>
         </div></div>
         <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th style="width:60px">结果</th><th>ID</th><th>类别</th><th>问题</th><th>期望 / 实际调用链</th><th>原因</th><th class="num">耗时</th><th class="num">调用</th></tr></thead>
+          <thead><tr><th style="width:60px">结果</th><th>ID</th><th>类别</th><th>问题</th><th>期望调用链 / 实际调用链</th><th>原因</th><th class="num">耗时</th><th class="num">调用</th></tr></thead>
           <tbody>
             <tr v-for="(t, i) in rows" :key="t.key" class="click" :class="{sel: i === sel}" @click="sel = i">
               <td><span class="tag" :class="t.pass ? 'green' : 'red'">{{ t.pass ? '通过' : '失败' }}</span></td>

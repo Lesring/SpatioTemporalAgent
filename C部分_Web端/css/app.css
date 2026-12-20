@@ -230,6 +230,10 @@ svg.chart { max-width: 100%; height: auto; display: block; overflow: visible; }
 .pulse-dots span:nth-child(2) { animation-delay: .15s; } .pulse-dots span:nth-child(3) { animation-delay: .3s; }
 @keyframes pulse { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.1); } }
 .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.chain-rows { display: flex; flex-direction: column; gap: 3px; }
+.chain-row { display: flex; align-items: flex-start; gap: 6px; }
+.chain-row .chain-label { flex: none; width: 26px; font-size: 11px; color: var(--faint); line-height: 20px; }
+.chain-row .chain { min-width: 0; }
 .chain .arr { color: var(--faint); font-size: 11px; }
 .chain .op { font-family: var(--mono); font-size: 11.5px; background: var(--surface-3); border-radius: 6px; padding: 1px 7px; color: var(--text-2); }
 .chain .op.bad { background: var(--red-soft); color: var(--red); } .chain .op.ok { background: var(--green-soft); color: var(--green); } .chain .op.miss { background: transparent; border: 1px dashed var(--red); color: var(--red); } .chain .op.extra { background: var(--amber-soft); color: var(--amber); }

@@ -66,16 +66,34 @@
 
   // 期望调用链 vs 实际调用链（✓ 命中 / 虚线=漏选 / 黄色=多余）
   C['ui-chain'] = {
-    props: { called: { type: Array, default: () => [] }, expect: { type: Array, default: () => [] }, missing: { type: Array, default: () => [] }, extra: { type: Array, default: () => [] }, bad: { type: Array, default: () => [] } },
+    props: { called: { type: Array, default: () => [] }, expect: { type: Array, default: null }, missing: { type: Array, default: () => [] }, extra: { type: Array, default: () => [] }, bad: { type: Array, default: () => [] } },
     computed: {
+      hasExpect() { return Array.isArray(this.expect); },
+      expectedItems() {
+        const missingNames = new Set(this.missing.map(g => g.join('|')));
+        return (this.expect || []).map((g, i) => {
+          const name = Array.isArray(g) ? g.join('|') : String(g);
+          return { k: 'e' + i, name, cls: missingNames.has(name) ? 'miss' : 'ok' };
+        });
+      },
+      actualItems() {
+        const expected = new Set((this.expect || []).flat());
+        return this.called.map((c, i) => ({
+          k: 'c' + i, name: c,
+          cls: this.bad.includes(i) ? 'bad' : this.extra.includes(c) ? 'extra' : expected.has(c) ? 'ok' : '',
+        }));
+      },
       items() {
-        const exp = new Set(this.expect.flat());
+        const exp = new Set((this.expect || []).flat());
         const out = this.called.map((c, i) => ({ k: 'c' + i, name: c, cls: this.bad.includes(i) ? 'bad' : this.extra.includes(c) ? 'extra' : exp.has(c) ? 'ok' : '' }));
         this.missing.forEach((g, i) => out.push({ k: 'm' + i, name: g.join('|'), cls: 'miss' }));
         return out;
       },
     },
-    template: `<div class="chain"><template v-for="(it, i) in items" :key="it.k"><span v-if="i" class="arr">→</span><span class="op" :class="it.cls" :title="it.cls==='miss' ? '期望但未调用' : it.cls==='extra' ? '多余调用' : ''">{{ it.name }}</span></template><span v-if="!items.length" class="faint small">（未调用算子）</span></div>`,
+    template: `<div v-if="hasExpect" class="chain-rows">
+      <div class="chain-row"><span class="chain-label">期望</span><div class="chain"><template v-for="(it, i) in expectedItems" :key="it.k"><span v-if="i" class="arr">→</span><span class="op" :class="it.cls" :title="it.cls==='miss' ? '期望但未调用' : ''">{{ it.name }}</span></template><span v-if="!expectedItems.length" class="faint small">（无期望算子）</span></div></div>
+      <div class="chain-row"><span class="chain-label">实际</span><div class="chain"><template v-for="(it, i) in actualItems" :key="it.k"><span v-if="i" class="arr">→</span><span class="op" :class="it.cls" :title="it.cls==='extra' ? '多余调用' : ''">{{ it.name }}</span></template><span v-if="!actualItems.length" class="faint small">（未调用算子）</span></div></div>
+    </div><div v-else class="chain"><template v-for="(it, i) in items" :key="it.k"><span v-if="i" class="arr">→</span><span class="op" :class="it.cls" :title="it.cls==='miss' ? '期望但未调用' : it.cls==='extra' ? '多余调用' : ''">{{ it.name }}</span></template><span v-if="!items.length" class="faint small">（未调用算子）</span></div>`,
   };
 
   // 通用：把任意值转成简短文本，用于参数 chip

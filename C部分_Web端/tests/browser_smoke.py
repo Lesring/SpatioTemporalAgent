@@ -223,9 +223,13 @@ with sync_playwright() as p:
     def _():
         page.goto(base + "#/eval/cases")
         page.wait_for_selector("tr.click")
+        labels = page.locator(".tbl .chain-row .chain-label").all_inner_texts()
+        assert "期望" in labels and "实际" in labels, f"逐条结果未分开显示期望/实际调用链：{labels[:6]}"
         page.click("tr.click >> nth=0")
         page.wait_for_selector(".drawer")
         page.wait_for_selector(".drawer .leaflet-container")
+        drawer_labels = page.locator(".drawer .chain-row .chain-label").all_inner_texts()
+        assert "期望" in drawer_labels and "实际" in drawer_labels, "抽屉未分开显示期望/实际调用链"
         page.wait_for_timeout(500)
         shot("04_case_drawer")
         before = page.inner_text(".drawer-h code")
