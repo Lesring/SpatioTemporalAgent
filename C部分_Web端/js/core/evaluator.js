@@ -220,7 +220,9 @@
     te.redundant = [...seen.values()].reduce((a, v) => a + Math.max(0, v - 1), 0);
     if (te.redundant) add('redundant_call', 'warn', `重复调用 ${te.redundant} 次（同算子同参数）`);
 
-    te.retryIssues = excessiveRetries(n.toolSteps, cr.maxCorrections);
+    // 后端在 meta.max_corrections 回报本次实际生效的修正上限；旧后端缺失时退回评分口径。
+    const corrLimit = n.meta.maxCorrections !== null ? n.meta.maxCorrections : cr.maxCorrections;
+    te.retryIssues = excessiveRetries(n.toolSteps, corrLimit);
     if (te.retryIssues.length) {
       add('excessive_retry', 'fail', te.retryIssues.map(it => {
         if (it.kind === 'unchanged_retry') {

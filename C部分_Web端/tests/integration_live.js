@@ -87,15 +87,35 @@ const test = async (name, fn) => {
     assert.ok(html.length > 5000 && !/NaN|undefined/.test(html.replace(/<style[\s\S]*?<\/style>/, '')));
   });
 
-  await test('容错与失败路径：空问题交给模型澄清 / 重复 id / 未知端点的错误文案可读', async () => {
+  await test('会话记忆（T8）与经验快路径（T9）：可选扩展字段对齐', async () => {
+    const sid = 'it-sess-' + Date.now();
+    const r1 = await S.api.ask('it-s1', '上海在哪里？', { sessionId: sid });
+    assert.strictEqual(r1.data.meta.session_id, sid);
+    assert.ok(r1.data.meta.session_turns >= 1, '首次会话应回写 1 轮');
+    const r2 = await S.api.ask('it-s2', '北京在哪里？', { sessionId: sid });
+    assert.strictEqual(r2.data.meta.session_id, sid);
+    assert.strictEqual(r2.data.meta.session_turns, 2);
+    assert.deepStrictEqual(S.model.validate(r2.data).filter(i => i.level === 'error'), []);
+
+    const exp = await S.api.ask('it-exp', '计算上海到北京的距离', { experiencePath: 'on' });
+    assert.strictEqual(exp.data.meta.experience_hit, true, '应命中经验快路径');
+    assert.strictEqual(exp.data.meta.llm_call_count, 0, '经验快路径不应调用 LLM');
+    assert.ok(exp.data.success && exp.data.answer, '经验快路径应返回答案');
+    const n = S.model.normalize(exp.data);
+    assert.strictEqual(n.meta.experienceHit, true);
+    assert.strictEqual(n.meta.toolMode, 'experience');
+    const off = await S.api.ask('it-exp-off', '计算上海到北京的距离', { experiencePath: 'off' });
+    assert.strictEqual(off.data.meta.experience_hit, false);
+  });
+
+  await test('安全守卫与失败路径：空问题被守卫拦截 / 重复 id / 未知端点的错误文案可读', async () => {
     const { data } = await S.api.ask('it-empty', '   ');
     assert.deepStrictEqual(S.model.validate(data).filter(i => i.level === 'error'), []);
     const n = S.model.normalize(data);
-    if (n.success) {
-      assert.ok(n.answer && ['completed', 'partial'].includes(n.finalStatus), '空问题应得到模型澄清回答');
-    } else {
-      assert.ok(n.error && n.finalStatus === 'failed', '空问题失败时应有错误文案');
-    }
+    assert.strictEqual(n.success, false);
+    assert.strictEqual(n.finalStatus, 'failed');
+    assert.ok(n.error, '空问题失败时应有错误文案');
+    assert.ok(n.guard && n.guard.blocked === true && n.guard.category === 'empty', '空问题应由安全守卫拦截并返回 meta.guard');
     await assert.rejects(() => S.api.batch([{ id: 'x', query: 'a' }, { id: 'x', query: 'b' }]), e => e.kind === 'http' && e.status === 400 && /唯一/.test(e.message));
     await assert.rejects(() => S.api.request('/nope'), e => e.kind === 'http' && e.status === 404);
   });

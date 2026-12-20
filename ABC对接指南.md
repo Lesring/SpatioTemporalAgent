@@ -80,6 +80,9 @@ python -m spatio_temporal_agent.api.server
 | `AGENT_LOG_LEVEL` | 日志级别 | `INFO` |
 | `AGENT_PARALLEL_TOOLS` | 默认工具模式：`1` 为同轮并行，`0` 为逐步串行（HTTP 请求头可覆盖） | `1` |
 | `AGENT_TOOL_WORKERS` | 同轮并行模式的工具线程池大小 | `8` |
+| `AGENT_MAX_CORRECTIONS` | `llm` 类错误最多修正次数（`0` 表示不重试） | `1` |
+| `AGENT_SESSION_MAX_TURNS` | 多轮会话保留的最近轮数（T8） | `5` |
+| `AGENT_EXPERIENCE_PATH` | 是否启用经验规则快路径（T9，`1` 开启） | `0` |
 
 健康检查：`GET http://127.0.0.1:8000/health`
 
@@ -97,7 +100,8 @@ Base URL：`http://<host>:8000`
 ```json
 {
   "id": "case-001",
-  "query": "计算上海到北京的距离"
+  "query": "计算上海到北京的距离",
+  "session_id": "可选；传入则启用多轮记忆，省略时与旧版单轮一致"
 }
 ```
 
@@ -111,6 +115,10 @@ Base URL：`http://<host>:8000`
 旧版 `X-Agent-Parallel-Tools: false|true` 仍兼容，分别映射到 `step_serial|batch_parallel`。
 响应的 `meta.tool_mode` 和 `meta.llm_call_count` 会回报实际模式与模型调用次数；JSON 请求体和
 `AgentResponse` 外层结构不变。
+
+可选请求头 `X-Agent-Experience-Path: 1|0` 按请求强制开启/关闭经验规则快路径（T9），省略时跟随服务端
+`AGENT_EXPERIENCE_PATH`（默认关闭）。命中时响应 `meta.experience_hit=true`、`meta.tool_mode="experience"`，
+直接执行算子链、不调用 LLM；有多轮历史时快路径自动让位给 LLM，避免模板误吞追问。
 
 **响应（固定结构）：**
 
@@ -198,6 +206,10 @@ Base URL：`http://<host>:8000`
 | `meta.operator_names` | string[] | 实际调用的算子名（评测算子命中率用） |
 | `meta.error_info` | object（可选） | 系统类失败时的错误摘要：`error_type`、`error_source`、`retryable`、`handled_by`、`error`、`hint` |
 | `meta.guard` | object（可选） | 安全守卫拦截时返回：`blocked`（true）、`category`（`empty` / `symbols` / `too_long` / `prompt_injection` / `unauthorized`）、`reason`、`original_length`；不改变 schema 1.0 必填字段 |
+| `meta.max_corrections` | number | 本次执行允许的 `llm` 类错误最多修正次数（与 `AGENT_MAX_CORRECTIONS` 一致） |
+| `meta.experience_hit` | bool（可选） | 是否命中经验快路径；命中时 `meta.tool_mode="experience"`、`meta.llm_call_count=0` |
+| `meta.experience_rule` / `meta.experience_formula` | string / array（可选） | 命中的规则 id 与参数化算子链，仅用于观测 |
+| `meta.session_id` / `meta.session_turns` | string / number（可选） | 请求带 `session_id` 时回显，并给出该会话已保存的轮数 |
 
 失败时**结构不变**，`success=false`，`process.final_status="failed"`，`error` 有文案。
 
@@ -220,6 +232,7 @@ Base URL：`http://<host>:8000`
 - 服务端用线程池并发；默认 `AGENT_MAX_WORKERS=4`（LLM IO 密集，过大易触发限流）
 - 单次 `items` 上限默认 50
 - 可选请求头 `X-Agent-Tool-Mode` 对本批所有任务生效；旧版 `X-Agent-Parallel-Tools` 仍兼容
+- 每条 item 也支持可选 `session_id`；可选请求头 `X-Agent-Experience-Path` 对本批所有任务生效
 - **响应 `results` 顺序与请求 `items` 顺序一致**（同时每条自带 `id`）
 
 **响应：**
@@ -242,6 +255,7 @@ Base URL：`http://<host>:8000`
 | GET | `/v1/stats` | 累计 success/failed |
 | Header | `X-Agent-Tool-Mode` | 选择 `step_serial` / `batch_serial` / `batch_parallel` |
 | Header | `X-Agent-Parallel-Tools` | 旧版兼容：`false` → `step_serial`，`true` → `batch_parallel` |
+| Header | `X-Agent-Experience-Path` | 按请求强制开/关经验快路径：`1` / `0` |
 
 `GET /v1/knowledge` 响应示例：`{"schema_version":"1.0","count":22,"items":[...]}`。
 `items` 来自服务当前使用的 `KnowledgeBase` 实例，包含原始知识条目字段；该接口只读，不修改知识库。
@@ -254,7 +268,7 @@ Base URL：`http://<host>:8000`
 2. **知识库**：扩 `data/knowledge_items.json`（`title` / `description` / `keywords`）；检索逻辑在 `knowledge_base/`。升级向量 RAG 时保持 `search` / `build_context` 接口。
 3. **数据层**：`places.json` 作本地缓存；未知地名走在线 API 并写回。不要追求「存下全世界 POI」；「附近 2km 公园」类需另提供 POI 检索算子（Overpass 等），由 A 实现、B 自动可调。
 4. **错误反馈格式（A）**：失败时在 `success=false` 基础上返回 `error_type`、`error_source`（`system` / `llm` / `user`）、`retryable`、`hint`、`handled_by`（`program` / `llm`）；地名歧义时带 `candidates`。外接在线知识库不可用时返回 `online_kb_unavailable` 并交给 B 的 LLM 解释。A 只负责反馈，不在工具内部做对话重试。
-5. **错误判断（B）**：B 的 LLM 根据 `spatio_temporal_agent/prompts/AGENT.md` 判断：`llm` 错误按 `hint` 修正工具调用；`user` 错误直接解释并请用户补充；`system` 错误停止并报告。B-C 必填字段未变。错误/边界用例在 `data/error_cases.json`（纠错规范参考语料，供人工复核与格式测试使用；自动评分的量化测试集以 C 端内置测试集为准）。
+5. **错误判断（B）**：B 的 LLM 根据 `spatio_temporal_agent/prompts/AGENT.md` 判断：`llm` 错误按 `hint` 修正工具调用（默认最多一次，可由 `AGENT_MAX_CORRECTIONS` / `max_corrections` 配置）；`user` 错误直接解释并请用户补充；`system` 错误停止并报告。B-C 必填字段未变。错误/边界用例在 `data/error_cases.json`（纠错规范参考语料，供人工复核与格式测试使用；自动评分的量化测试集以 C 端内置测试集为准）。
 6. **安全守卫（B）**：`TaskExecutor.run` 在调用 LLM 前执行 `guard.check_query`，拦截空输入、纯符号、超长、提示注入与越权请求，返回固定拒绝话术和 `meta.guard`，不调用 LLM、不泄露提示词或凭据；拦截响应仍是标准 `AgentResponse`（`success=false`、`process.final_status=failed`），C 端不应判为执行器异常。
 7. **禁止**：改 `agent/schema.py` 字段名或删减 `process.steps` 结构。
 
@@ -271,14 +285,15 @@ Base URL：`http://<host>:8000`
 3. 测试用例 **由 C（或全组）自建**；仓库 `evaluate.py` 仅是 8 条样例。
 4. 「AI 能聊两句」**不算**业务流程准确；必须以工具调用链为准。
 5. 大量语料务必走 `/v1/ask/batch`，用 `id` 对账；注意限流，可把 `AGENT_MAX_WORKERS` 调到 2~4。
+6. 多轮会话与经验快路径是**可选扩展**：C 端按需传 `session_id` / `X-Agent-Experience-Path`，省略时与旧版契约完全一致；守卫拦截同样是标准 `AgentResponse`（`success=false`、`meta.guard`），不要判成执行器异常。
 
 示例前端伪代码：
 
 ```javascript
 const res = await fetch("http://127.0.0.1:8000/v1/ask", {
   method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ id: "ui-1", query: userText }),
+  headers: { "Content-Type": "application/json", "X-Agent-Experience-Path": "0" },
+  body: JSON.stringify({ id: "ui-1", query: userText, session_id: sessionId }),
 });
 const data = await res.json();
 // data.answer → 主回答区
@@ -296,7 +311,7 @@ const data = await res.json();
 | 业务流程准确率 | 固定测试集上：选对算子 + 执行成功 + 有答案 | C 用例与跑分，B 保证可观测字段 |
 | 地理计算准确率 | 算子公式可复核（通常弱化） | A |
 
-「检索增强」= 先检索知识再注入 LLM 上下文（当前为关键词 RAG，可升级向量）。
+「检索增强」= 先检索知识再注入 LLM 上下文（当前为离线 BM25 RAG，可升级向量）。
 
 ---
 

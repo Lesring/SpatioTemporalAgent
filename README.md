@@ -14,9 +14,11 @@
 |------|------|
 | `TaskExecutor` | 带 id 的任务执行、异常兜底、统计 |
 | 固定 `AgentResponse` | `answer` + `process.steps` + `meta` |
-| HTTP API | `POST /v1/ask`、`POST /v1/ask/batch`（线程池）、`GET /v1/knowledge`（只读同步）；请求头 `X-Agent-Tool-Mode` 可选择逐步串行、同轮串行或同轮并行 |
+| HTTP API | `POST /v1/ask`、`POST /v1/ask/batch`（线程池）、`GET /v1/knowledge`（只读同步）；请求头 `X-Agent-Tool-Mode` 可选择逐步串行、同轮串行或同轮并行；可选请求体 `session_id` 与请求头 `X-Agent-Experience-Path` 控制多轮记忆与经验快路径，均不改变 schema 1.0 必填字段 |
 | 纠错机制 | 按来源分为 `system` / `llm` / `user` 三类错误：A 工具失败返回统一错误契约（`error_type`、`error_source`、`retryable`、`hint`、`handled_by`，歧义时附 `candidates`）；B 注入 `prompts/AGENT.md` 规范引导 LLM 修正或解释；系统类错误立即停止并返回 `meta.error_info`；`TaskExecutor(max_corrections=...)` / `AGENT_MAX_CORRECTIONS` 控制最多修正次数（默认 1） |
 | 安全守卫 | `guard.check_query` 在调用 LLM 前拦截空输入、纯符号、超长输入、提示注入与越权请求，返回固定拒绝话术与 `meta.guard`，不调用 LLM、不泄露提示词或凭据 |
+| 多轮会话记忆（T8） | 可选 `session_id`：后端保存最近 `AGENT_SESSION_MAX_TURNS`（默认 5）轮问答并注入 LLM；响应 `meta.session_id` / `meta.session_turns`；省略 `session_id` 时与单轮旧行为一致 |
+| 经验规则快路径（T9） | 默认关闭（`AGENT_EXPERIENCE_PATH=0`）；匹配参数化模板后直接执行算子链、跳过 LLM 工具循环；可按请求用 `X-Agent-Experience-Path: 1|0` 覆盖，响应 `meta.experience_hit` / `meta.experience_rule` / `meta.experience_formula` |
 | 日志 | 统一 logging |
 
 ## 错误处理一览
@@ -27,7 +29,7 @@
 | `user` | 地名歧义 `ambiguous_input`、查无此地 `not_found`、请求超出能力 `unsupported`/`user_error` | B 的 LLM 不再调用工具，直接向用户解释并请其补充或改写（歧义时列出候选） |
 | `system` | 算子内部异常 `system_error`、LLM API 失败 `llm_api_error`、外接在线知识库不可用 `online_kb_unavailable` | 内部异常与 LLM API 失败由程序停止/直接提示；`online_kb_unavailable`（`handled_by=llm`）交由 B 的 LLM 向用户解释 |
 
-错误用例与正常对照见 `spatio_temporal_agent/data/error_cases.json`、`normal_cases.json`。两份文件是**纠错规范的参考语料**（供提示词规范、人工复核与格式校验测试使用，`tests/test_error_contract.py` 会校验其字段、ID 与动作合法），**不是自动评分的量化测试集**；自动评分的测试集是 C 端 `C部分_Web端/js/data/testset.js` 的内置用例（含边界·鲁棒与安全·注入专项，两者分工见 C 端 README）。实现见 `spatio_temporal_agent/errors.py`、`guard.py`、`operators/registry.py`、`geocoding.py`、`agent/spatio_temporal_agent.py`、`agent/executor.py`。更细的规范见 [`spatio_temporal_agent/prompts/AGENT.md`](./spatio_temporal_agent/prompts/AGENT.md)。
+错误用例与正常对照见 `spatio_temporal_agent/data/error_cases.json`、`normal_cases.json`。两份文件是**纠错规范的参考语料**（供提示词规范、人工复核与格式校验测试使用，`tests/test_error_contract.py` 会校验其字段、ID 与动作合法），**不是自动评分的量化测试集**；自动评分的测试集是 C 端 `C部分_Web端/js/data/testset.js` 的内置用例（含边界·鲁棒与安全·注入专项，两者分工见 C 端 README）。实现见 `spatio_temporal_agent/errors.py`、`guard.py`、`operators/registry.py`、`geocoding.py`、`agent/spatio_temporal_agent.py`、`agent/executor.py`、`agent/session_memory.py`、`agent/experience.py`。更细的规范见 [`spatio_temporal_agent/prompts/AGENT.md`](./spatio_temporal_agent/prompts/AGENT.md)。
 
 ## 快速启动
 
@@ -72,7 +74,7 @@ python benchmark_tool_modes.py
 ├── docs/operators.md           # 16 个算子的输入输出、算法与失败情形
 ├── examples/response_example.json
 ├── reports/                    # 并行效率与工具模式基准的落盘结果
-├── tests/                      # 75 个离线单测（算子、地理编码并发、A-B 联调、错误契约、安全守卫与语料校验）
+├── tests/                      # 94 个离线单测（算子、地理编码并发与数学性质、A-B 联调、错误契约、安全守卫、会话记忆、经验快路径与语料校验）
 └── spatio_temporal_agent/      # 主代码包（A 算子/知识库 + B Agent/API）
 ```
 

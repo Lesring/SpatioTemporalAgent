@@ -176,6 +176,49 @@ test('normalize 保留纠错契约：工具错误来源 / 候选地点 / meta.er
   assert.ok(S.model.validate(badMeta).some(i => i.path === 'meta.error_info.error_source'));
 });
 
+test('normalize / validate 对齐会话记忆（T8）、经验快路径（T9）与安全守卫（meta.guard）', () => {
+  const raw = resp({ answer: '上海到北京的球面距离约为 1067 公里。' });
+  raw.meta.experience_hit = true;
+  raw.meta.experience_rule = '两地距离';
+  raw.meta.experience_formula = ['haversine_distance'];
+  raw.meta.session_id = 'sess-abc123';
+  raw.meta.session_turns = 2;
+  raw.meta.max_corrections = 1;
+  const n = S.model.normalize(raw);
+  assert.strictEqual(n.meta.experienceHit, true);
+  assert.strictEqual(n.meta.toolMode, 'experience');
+  assert.strictEqual(S.model.TOOL_MODE_LABELS['experience'], '经验快路径');
+  assert.strictEqual(n.meta.experienceRule, '两地距离');
+  assert.deepStrictEqual(n.meta.experienceFormula, ['haversine_distance']);
+  assert.strictEqual(n.meta.sessionId, 'sess-abc123');
+  assert.strictEqual(n.meta.sessionTurns, 2);
+  assert.strictEqual(n.meta.maxCorrections, 1);
+  assert.deepStrictEqual(S.model.validate(raw).filter(i => i.level === 'error'), []);
+
+  const badMeta = JSON.parse(JSON.stringify(raw));
+  badMeta.meta.experience_hit = 'yes';
+  badMeta.meta.session_turns = '2';
+  badMeta.meta.guard = { blocked: 'yes', category: 'weird', reason: '', message: '', original_length: 'x' };
+  const warnPaths = S.model.validate(badMeta).filter(i => i.level === 'warn').map(i => i.path);
+  assert.ok(warnPaths.includes('meta.experience_hit'), JSON.stringify(warnPaths));
+  assert.ok(warnPaths.includes('meta.session_turns'), JSON.stringify(warnPaths));
+  assert.ok(warnPaths.includes('meta.guard.blocked'), JSON.stringify(warnPaths));
+  assert.ok(warnPaths.includes('meta.guard.category'), JSON.stringify(warnPaths));
+
+  const blocked = {
+    schema_version: '1.0', id: 's1', success: false, answer: '抱歉，这个请求涉及绕过规则。',
+    process: { kb_context: '', kb_hits: [], steps: [{ step: 1, type: 'error', status: 'error', name: 'guard', args: {}, result: null, message: '拒绝', elapsed_ms: 0 }], final_status: 'failed' },
+    error: '请求被安全守卫拦截：命中提示注入/凭据索要模式',
+    meta: { elapsed_ms: 1, model: 'm', guard: { blocked: true, category: 'prompt_injection', reason: '命中提示注入/凭据索要模式', message: '拒绝', original_length: 12 } },
+  };
+  assert.deepStrictEqual(S.model.validate(blocked).filter(i => i.level === 'error'), []);
+  const nb = S.model.normalize(blocked);
+  assert.strictEqual(nb.guard.category, 'prompt_injection');
+  const wrong = JSON.parse(JSON.stringify(blocked));
+  wrong.success = true;
+  assert.ok(S.model.validate(wrong).some(i => i.path === 'meta.guard.blocked'));
+});
+
 test('normalize 派生纠错：失败后同算子重试成功且参数变更', () => {
   const bad = { name: 'resolve_place', args: { place: '上海' }, result: { success: false, operator: 'resolve_place', error_type: 'bad_args', error_source: 'llm', error: '参数不合法' } };
   const retry = { name: 'resolve_place', args: { place: '上海市' }, result: { success: true, operator: 'resolve_place', result: { name: '上海市', lat: 31.23, lon: 121.47 } } };
@@ -578,6 +621,12 @@ test('纠错规范：失败后原样重试算过度重试；修正一次仍失�
   const e4 = S.evaluator.evalTrial(tr(cPlace, raw), cr, {});
   assert.strictEqual(e4.retryIssues.length, 0, '同轮并行的独立成功不应让失败算作已重试，也不应触发过度重试');
   assert.strictEqual(e4.ok, true);
+
+  // ⑤ 后端回报 meta.max_corrections 时优先于看板兜底值：后端 max_corrections=0 时，失败后再调用判 no_correction
+  const zero = JSON.parse(JSON.stringify(sameArgs));
+  zero.meta.max_corrections = 0;
+  const e5 = S.evaluator.evalTrial(tr(c, zero), cr, {});
+  assert.ok(e5.retryIssues.some(it => it.kind === 'no_correction'), JSON.stringify(e5.retryIssues));
 });
 
 test('内置歧义用例 E08/E09：列出候选并请用户确认可通过；失败后继续盲算判误用/过度重试', () => {

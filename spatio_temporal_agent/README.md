@@ -28,6 +28,7 @@ spatio_temporal_agent/
 ├── evaluate.py              # 量化评测（8 用例，输出三类准确率指标）
 ├── geocoding.py             # 地名解析器（本地词典 + Nominatim 在线兜底 + 写回 places.json）
 ├── errors.py                # 三类错误来源与 A 工具错误格式
+├── guard.py                 # 输入安全守卫（空/纯符号/超长/注入/越权，调用 LLM 前拦截）
 ├── config_template.json     # 配置模板；本地 config.json 需自行创建（已被 gitignore）
 ├── README.md
 ├── 中期检查演示脚本.md
@@ -305,4 +306,4 @@ B 的 LLM 错误处理规范在 `prompts/AGENT.md`，启动时注入系统提示
 - 将 `KnowledgeBase` 从 BM25 离线检索升级为向量检索（embedding + 向量库）。
 - 扩充 `knowledge_items.json` 领域知识条目。
 - 增加更多算子（路径规划、时空叠加等）。
-- 增加多轮对话记忆、参数缺失自动追问。
+- 增加参数缺失自动追问。

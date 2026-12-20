@@ -3,7 +3,7 @@
 """C 层联调用「模拟后端」（无需 LLM Key）。
 
 做什么：
-  默认复用仓库根目录 SpatioTemporalAgent 的 FastAPI / TaskExecutor / 算子 / 知识库，
+  默认复用仓库根目录的 spatio_temporal_agent（FastAPI / TaskExecutor / 算子 / 知识库），
   只把「大模型」换成一个按规则规划工具调用的 RuleLLM。因此 /health、/v1/operators、
   /v1/knowledge、/v1/ask、/v1/ask/batch 可用于联调；问答端点支持
   X-Agent-Tool-Mode 的三种调度模式。响应保持 schema 1.0，前端可以预演页面。
@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_B_ROOT = HERE.parents[1] / "SpatioTemporalAgent"
+DEFAULT_B_ROOT = HERE.parents[1]
 
 NUM = r"-?\d+(?:\.\d+)?"
 TS = r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?"

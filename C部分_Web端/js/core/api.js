@@ -63,13 +63,19 @@
   }
 
   function requestOptions(options) {
-    const { toolMode, parallelTools, headers, ...rest } = options || {};
+    const { toolMode, parallelTools, experiencePath, headers, ...rest } = options || {};
     const requestHeaders = { ...(headers || {}) };
     if (typeof toolMode === 'string') {
       requestHeaders['X-Agent-Tool-Mode'] = toolMode;
     } else if (typeof parallelTools === 'boolean') {
       // Compatibility for callers not yet migrated to the three-mode header.
       requestHeaders['X-Agent-Parallel-Tools'] = String(parallelTools);
+    }
+    // T9 经验快路径：on/true → 1，off/false → 0，auto/省略 → 交给后端环境变量
+    if (experiencePath === 'on' || experiencePath === true) {
+      requestHeaders['X-Agent-Experience-Path'] = '1';
+    } else if (experiencePath === 'off' || experiencePath === false) {
+      requestHeaders['X-Agent-Experience-Path'] = '0';
     }
     return { ...rest, headers: requestHeaders };
   }
@@ -81,7 +87,11 @@
     health: o => request('/health', { timeoutMs: 8000, ...o }),
     operators: o => request('/v1/operators', { timeoutMs: 15000, ...o }),
     stats: o => request('/v1/stats', { timeoutMs: 8000, ...o }),
-    ask: (id, query, o) => request('/v1/ask', { method: 'POST', body: { id, query }, ...requestOptions(o) }),
+    ask: (id, query, o) => {
+      const { sessionId, ...opts } = o || {};
+      const body = sessionId ? { id, query, session_id: sessionId } : { id, query };
+      return request('/v1/ask', { method: 'POST', body, ...requestOptions(opts) });
+    },
     batch: (items, o) => request('/v1/ask/batch', { method: 'POST', body: { items }, ...requestOptions(o) }),
     // 辅助端点：较新版本后端提供知识库同步；404 兼容未提供此端点的旧部署
     knowledge: async o => { try { return await request('/v1/knowledge', { timeoutMs: 8000, ...o }); } catch (e) { if (e.kind === 'http' && e.status === 404) return null; throw e; } },

@@ -10,6 +10,7 @@
     step_serial: '逐步串行',
     batch_serial: '同轮串行',
     batch_parallel: '同轮并行',
+    experience: '经验快路径',
   };
 
   const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : 0);
@@ -21,7 +22,10 @@
     const meta = u.isObj(r.meta) ? r.meta : {};
     const parallelMeta = u.isObj(meta.parallel) ? meta.parallel : null;
     const rawToolMode = meta.tool_mode || (parallelMeta && parallelMeta.mode) || '';
-    const toolMode = TOOL_MODES.includes(rawToolMode)
+    const experienceHit = meta.experience_hit === true;
+    const toolMode = experienceHit
+      ? 'experience'
+      : TOOL_MODES.includes(rawToolMode)
       ? rawToolMode
       : parallelMeta && typeof parallelMeta.enabled === 'boolean'
         ? (parallelMeta.enabled ? 'batch_parallel' : 'step_serial')
@@ -191,6 +195,12 @@
           : num(meta.llm_call_count),
         serialToolCallsTrimmed: num(meta.serial_tool_calls_trimmed),
         operatorNames: metaOps,
+        maxCorrections: meta.max_corrections == null ? null : num(meta.max_corrections),
+        experienceHit,
+        experienceRule: typeof meta.experience_rule === 'string' ? meta.experience_rule : '',
+        experienceFormula: Array.isArray(meta.experience_formula) ? meta.experience_formula : [],
+        sessionId: typeof meta.session_id === 'string' ? meta.session_id : '',
+        sessionTurns: num(meta.session_turns),
         traceback: meta.traceback || '',
         errorInfo,
         parallel: parallelMeta ? {
@@ -264,6 +274,24 @@
           if (typeof ei.retryable !== 'boolean') add('warn', 'meta.error_info.retryable', '应为 boolean');
         }
       }
+      if (raw.meta.guard !== undefined) {
+        const g = raw.meta.guard;
+        if (!u.isObj(g)) add('warn', 'meta.guard', '应为对象');
+        else {
+          if (typeof g.blocked !== 'boolean') add('warn', 'meta.guard.blocked', '应为 boolean');
+          if (g.category !== undefined && !['ok', 'empty', 'symbols', 'too_long', 'prompt_injection', 'unauthorized'].includes(g.category)) {
+            add('warn', 'meta.guard.category', `未知守卫类别：${JSON.stringify(g.category)}`);
+          }
+          need(g, 'reason', 'string', 'meta.guard.', 'warn');
+          need(g, 'message', 'string', 'meta.guard.', 'warn');
+          need(g, 'original_length', 'number', 'meta.guard.', 'warn');
+          if (g.blocked === true && raw.success === true) add('warn', 'meta.guard.blocked', '守卫拦截时 success 应为 false');
+        }
+      }
+      if (raw.meta.experience_hit !== undefined && typeof raw.meta.experience_hit !== 'boolean') add('warn', 'meta.experience_hit', '应为 boolean');
+      if (raw.meta.session_id !== undefined && typeof raw.meta.session_id !== 'string') add('warn', 'meta.session_id', '应为 string');
+      if (raw.meta.session_turns !== undefined && typeof raw.meta.session_turns !== 'number') add('warn', 'meta.session_turns', '应为 number');
+      if (raw.meta.max_corrections !== undefined && typeof raw.meta.max_corrections !== 'number') add('warn', 'meta.max_corrections', '应为 number');
     }
     if (u.isObj(raw.process) && Array.isArray(raw.process.steps) && u.isObj(raw.meta)) {
       const tools = raw.process.steps.filter(s => s && s.type === 'tool_call');

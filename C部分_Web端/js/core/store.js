@@ -16,6 +16,8 @@
     basemapV: 2,
     animate: true,
     autoHealth: true,
+    sessionEnabled: false, // T8：多轮会话，关闭时与旧版单轮请求完全一致
+    experienceMode: 'auto', // T9：经验快路径 auto（跟随后端）| on | off
   };
 
   const lsGet = (k, d) => { try { const v = localStorage.getItem('sta.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -31,12 +33,15 @@
         ? source.parallelTools ? 'batch_parallel' : 'step_serial'
         : DEFAULT_SETTINGS.toolMode;
     }
+    if (!['auto', 'on', 'off'].includes(settings.experienceMode)) settings.experienceMode = 'auto';
+    settings.sessionEnabled = settings.sessionEnabled === true;
     delete settings.parallelTools;
     return settings;
   };
   const reportedToolMode = raw => {
     const meta = raw && raw.meta;
     if (!u.isObj(meta)) return null;
+    if (meta.experience_hit === true || meta.tool_mode === 'experience') return 'experience';
     if (S.model.TOOL_MODES.includes(meta.tool_mode)) return meta.tool_mode;
     const mode = meta.parallel && meta.parallel.mode;
     if (S.model.TOOL_MODES.includes(mode)) return mode;
@@ -100,7 +105,7 @@
       if (saved && Array.isArray(saved.items) && saved.items.length) return { ...base, ...saved };
       return base;
     })(),
-    ask: { query: lsGet('lastQuery', ''), running: false, startedAt: 0, error: '', current: null, history: [] },
+    ask: { query: lsGet('lastQuery', ''), running: false, startedAt: 0, error: '', current: null, history: [], sessionId: '' },
     selfcheck: { running: false, ts: 0, mode: '', results: [] },
     evalState: { running: false, stopping: false, progress: { done: 0, total: 0, phase: '' }, runs: [], selectedRunId: null, compareIds: [], error: '' },
     ui: { page: 'ask', evalTab: 'testset', sideOpen: false, askDraft: '' },
@@ -223,14 +228,20 @@
     a.startedAt = Date.now();
     askCtrl = new AbortController();
     const id = 'ui-' + Date.now().toString(36);
+    const sid = state.settings.sessionEnabled ? (a.sessionId || (a.sessionId = u.uid('sess'))) : '';
+    const experiencePath = state.settings.experienceMode === 'on' ? 'on' : state.settings.experienceMode === 'off' ? 'off' : 'auto';
     try {
       const { data, ms } = await S.api.ask(id, q, {
         signal: askCtrl.signal,
         toolMode: state.settings.toolMode,
+        sessionId: sid || undefined,
+        experiencePath,
       });
       const entry = {
         id, query: q, ts: Date.now(), clientMs: ms,
         toolMode: state.settings.toolMode,
+        sessionId: sid,
+        experienceMode: state.settings.experienceMode,
         raw: markRaw(data),
       };
       a.current = entry;
@@ -249,6 +260,7 @@
     }
   }
   const cancelAsk = () => { if (askCtrl) askCtrl.abort(); };
+  const newSession = () => { state.ask.sessionId = ''; toast('已开始新会话', 'ok', 1800); };
 
   async function loadHistoryEntry(e) { state.ask.current = e; state.ask.query = e.query; }
   async function deleteHistory(id) {
@@ -269,7 +281,7 @@
     const o = {
       label: '', note: '', repeats: st.repeats, mode: st.mode,
       batchSize: st.batchSize, concurrency: st.concurrency,
-      toolMode: st.toolMode, cases: [], ...opts,
+      toolMode: st.toolMode, experienceMode: st.experienceMode, cases: [], ...opts,
     };
     const jobs = [];
     o.cases.forEach(c => { for (let r = 1; r <= o.repeats; r++) jobs.push({ key: o.repeats > 1 ? `${c.id}#${r}` : c.id, caseId: c.id, repeat: r, case: u.clone(c), raw: null, error: null }); });
@@ -279,6 +291,7 @@
       id: u.uid('run'), label: o.label || `评测 ${u.fmtDateTime(Date.now())}`, note: o.note || '', createdAt: Date.now(), durationMs: 0, baseUrl: st.baseUrl, model: '',
       mode: o.mode, batchSize: o.batchSize, repeats: o.repeats,
       toolMode: o.toolMode, toolModeReported: null, toolModeVerified: null,
+      experienceMode: o.experienceMode,
       status: 'running', trials: jobs,
     });
     const trials = run.trials; // 通过响应式代理修改，页面才能实时刷新进度
@@ -304,6 +317,7 @@
                 signal,
                 timeoutMs: timeoutMs * Math.max(1, Math.ceil(chunk.length / workers)),
                 toolMode: o.toolMode,
+                experiencePath: o.experienceMode,
               },
             );
             const byId = new Map((data.results || []).map(r => [String(r.id), r]));
@@ -326,7 +340,7 @@
             if (!t) return;
             try {
               const { data } = await S.api.ask(t.key, t.case.query, {
-                signal, timeoutMs, toolMode: o.toolMode,
+                signal, timeoutMs, toolMode: o.toolMode, experiencePath: o.experienceMode,
               });
               t.raw = markRaw(data);
             } catch (e) {
@@ -345,7 +359,8 @@
         .filter(t => t.raw)
         .map(t => reportedToolMode(t.raw));
       run.toolModeReported = reportedModes.length > 0 && reportedModes.every(v => v !== null);
-      run.toolModeVerified = run.toolModeReported && reportedModes.every(v => v === o.toolMode);
+      // 经验快路径命中时后端回报 experience（未进入 LLM 工具循环），不视为与所选工具模式冲突
+      run.toolModeVerified = run.toolModeReported && reportedModes.every(v => v === o.toolMode || v === 'experience');
       run.durationMs = Date.now() - run.createdAt;
       run.status = aborted ? 'stopped' : 'done';
       const first = run.trials.find(t => t.raw && t.raw.meta && t.raw.meta.model);
@@ -414,7 +429,7 @@
 
   S.store = {
     state, DEFAULT_SETTINGS, PAGES, EVAL_TABS, opNames, kbCoverage, kbCtx, runs, viewRun, summary,
-    toast, go, applyTheme, checkHealth, loadOperators, syncKnowledgeFromApi, ask, cancelAsk, loadHistoryEntry, deleteHistory, clearHistory,
+    toast, go, applyTheme, checkHealth, loadOperators, syncKnowledgeFromApi, ask, cancelAsk, newSession, loadHistoryEntry, deleteHistory, clearHistory,
     runEvaluation, stopEvaluation, regrade, renameRun, deleteRun, exportRunJson, importRunJson, persistRun, init, idb, lsGet, lsSet,
     resetAllData: async () => { Object.keys(localStorage).filter(k => k.startsWith('sta.')).forEach(k => localStorage.removeItem(k)); await Promise.all([idb.clear('history'), idb.clear('runs')]).catch(() => {}); },
   };

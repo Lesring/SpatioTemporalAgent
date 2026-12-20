@@ -83,6 +83,7 @@
         if (!c.attempts) return '';
         return c.unresolved ? (c.resolved ? 'amber' : 'red') : 'green';
       },
+      sidShort() { return String(this.norm.meta.sessionId || '').slice(-8); },
     },
     methods: { ms: u.fmtMs, info: S.opInfo, modeLabel: mode => M.TOOL_MODE_LABELS[mode] || mode },
     template: `
@@ -90,6 +91,7 @@
         <div class="a-label"><ui-icon name="zap" :size="13"/> FINAL ANSWER<span v-if="mock" class="tag red sq">规则模拟 · 非真实模型</span></div>
         <div v-if="norm.answer" class="a-text" v-html="html"></div>
         <div v-else class="a-text muted">当前任务没有返回可展示的最终回答。</div>
+        <div v-if="norm.guard && norm.guard.blocked" class="notice amber mt-2"><ui-icon name="alert" :size="15"/><div class="small"><b>安全守卫拦截（{{ norm.guard.category }}）</b>：{{ norm.guard.reason }}。该请求未调用大模型。</div></div>
         <div v-if="norm.error" class="notice red mt-2"><ui-icon name="alert" :size="15"/><div class="pre">{{ norm.error }}</div></div>
         <div v-if="errInfo && (errInfo.hint || errInfo.errorType)" class="notice amber mt-2"><ui-icon name="alert" :size="15"/><div><div class="small"><b>{{ errInfo.errorType || errInfo.error || 'error_info' }}</b><span v-if="errInfo.errorSource"> · 来源 {{ errInfo.errorSource }}</span><span v-if="errInfo.handledBy"> · 处理方 {{ errInfo.handledBy }}</span><span v-if="errInfo.retryable !== null"> · 可重试 {{ errInfo.retryable ? '是' : '否' }}</span></div><div class="small pre" v-if="errInfo.hint">{{ errInfo.hint }}</div></div></div>
         <div class="meta-row">
@@ -100,7 +102,11 @@
           <span class="tag outline"><ui-icon name="tool" :size="12"/> {{ norm.toolSteps.length }} 次算子调用</span>
           <span class="tag" :class="corrTone" v-if="corr.attempts > 0"><ui-icon name="git" :size="12"/> 纠错 {{ corr.attempts }} 次（成功 {{ corr.resolved }}）</span>
           <span class="tag outline" v-if="norm.kbHits.length"><ui-icon name="book" :size="12"/> 命中 {{ norm.kbHits.length }} 条知识</span>
-          <span class="tag outline" v-if="norm.meta.toolMode">工具模式：{{ modeLabel(norm.meta.toolMode) }}</span>
+          <span class="tag outline" v-if="norm.meta.toolMode && norm.meta.toolMode !== 'experience'">工具模式：{{ modeLabel(norm.meta.toolMode) }}</span>
+          <span class="tag amber" v-if="norm.meta.maxCorrections !== null">最多纠错 {{ norm.meta.maxCorrections }} 次</span>
+          <span class="tag green" v-if="norm.meta.experienceHit" :title="norm.meta.experienceRule || '命中经验规则，跳过 LLM 工具循环'">经验快路径命中</span>
+          <span class="tag outline" v-if="norm.meta.sessionId">会话 {{ sidShort }} · {{ norm.meta.sessionTurns }} 轮</span>
+          <span class="tag amber" v-if="norm.guard && norm.guard.blocked">安全守卫：{{ norm.guard.category }}</span>
           <span class="tag outline" v-if="norm.meta.llmCallCount !== null">LLM 调用 {{ norm.meta.llmCallCount }} 次</span>
           <span class="tag outline" v-if="norm.meta.parallel && norm.meta.parallel.parallelBatches">同轮并行 {{ norm.meta.parallel.parallelBatches }} 批</span>
           <span class="tag amber" v-if="norm.meta.toolMode === 'batch_parallel' && (!norm.meta.parallel || !norm.meta.parallel.parallelBatches)">本题无同轮并行批次</span>

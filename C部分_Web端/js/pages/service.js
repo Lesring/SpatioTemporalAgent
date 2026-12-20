@@ -40,7 +40,7 @@
       async runCheck(full) {
         const sc = this.sc;
         if (sc.running) return;
-        if (full && !confirm('完整自检会向后端发送 4 条真实请求（空问题容错、单条问答与批量问答），将调用大模型并可能产生费用。继续？')) return;
+        if (full && !confirm('完整自检会向后端发送 3 条真实请求（单条问答 1 条 + 批量问答 2 条），将调用大模型并可能产生费用。继续？')) return;
         sc.running = true; sc.mode = full ? 'full' : 'basic'; sc.results = [];
         try { await S.selfcheck.run(full, r => { sc.results = r; }); sc.ts = Date.now(); } finally { sc.running = false; }
         const c = this.counts;
@@ -113,8 +113,8 @@
           </div></div>
         </div>
 
-        <div class="card" style="margin-top:16px"><div class="card-h"><div><div class="card-t"><ui-icon name="check" :size="16"/> 接口联调自检 <span class="tag blue">schema 1.0</span></div><div class="card-s">逐项核对前后端契约：字段 / 枚举 / id 对账 / 顺序 / 错误处理。「接口自检」不调用大模型，零成本；「完整自检」会发起 4 条真实请求（含空问题容错、单条与批量问答）。</div></div>
-          <div class="row"><button class="btn primary" :disabled="sc.running" @click="runCheck(false)"><span class="spin" v-if="sc.running && sc.mode==='basic'"></span><ui-icon v-else name="zap" :size="14"/>接口自检</button><button class="btn" :disabled="sc.running" @click="runCheck(true)" title="含 4 条真实请求（调用 LLM）"><span class="spin" v-if="sc.running && sc.mode==='full'"></span>完整自检</button></div></div>
+        <div class="card" style="margin-top:16px"><div class="card-h"><div><div class="card-t"><ui-icon name="check" :size="16"/> 接口联调自检 <span class="tag blue">schema 1.0</span></div><div class="card-s">逐项核对前后端契约：字段 / 枚举 / id 对账 / 顺序 / 错误处理。「接口自检」不调用大模型（空问题与提示注入由安全守卫拦截，同样零成本）；「完整自检」会发起 3 条真实请求（单条问答 1 条与批量问答 2 条）。</div></div>
+          <div class="row"><button class="btn primary" :disabled="sc.running" @click="runCheck(false)"><span class="spin" v-if="sc.running && sc.mode==='basic'"></span><ui-icon v-else name="zap" :size="14"/>接口自检</button><button class="btn" :disabled="sc.running" @click="runCheck(true)" title="含 3 条真实请求（调用 LLM）"><span class="spin" v-if="sc.running && sc.mode==='full'"></span>完整自检</button></div></div>
           <div class="card-b">
             <ui-empty v-if="!sc.results.length" icon="check" title="尚未运行自检" desc="部署或演示前先运行一次，能提前发现字段缺失、顺序错乱、状态码不符等问题。"/>
             <template v-else>
