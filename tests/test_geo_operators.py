@@ -51,6 +51,21 @@ class TestSpatialOperators(unittest.TestCase):
         self.assertTrue(result["success"])
         self.assertAlmostEqual(result["result"], 1067310.17, delta=1000)
 
+    def test_haversine_symmetry(self):
+        """数学性质：距离对称 d(A,B)=d(B,A)。"""
+        ab = call_operator(
+            "haversine_distance",
+            lat1=SHANGHAI[0], lon1=SHANGHAI[1],
+            lat2=BEIJING[0], lon2=BEIJING[1],
+        )
+        ba = call_operator(
+            "haversine_distance",
+            lat1=BEIJING[0], lon1=BEIJING[1],
+            lat2=SHANGHAI[0], lon2=SHANGHAI[1],
+        )
+        self.assertTrue(ab["success"] and ba["success"])
+        self.assertAlmostEqual(ab["result"], ba["result"], places=2)
+
     def test_haversine_rejects_invalid_latitude(self):
         result = call_operator(
             "haversine_distance", lat1=100, lon1=0, lat2=0, lon2=0
@@ -81,6 +96,29 @@ class TestSpatialOperators(unittest.TestCase):
             lat2=end["lat"], lon2=end["lon"],
         )
         self.assertAlmostEqual(check["result"], 1000, delta=1)
+
+    def test_destination_round_trip(self):
+        """数学性质：沿方位角走 d 再反向走 d，应回到起点附近。"""
+        out = call_operator(
+            "destination_point",
+            lat=SHANGHAI[0], lon=SHANGHAI[1],
+            distance_m=5000, bearing_deg=45,
+        )
+        self.assertTrue(out["success"])
+        end = out["result"]
+        back = call_operator(
+            "destination_point",
+            lat=end["lat"], lon=end["lon"],
+            distance_m=5000, bearing_deg=45 + 180,
+        )
+        self.assertTrue(back["success"])
+        home = back["result"]
+        err = call_operator(
+            "haversine_distance",
+            lat1=SHANGHAI[0], lon1=SHANGHAI[1],
+            lat2=home["lat"], lon2=home["lon"],
+        )
+        self.assertLess(err["result"], 5.0)  # 米级误差
 
     def test_destination_rejects_negative_distance(self):
         result = call_operator(
@@ -141,6 +179,17 @@ class TestSpatialOperators(unittest.TestCase):
         self.assertGreater(bbox["max_lat"], 31.23)
         self.assertLess(bbox["min_lon"], 121.47)
         self.assertGreater(bbox["max_lon"], 121.47)
+
+    def test_buffer_contains_center(self):
+        """数学性质：缓冲区 bbox 必须包含圆心。"""
+        lat, lon, r = 31.2304, 121.4737, 8000
+        result = call_operator("buffer_circle", lat=lat, lon=lon, radius_m=r)
+        self.assertTrue(result["success"])
+        bbox = result["result"]
+        self.assertLessEqual(bbox["min_lat"], lat)
+        self.assertGreaterEqual(bbox["max_lat"], lat)
+        self.assertLessEqual(bbox["min_lon"], lon)
+        self.assertGreaterEqual(bbox["max_lon"], lon)
 
     def test_buffer_rejects_negative_radius(self):
         result = call_operator("buffer_circle", lat=0, lon=0, radius_m=-100)

@@ -25,6 +25,8 @@ class _FakeExecutor:
         *,
         parallel_tools=None,
         tool_mode=None,
+        session_id=None,
+        use_experience=None,
     ) -> AgentResponse:
         mode = tool_mode or ("batch_parallel" if parallel_tools is not False else "step_serial")
         self.tool_modes.append(mode)
