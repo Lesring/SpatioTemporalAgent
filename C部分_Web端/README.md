@@ -49,7 +49,10 @@
 node tests/run_core_tests.js          # 核心逻辑单测 63 项（解析/判定/图表/知识库/报告/纠错指标/重试规范/守卫与歧义用例/会话、经验与数值一致性）
 node tests/integration_live.js        # 对着正在运行的后端（或规则模拟后端）做契约与流程集成测试
 python tests/browser_smoke.py         # Playwright 浏览器冒烟 28 项（需 pip install playwright；含经验快路径、上下文复用、历史会话分组与可视化沿用）
+node tests/run_t7_matrix.js --base-url http://127.0.0.1:8000   # T7 横向对比（100 条 × normal/rag_off/correction_off/pure_llm；消耗真实 LLM 额度）
 ```
+
+`run_t7_matrix.js` 默认读取 `reports/final/testsets/c_default_100.json`，可用 `--limit` 和 `--configs` 做小规模预演。
 
 ## 目录
 

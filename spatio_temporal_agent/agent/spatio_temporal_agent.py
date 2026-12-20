@@ -114,17 +114,33 @@ class SpatioTemporalAgent:
         history_messages: Optional[list[dict]] = None,
         session_hint: str = "",
         use_experience: Optional[bool] = None,
+        use_knowledge: bool = True,
+        use_tools: bool = True,
+        max_corrections: Optional[int] = None,
     ) -> dict:
         """处理用户输入，返回完整执行结果。
 
         tool_mode 为本次请求选择的调度策略。parallel_tools 保留为旧调用方兼容参数。
         history_messages / session_hint：多轮记忆（T8），省略时与旧行为一致。
         use_experience：经验快路径（T9）；None 时读环境变量 AGENT_EXPERIENCE_PATH（默认关）。
+        use_knowledge / use_tools / max_corrections：仅供消融实验；默认值等价于正常路径。
 
         返回 dict：
         - answer / tool_calls_made / kb_context / kb_hits
         - parallel_stats: 各轮并行执行统计汇总
         """
+        mode = resolve_tool_mode(tool_mode, parallel_tools, self.parallel_tools)
+        effective_corrections = (
+            self.max_corrections if max_corrections is None else max(0, int(max_corrections))
+        )
+        if not use_tools:
+            return self._ask_pure_llm(
+                user_input,
+                mode,
+                history_messages=history_messages,
+                session_hint=session_hint,
+            )
+
         # T9：可选经验快路径（默认关闭）；命中则跳过 LLM 工具循环
         if use_experience is not False:
             from .experience import experience_enabled
@@ -141,19 +157,29 @@ class SpatioTemporalAgent:
                     # 不直接把失败话术当最终答案，回退到 LLM 工具循环再判断一次。
                     exp = None
                 if exp is not None:
-                    kb_hits = self.kb.search(user_input)
-                    kb_context = self.kb.build_context(user_input)
+                    if use_knowledge:
+                        kb_hits = self.kb.search(user_input)
+                        kb_context = self.kb.build_context(user_input)
+                    else:
+                        kb_hits, kb_context = [], ""
                     exp["kb_hits"] = kb_hits
                     exp["kb_context"] = kb_context
                     return exp
 
-        mode = resolve_tool_mode(tool_mode, parallel_tools, self.parallel_tools)
         parallel_enabled = mode == "batch_parallel"
         step_serial = mode == "step_serial"
-        kb_hits = self.kb.search(user_input)
-        kb_context = self.kb.build_context(user_input)
+        if use_knowledge:
+            kb_hits = self.kb.search(user_input)
+            kb_context = self.kb.build_context(user_input)
+        else:
+            kb_hits, kb_context = [], ""
 
-        system_prompt = self._build_system_prompt(kb_context, mode, session_hint=session_hint)
+        system_prompt = self._build_system_prompt(
+            kb_context,
+            mode,
+            session_hint=session_hint,
+            max_corrections=effective_corrections,
+        )
         messages: list[dict] = [
             {"role": "system", "content": system_prompt},
         ]
@@ -295,15 +321,40 @@ class SpatioTemporalAgent:
             packed["experience_formula"] = experience_formula or []
         return packed
 
-    def _error_guidance(self) -> str:
+    def _ask_pure_llm(
+        self,
+        user_input: str,
+        tool_mode: str,
+        *,
+        history_messages: Optional[list[dict]] = None,
+        session_hint: str = "",
+    ) -> dict:
+        """消融实验：纯 LLM baseline，不提供工具、不检索知识库、不走经验路径。"""
+        system_prompt = (
+            "你是一名时空地理计算助手。当前是纯 LLM 基线模式：不能调用任何工具，也不能使用知识库。"
+            "请仅依据已有知识直接回答；无法确定时请如实说明，不要编造坐标或数值。"
+        )
+        if session_hint:
+            system_prompt += self._session_block(session_hint)
+        messages: list[dict] = [{"role": "system", "content": system_prompt}]
+        if history_messages:
+            messages.extend(history_messages)
+        messages.append({"role": "user", "content": user_input})
+        resp = self.llm.chat(messages, tools=None)
+        msg = resp.get("message") or {}
+        answer = _strip_tool_call_artifacts(msg.get("content") or "")
+        return self._pack(answer, [], "", [], [], tool_mode, 1, 0, experience_hit=False)
+
+    def _error_guidance(self, max_corrections: Optional[int] = None) -> str:
         """按 max_corrections 生成纠错规则，避免提示词与评测口径不一致。"""
+        limit = self.max_corrections if max_corrections is None else max(0, int(max_corrections))
         guidance = _ERROR_GUIDANCE
-        if self.max_corrections == 0:
+        if limit == 0:
             return guidance.replace("最多按 `hint` 修正一次", "失败后不要重试")
-        if self.max_corrections != 1:
+        if limit != 1:
             return guidance.replace(
                 "最多按 `hint` 修正一次",
-                f"最多按 `hint` 修正 {self.max_corrections} 次",
+                f"最多按 `hint` 修正 {limit} 次",
             )
         return guidance
 
@@ -312,6 +363,7 @@ class SpatioTemporalAgent:
         kb_context: str,
         tool_mode: str = "batch_parallel",
         session_hint: str = "",
+        max_corrections: Optional[int] = None,
     ) -> str:
         tool_mode_rule = (
             """2. **并行工具模式**：若多个工具调用彼此无数据依赖（例如同时 resolve 多个不同地名，
@@ -332,7 +384,7 @@ class SpatioTemporalAgent:
 {kb_context}
 
 错误处理规范（必须遵守，来源：AGENT.md）：
-{self._error_guidance()}
+{self._error_guidance(max_corrections)}
 
 执行规则：
 1. 若用户只给了地名（如"上海""北京""黄山"）而没有坐标，

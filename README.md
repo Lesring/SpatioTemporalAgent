@@ -64,6 +64,20 @@ python benchmark_tool_modes.py
 完整结果保存为带时间戳的 JSON 和 CSV，默认放在 `reports/`。最快模式只在三种模式都成功的题目上比较；
 遇到接近的耗时会按 `--tie-tolerance-ms` 计为并列。若后端使用 `mock` 模型，报告会提示结果仅供联调。
 
+## 评测脚本与固定测试集
+
+固定测试集保存在 `reports/final/testsets/`（C 端 100 条主测试集、16 条检索探针、30 条工具模式用例、9 条经验模板探针）。
+
+- **T2 主评测**：C 端「批量评测」默认使用 100 条内置测试集，跑完导出 HTML / Markdown / 原始 JSON 到 `reports/final/`。
+- **T6 检索对比**：`python tools/compare_retrieval.py`，输出 `reports/final/t6_retrieval_compare.md/.json`。
+- **T9 经验对比**：`python tools/compare_experience.py`，输出 `reports/final/t9_experience_compare.md/.json`。
+- **T7 横向对比**：先启动真实后端，再运行：
+  ```bash
+  node C部分_Web端/tests/run_t7_matrix.js --base-url http://127.0.0.1:8000
+  ```
+  默认对 100 条测试集依次跑 normal / rag_off / correction_off / pure_llm 四个配置；可用 `--limit 5 --configs normal,rag_off` 先小规模验证。结果写入 `reports/final/t7_matrix.md/.json` 和各配置原始响应。
+  三种工具模式仍由 `benchmark_tool_modes.py` 的 30 条专项基准覆盖（已有真实数据可直接引用）。
+
 ## 目录概览
 
 ```
@@ -74,7 +88,7 @@ python benchmark_tool_modes.py
 ├── docs/operators.md           # 16 个算子的输入输出、算法与失败情形
 ├── examples/response_example.json
 ├── reports/                    # 并行效率与工具模式基准的落盘结果
-├── tests/                      # 97 个离线单测（算子、地理编码并发与数学性质、A-B 联调、错误契约、安全守卫、会话记忆、经验快路径与语料校验）
+├── tests/                      # 100 个离线单测（算子、地理编码并发与数学性质、A-B 联调、错误契约、安全守卫、会话记忆、经验快路径、实验开关与语料校验）
 └── spatio_temporal_agent/      # 主代码包（A 算子/知识库 + B Agent/API）
 ```
 

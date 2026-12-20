@@ -121,6 +121,12 @@ Base URL：`http://<host>:8000`
 直接执行算子链、不调用 LLM；有多轮历史时快路径自动让位给 LLM，避免模板误吞追问。
 经验快路径只处理纯地名的固定句式，并要求模板覆盖整句（允许“是多少 / 并用公里表示”等简单尾缀）；含坐标/经纬度、地名与坐标混用、模板之外的额外任务内容或算子执行失败时会回退 LLM。
 
+实验/消融开关（可选，默认行为不变，仅用于 T7 对比实验）：
+
+- `X-Agent-Knowledge: 1|0`：是否使用知识库上下文（关闭即 RAG off）
+- `X-Agent-Pure-LLM: 1`：纯 LLM baseline（无工具、无知识库、无经验路径）
+- `X-Agent-Max-Corrections: N`：覆盖本次请求的 `llm` 类错误最大修正次数（非负整数）
+
 **响应（固定结构）：**
 
 ```json
@@ -257,6 +263,9 @@ Base URL：`http://<host>:8000`
 | Header | `X-Agent-Tool-Mode` | 选择 `step_serial` / `batch_serial` / `batch_parallel` |
 | Header | `X-Agent-Parallel-Tools` | 旧版兼容：`false` → `step_serial`，`true` → `batch_parallel` |
 | Header | `X-Agent-Experience-Path` | 按请求强制开/关经验快路径：`1` / `0` |
+| Header | `X-Agent-Knowledge` | 实验开关：`1` / `0` 开/关知识库上下文 |
+| Header | `X-Agent-Pure-LLM` | 实验开关：`1` 纯 LLM baseline（无工具、无知识库） |
+| Header | `X-Agent-Max-Corrections` | 实验覆盖：本次最大修正次数（非负整数） |
 
 `GET /v1/knowledge` 响应示例：`{"schema_version":"1.0","count":22,"items":[...]}`。
 `items` 来自服务当前使用的 `KnowledgeBase` 实例，包含原始知识条目字段；该接口只读，不修改知识库。

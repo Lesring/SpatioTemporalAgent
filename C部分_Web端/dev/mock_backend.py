@@ -334,6 +334,16 @@ class RuleLLM:
         query = [m["content"] for m in messages if m["role"] == "user"][-1]
         results = [json.loads(m["content"]) for m in messages if m["role"] == "tool"]
         done = sum(1 for m in messages if m["role"] == "assistant" and m.get("tool_calls"))
+        if tools is None:
+            # 纯 LLM baseline（T7）：没有工具可用，只能给出无法计算的说明
+            return {
+                "message": {
+                    "role": "assistant",
+                    "content": "（规则模拟纯 LLM baseline）当前模式不提供任何工具，无法完成需要算子计算的时空任务。",
+                },
+                "tool_calls": [],
+                "raw": {},
+            }
         prog = build_program(query)
         mode = self._mode(query)
         system_prompt = next((m.get("content", "") for m in messages if m["role"] == "system"), "")

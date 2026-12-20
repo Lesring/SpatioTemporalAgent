@@ -181,6 +181,7 @@ python3 -m spatio_temporal_agent.api.server
 - 请求体 `session_id`：多轮记忆，后端保存最近 N 轮问答并注入 LLM
 - 请求头 `X-Agent-Experience-Path: 1|0`：按请求强制开/关经验快路径
 - 响应 `meta.experience_hit` / `meta.session_id` / `meta.session_turns`：可选观测字段
+- 实验/消融请求头：`X-Agent-Knowledge: 1|0`（RAG 开关）、`X-Agent-Pure-LLM: 1`（纯 LLM baseline）、`X-Agent-Max-Corrections: N`（单次最大修正次数覆盖）；默认缺省时行为不变
 
 经验快路径只处理“纯地名”的 4 类固定句式，并要求模板覆盖整句（只允许“是多少 / 并用公里表示”等简单尾缀）；地名槽位若包含数字/括号/经纬度标记、模板之外还有额外任务内容、多个意图同时命中，或规则命中后算子执行失败，都会自动回退 LLM，不会把模板解析失败直接当作最终回答。
 

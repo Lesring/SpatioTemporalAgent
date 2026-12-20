@@ -81,6 +81,9 @@ class TaskExecutor:
         tool_mode: Optional[str] = None,
         session_id: Optional[str] = None,
         use_experience: Optional[bool] = None,
+        use_knowledge: Optional[bool] = None,
+        use_tools: Optional[bool] = None,
+        max_corrections: Optional[int] = None,
     ) -> AgentResponse:
         """执行单条任务，永远返回结构完整的 AgentResponse。
 
@@ -89,6 +92,14 @@ class TaskExecutor:
         """
         started = time.perf_counter()
         mode = resolve_tool_mode(tool_mode, parallel_tools, self.agent.parallel_tools)
+        effective_tools = True if use_tools is None else bool(use_tools)
+        effective_knowledge = True if use_knowledge is None else bool(use_knowledge)
+        if not effective_tools:
+            effective_knowledge = False
+            use_experience = False
+        effective_corrections = (
+            self.max_corrections if max_corrections is None else max(0, int(max_corrections))
+        )
         self._stats["total"] += 1
         q = (query or "").strip()
         rid = str(request_id or "").strip() or "anonymous"
@@ -122,8 +133,13 @@ class TaskExecutor:
                 history_messages=history or None,
                 session_hint=hint,
                 use_experience=use_experience,
+                use_knowledge=effective_knowledge,
+                use_tools=effective_tools,
+                max_corrections=effective_corrections,
             )
-            response = self._build_response(rid, raw, started, session_id=sid)
+            response = self._build_response(
+                rid, raw, started, session_id=sid, max_corrections=effective_corrections
+            )
             if sid:
                 self.sessions.append(
                     sid,
@@ -213,6 +229,7 @@ class TaskExecutor:
         raw: dict[str, Any],
         started: float,
         session_id: Optional[str] = None,
+        max_corrections: Optional[int] = None,
     ) -> AgentResponse:
         elapsed = (time.perf_counter() - started) * 1000
         tool_calls = raw.get("tool_calls_made") or []
@@ -302,7 +319,9 @@ class TaskExecutor:
             "tool_call_count": len(tool_calls),
             "llm_call_count": int(raw.get("llm_call_count") or 0),
             "tool_mode": raw.get("tool_mode") or "",
-            "max_corrections": self.max_corrections,
+            "max_corrections": (
+                self.max_corrections if max_corrections is None else max(0, int(max_corrections))
+            ),
             "operator_names": [tc.get("operator") for tc in tool_calls],
             "parallel": raw.get("parallel_stats") or {},
             "serial_tool_calls_trimmed": int(raw.get("serial_tool_calls_trimmed") or 0),

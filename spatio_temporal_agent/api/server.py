@@ -71,7 +71,7 @@ def _resolve_config_path() -> Path:
     return Path(__file__).resolve().parent.parent / "config.json"
 
 
-def _parse_optional_bool(raw: Optional[str]) -> Optional[bool]:
+def _parse_optional_bool(raw: Optional[str], label: str = "X-Agent-Experience-Path") -> Optional[bool]:
     if raw is None:
         return None
     v = raw.strip().lower()
@@ -81,8 +81,20 @@ def _parse_optional_bool(raw: Optional[str]) -> Optional[bool]:
         return False
     raise HTTPException(
         status_code=400,
-        detail="X-Agent-Experience-Path 应为 1/true 或 0/false",
+        detail=f"{label} 应为 1/true 或 0/false",
     )
+
+
+def _parse_optional_int(raw: Optional[str], label: str) -> Optional[int]:
+    if raw is None:
+        return None
+    try:
+        value = int(raw.strip())
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"{label} 应为非负整数") from exc
+    if value < 0:
+        raise HTTPException(status_code=400, detail=f"{label} 应为非负整数")
+    return value
 
 
 def _request_tool_mode(
@@ -234,16 +246,46 @@ def create_app(
             alias="X-Agent-Experience-Path",
             description="可选：1/true 强制开启经验快路径，0/false 强制关闭；省略则跟环境变量 AGENT_EXPERIENCE_PATH",
         ),
+        knowledge: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Knowledge",
+            description="可选实验开关：1/true 使用知识库上下文（默认），0/false 关闭 RAG",
+        ),
+        pure_llm: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Pure-LLM",
+            description="可选实验开关：1/true 纯 LLM 基线（无工具、无知识库、无经验路径）",
+        ),
+        max_corrections_header: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Max-Corrections",
+            description="可选实验覆盖：本次请求的 llm 类错误最多修正次数（非负整数）",
+        ),
     ) -> dict:
         ex = _exec()
         mode = _request_tool_mode(ex, tool_mode, parallel_tools)
         use_exp = _parse_optional_bool(experience_path)
+        use_knowledge = _parse_optional_bool(knowledge, "X-Agent-Knowledge")
+        pure = _parse_optional_bool(pure_llm, "X-Agent-Pure-LLM")
+        max_corrections = _parse_optional_int(
+            max_corrections_header, "X-Agent-Max-Corrections"
+        )
+        extra: dict = {}
+        if use_knowledge is not None:
+            extra["use_knowledge"] = use_knowledge
+        if pure is not None:
+            extra["use_tools"] = not pure
+            if pure:
+                use_exp = False
+        if max_corrections is not None:
+            extra["max_corrections"] = max_corrections
         result = ex.run(
             body.id,
             body.query,
             tool_mode=mode,
             session_id=body.session_id,
             use_experience=use_exp,
+            **extra,
         )
         return result.to_dict()
 
@@ -265,6 +307,21 @@ def create_app(
             alias="X-Agent-Experience-Path",
             description="可选：对本批强制开/关经验快路径",
         ),
+        knowledge: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Knowledge",
+            description="可选实验开关：对本批关闭/开启知识库上下文",
+        ),
+        pure_llm: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Pure-LLM",
+            description="可选实验开关：对本批启用纯 LLM 基线",
+        ),
+        max_corrections_header: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Max-Corrections",
+            description="可选实验覆盖：对本批覆盖最大修正次数",
+        ),
     ) -> dict:
         if len(body.items) > _MAX_BATCH_SIZE:
             raise HTTPException(
@@ -275,6 +332,20 @@ def create_app(
         ex = _exec()
         mode = _request_tool_mode(ex, tool_mode, parallel_tools)
         use_exp = _parse_optional_bool(experience_path)
+        use_knowledge = _parse_optional_bool(knowledge, "X-Agent-Knowledge")
+        pure = _parse_optional_bool(pure_llm, "X-Agent-Pure-LLM")
+        max_corrections = _parse_optional_int(
+            max_corrections_header, "X-Agent-Max-Corrections"
+        )
+        extra: dict = {}
+        if use_knowledge is not None:
+            extra["use_knowledge"] = use_knowledge
+        if pure is not None:
+            extra["use_tools"] = not pure
+            if pure:
+                use_exp = False
+        if max_corrections is not None:
+            extra["max_corrections"] = max_corrections
 
         # 校验 id 唯一
         ids = [it.id for it in body.items]
@@ -289,6 +360,7 @@ def create_app(
                 tool_mode=mode,
                 session_id=it.session_id,
                 use_experience=use_exp,
+                **extra,
             ): it.id
             for it in body.items
         }
