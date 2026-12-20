@@ -216,6 +216,44 @@ def _plan_bearing(match: re.Match[str]) -> Optional[ExperiencePlan]:
 
 _DIR_ALT = "|".join(sorted(_DIRECTION_BEARING.keys(), key=len, reverse=True))
 
+_RULE_INTENTS = {
+    "distance_ab": "distance",
+    "bearing_ab": "bearing",
+    "buffer_around_place": "buffer",
+    "destination_from_place": "destination",
+}
+
+_INTENT_PATTERNS = {
+    "distance": re.compile(r"距离|相距|多远"),
+    "bearing": re.compile(r"方位角|方位|方向角"),
+    "buffer": re.compile(r"缓冲区|缓冲范围|缓冲"),
+    "destination": re.compile(r"终点|向.{0,6}?(?:走|行进|移动)"),
+    "time": re.compile(
+        r"时区|时间|几点|日期|小时|分钟|间隔|多久|换算|重采样|筛选|时差|时间戳"
+    ),
+    "other": re.compile(
+        r"多边形|面积|周长|长度|最近|质心|重叠|边界框|是否在|内部|坐标|经纬度"
+    ),
+}
+
+_COMPOUND_MARKERS = re.compile(
+    r"另外|以及|同时|然后|接着|顺便|并且|还有|再算|再求|再帮我"
+)
+
+
+def _looks_compound(query: str, plan: ExperiencePlan) -> bool:
+    """判断整句是否还包含其他任务意图；复合问题交给 LLM 拆解。"""
+    q = query or ""
+    if _COMPOUND_MARKERS.search(q):
+        return True
+    if len(re.findall(r"[？?]", q)) > 1:
+        return True
+    own = _RULE_INTENTS.get(plan.rule_id, "")
+    return any(
+        intent != own and pattern.search(q)
+        for intent, pattern in _INTENT_PATTERNS.items()
+    )
+
 RULES: list[ExperienceRule] = [
     ExperienceRule(
         id="distance_ab",
@@ -272,7 +310,10 @@ def match_experience(query: str) -> Optional[ExperiencePlan]:
         if plan is not None:
             plans.append(plan)
     # 同时命中多条规则说明可能是复合问题（如“距离和方位角”），交给 LLM 拆解。
-    return plans[0] if len(plans) == 1 else None
+    if len(plans) != 1:
+        return None
+    # 只命中了经验路径的一种意图，但整句还含有时间/其他空间任务，同样交给 LLM。
+    return None if _looks_compound(q, plans[0]) else plans[0]
 
 
 def execute_experience_plan(plan: ExperiencePlan) -> dict[str, Any]:
