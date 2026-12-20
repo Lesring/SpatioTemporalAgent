@@ -130,6 +130,27 @@ with sync_playwright() as p:
         page.click(".composer button:text-is('跟随服务端')")
         assert page.evaluate("JSON.parse(localStorage.getItem('sta.settings')).experienceMode") == "auto"
 
+    @step("问答：多轮会话中未调用算子 → 轨迹与答案卡片标注上下文复用")
+    def _():
+        page.goto(base + "#/ask")
+        page.wait_for_selector(".composer")
+        page.check(".composer input[type=checkbox]")
+        q = "你好，你能做什么？"
+        page.fill("textarea.textarea", q)
+        page.click("button:has-text('运行 Agent')")
+        page.wait_for_function("document.querySelector('.meta-row') && document.querySelector('.meta-row').innerText.includes('1 轮')", timeout=40000)
+        page.wait_for_selector(".meta-row:has-text('未调用算子 · LLM 直接回答')", timeout=10000)
+        page.fill("textarea.textarea", q)
+        page.click("button:has-text('运行 Agent')")
+        page.wait_for_function("document.querySelector('.meta-row') && document.querySelector('.meta-row').innerText.includes('2 轮')", timeout=40000)
+        page.wait_for_selector(".meta-row:has-text('可能复用会话上下文')", timeout=10000)
+        page.wait_for_function("document.querySelectorAll('.step-card').length === 2", timeout=15000)
+        page.wait_for_selector("text=检测到会话上下文", timeout=10000)
+        assert page.locator(".step-card:has-text('LLM 第 1 次')").count() == 1, "无算子直答应保留 LLM 第 1 次标记"
+        shot("00_ask_no_tools")
+        page.click(".composer button:text-is('新会话')")
+        page.uncheck(".composer input[type=checkbox]")
+
     @step("问答：距离任务 → 回答 / 地图 / 轨迹")
     def _():
         page.fill("textarea.textarea", "计算上海到北京的球面距离，并用公里表示。")

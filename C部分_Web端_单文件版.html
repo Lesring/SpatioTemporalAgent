@@ -4680,6 +4680,8 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
         if (!c.attempts) return '';
         return c.unresolved ? (c.resolved ? 'amber' : 'red') : 'green';
       },
+      noTools() { return this.norm.success === true && this.norm.meta.experienceHit !== true && this.norm.toolSteps.length === 0; },
+      reusedContext() { return this.noTools && this.norm.meta.sessionTurns > 1; },
       sidShort() { return String(this.norm.meta.sessionId || '').slice(-8); },
     },
     methods: { ms: u.fmtMs, info: S.opInfo, modeLabel: mode => M.TOOL_MODE_LABELS[mode] || mode },
@@ -4704,6 +4706,8 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           <span class="tag green" v-if="norm.meta.experienceHit" :title="norm.meta.experienceRule || '命中经验规则，跳过 LLM 工具循环'">经验快路径命中</span>
           <span class="tag outline" v-if="norm.meta.sessionId">会话 {{ sidShort }} · {{ norm.meta.sessionTurns }} 轮</span>
           <span class="tag amber" v-if="norm.guard && norm.guard.blocked">安全守卫：{{ norm.guard.category }}</span>
+          <span class="tag amber" v-if="noTools">未调用算子 · LLM 直接回答</span>
+          <span class="tag amber" v-if="reusedContext" title="响应未包含 tool_call 步骤，但检测到会话历史">可能复用会话上下文</span>
           <span class="tag outline" v-if="norm.meta.llmCallCount !== null">LLM 调用 {{ norm.meta.llmCallCount }} 次</span>
           <span class="tag outline" v-if="norm.meta.parallel && norm.meta.parallel.parallelBatches">同轮并行 {{ norm.meta.parallel.parallelBatches }} 批</span>
           <span class="tag amber" v-if="norm.meta.toolMode === 'batch_parallel' && (!norm.meta.parallel || !norm.meta.parallel.parallelBatches)">本题无同轮并行批次</span>
@@ -4738,6 +4742,8 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
       },
       issues() { return M.validate(this.norm.raw); },
       issueErr() { return this.issues.filter(i => i.level === 'error').length; },
+      noTools() { return this.norm.success === true && this.norm.meta.experienceHit !== true && this.norm.toolSteps.length === 0; },
+      hasContext() { return this.noTools && this.norm.meta.sessionTurns > 1; },
       corrections() { return Array.isArray(this.norm.corrections) ? this.norm.corrections : []; },
       corrRetry() {
         const m = {};
@@ -4792,6 +4798,15 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           </div>
         </div>
         <div class="card-b">
+          <div v-if="noTools" class="notice amber mb-2">
+            <ui-icon name="alert" :size="15"/>
+            <div v-if="hasContext">
+              <b>本次未调用任何算子</b>：回答由 LLM 直接生成。检测到会话上下文（共 {{ norm.meta.sessionTurns }} 轮），模型可能直接复用了上一轮结果；如果需要重新计算，请点「新会话」或关闭多轮会话后重试。
+            </div>
+            <div v-else>
+              <b>本次未调用任何算子</b>：回答由 LLM 直接生成，没有经过算子计算。
+            </div>
+          </div>
           <div v-if="norm.meta.experienceHit" class="notice blue mb-2">
             <ui-icon name="zap" :size="15"/>
             <div>
