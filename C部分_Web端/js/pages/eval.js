@@ -33,7 +33,7 @@
     template: `
       <section class="page">
         <div class="page-head">
-          <div><div class="eyebrow">Evaluation Lab</div><h1>批量评测</h1><p class="sub">建立测试集 → 批量运行 → 自动判定「算子选择 / 地名解析 / 业务流程」→ 失败归因与改进建议 → 一键生成可提交的评测报告。</p></div>
+          <div><div class="eyebrow">Evaluation Lab</div><h1>批量评测</h1><p class="sub">建立测试集 → 批量运行 → 自动判定「算子选择 / 地名解析 / 业务流程」→ 失败归因与改进建议 → 一键生成评测报告。</p></div>
           <div class="actions"><span class="tag blue">核心指标：知识库完整度 · 业务流程准确率</span></div>
         </div>
         <div class="seg" style="margin-bottom:16px">

@@ -20,10 +20,10 @@
         const cov = S.store.kbCoverage.value, cases = this.st.testset.filter(c => c.enabled).length, sc = this.st.selfcheck;
         const fail = sum ? sum.total - sum.pass : 0;
         return [
-          { s: realAsk.length ? 'ok' : hist.length ? 'warn' : 'todo', t: '真实模型问答跑通：自然语言 → 任务流程 → 输出结果', d: realAsk.length ? `已有 ${realAsk.length} 次真实问答成功` : hist.length ? '目前只有规则模拟记录，请连接真实后端服务后再演示' : '到「智能问答」运行一个问题', go: ['ask'] },
-          { s: sum && sum.total >= 10 ? 'ok' : sum ? 'warn' : 'todo', t: '真实数据评测与指标结果', d: sum ? `最近一次真实评测：流程准确率 ${u.fmtPct(sum.kpi.flow.rate)}（${sum.pass}/${sum.total}）${sum.total < 10 ? '，用例偏少' : ''}` : runs.length ? '目前只有规则模拟的评测，请连接真实后端服务再运行一次' : '到「批量评测」运行一次', go: ['eval', 'run'] },
-          { s: sum ? 'ok' : 'todo', t: '失败 / 错漏案例分析', d: sum ? (fail ? `已归类 ${fail} 条失败，见「失败分析」` : '本轮无失败；建议补充更难的边界用例') : '需要先有评测结果', go: ['eval', 'failures'] },
-          { s: sum ? 'ok' : 'todo', t: '改进计划', d: sum ? '「失败分析」页可复制评测结论摘要与改进建议（自动生成，请人工复核）' : '需要先有评测结果', go: ['eval', 'failures'] },
+          { s: realAsk.length ? 'ok' : hist.length ? 'warn' : 'todo', t: '真实模型问答：自然语言 → 任务流程 → 输出结果', d: realAsk.length ? `已有 ${realAsk.length} 次真实问答成功` : hist.length ? '目前只有规则模拟记录，请连接真实后端服务后再演示' : '到「智能问答」运行一个问题', go: ['ask'] },
+          { s: sum && sum.total >= 10 ? 'ok' : sum ? 'warn' : 'todo', t: '真实模型评测与指标结果', d: sum ? `最近一次真实评测：流程准确率 ${u.fmtPct(sum.kpi.flow.rate)}（${sum.pass}/${sum.total}）${sum.total < 10 ? '，用例偏少' : ''}` : runs.length ? '目前只有规则模拟的评测，请连接真实后端服务再运行一次' : '到「批量评测」运行一次', go: ['eval', 'run'] },
+          { s: sum ? 'ok' : 'todo', t: '失败 / 错漏案例分析', d: sum ? (fail ? `已归类 ${fail} 条失败，见「失败分析」` : '本轮未发现失败用例') : '需要先有评测结果', go: ['eval', 'failures'] },
+          { s: sum ? 'ok' : 'todo', t: '改进计划', d: sum ? '「失败分析」页可复制评测结论摘要与改进建议（自动生成）' : '需要先有评测结果', go: ['eval', 'failures'] },
           { s: cov.rate >= 0.8 ? 'ok' : 'warn', t: '领域知识库完整度', d: `覆盖率 ${u.fmtPct(cov.rate)}（${cov.coveredCount}/${cov.total}）${cov.rate < 0.8 ? '，请补充缺口条目' : ''}`, go: ['kb'] },
           { s: cases >= 30 ? 'ok' : 'warn', t: '测试集规模与覆盖', d: `当前启用 ${cases} 条（内置 ${S.testset.DEFAULT.length} 条，覆盖全部 16 个算子）`, go: ['eval', 'testset'] },
           { s: sc.ts ? (S.selfcheck.summarize(sc.results).fail ? 'warn' : 'ok') : 'todo', t: '接口联调自检', d: sc.ts ? `${u.fmtAgo(sc.ts)}运行过` : '到「服务与联调」运行一次', go: ['service'] },
@@ -58,7 +58,7 @@
           <details class="fold" open><summary>提示「无法连接后端服务」/ CORS？</summary><p class="small muted">确认后端服务已启动、地址端口正确（跨设备用局域网 IP）；后端默认已允许任意来源跨域。若仍失败，请查看浏览器控制台的具体报错。</p></details>
           <details class="fold"><summary>三种工具模式有什么区别？</summary><p class="small muted">前端通过 <code>X-Agent-Tool-Mode</code> 按请求选择策略。逐步串行：每轮一个工具、回传后再问 LLM；同轮串行：无依赖工具同轮返回，由后端逐个执行；同轮并行：无依赖工具同轮返回并发执行。后两种提示词相同，可比较工具调度开销；轨迹与报告会记录 LLM 调用次数和实际模式。</p></details>
           <details class="fold"><summary>批量评测很慢或出现 429？</summary><p class="small muted">LLM 接口有速率限制。建议用「批量」模式（由后端的线程池统一限流），后端将 <code>AGENT_MAX_WORKERS</code> 设为 2–4；失败用例会被归为「执行器异常」，可单独重跑。</p></details>
-          <details class="fold"><summary>规则模拟模式的数据能写进报告吗？</summary><p class="small muted">不能。模型名带 <code>mock</code> 前缀的评测会在看板、报告中被醒目标注为模拟数据，仅用于功能演示。</p></details>
+          <details class="fold"><summary>规则模拟模式的数据会作为正式评测结果吗？</summary><p class="small muted">不会。模型名带 <code>mock</code> 前缀的评测会在看板和报告中醒目标注为模拟数据，仅用于功能演示。</p></details>
           <details class="fold"><summary>地图显示「Access blocked」/ 空白？</summary><p class="small muted">这是地图瓦片服务（如 OpenStreetMap）拒绝了请求，常见于双击 file:// 打开或共享出口 IP。默认「自动」底图已避开 OSM；若仍异常，点地图右上角的下拉框换一个底图（高德 / Esri / 离线经纬网）。</p></details>
           <details class="fold"><summary>怎么写一条好的测试用例？</summary><p class="small muted">必填：ID、问题、期望算子（<code>a|b</code> 表示任一即可，勾选「按顺序」检查依赖顺序）。可选：期望地名、关键参数（如 <code>radius_m=5000</code>）、禁用算子（缺参 / 闲聊不应盲算）、回答关键词（应追问 / 说明能力边界）。</p></details>
           <details class="fold"><summary>数据保存在哪里？</summary><p class="small muted">全部在浏览器本地（localStorage + IndexedDB）。换电脑或清缓存前，请在「服务与联调」导出备份，或在评测报告页导出原始记录 JSON。</p></details>

@@ -3503,14 +3503,14 @@ code{font-family:Consolas,monospace;background:#eef1f8;border-radius:4px;padding
   function midterm({ run, summary: sum, kbCov }) {
     const k = sum.kpi;
     const lines = [];
-    lines.push(`**模型跑通情况**：使用模型 ${(sum.models || [run.model]).filter(Boolean).join(' / ') || '未知'} 在 ${sum.total} 条测试任务上完成端到端运行（自然语言 → 知识检索 → 算子调用 → 回答）；接口成功 ${frac(k.api)}，流程完成 ${sum.status.completed} 条、部分完成 ${sum.status.partial} 条、执行失败 ${sum.status.failed + sum.status.error} 条。`);
+    lines.push(`**模型执行情况**：使用模型 ${(sum.models || [run.model]).filter(Boolean).join(' / ') || '未知'} 在 ${sum.total} 条测试任务上完成端到端运行（自然语言 → 知识检索 → 算子调用 → 回答）；接口成功 ${frac(k.api)}，流程完成 ${sum.status.completed} 条、部分完成 ${sum.status.partial} 条、执行失败 ${sum.status.failed + sum.status.error} 条。`);
     lines.push(`**核心指标**：业务流程准确率 ${pct(k.flow)}（${frac(k.flow)}）；算子选择准确率 ${pct(k.op)}（${frac(k.op)}）；地名解析率 ${pct(k.place)}（${frac(k.place)}）；${kbCov ? `知识库覆盖率 ${u.fmtPct(kbCov.rate)}（${kbCov.coveredCount}/${kbCov.total}，缺口：${kbCov.rows.filter(r => !r.covered).map(r => r.key).slice(0, 8).join('、') || '无'}）；` : ''}平均耗时 ${u.fmtMs(sum.latency.mean)}。`);
     const fails = sum.failures.slice().sort((a, b) => b.count - a.count);
     lines.push(fails.length
       ? `**失败分析**：失败 ${sum.total - sum.pass} 条，主要原因：${fails.slice(0, 4).map(f => `${f.label} ${f.count} 条`).join('；')}。`
-      : '**失败分析**：本轮没有失败用例（仍建议补充更难的边界用例）。');
+      : '**失败分析**：本轮未发现失败用例。');
     const sg = suggestionList(sum);
-    lines.push(sg.length ? `**改进计划**：${sg.slice(0, 4).map((s, i) => `${i + 1}）${s.label}：${s.fix}`).join(' ')}` : '**改进计划**：扩充测试集（复合任务、歧义地名、缺参追问），并补齐知识库缺口条目。');
+    lines.push(sg.length ? `**改进计划**：${sg.slice(0, 4).map((s, i) => `${i + 1}）${s.label}：${s.fix}`).join(' ')}` : '**改进计划**：本轮未发现需要专项改进的失败或告警类型。');
     return { lines, md: lines.map(l => '- ' + l).join('\n') };
   }
 
@@ -5618,7 +5618,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
             <div class="notice red mb-2" v-if="!online" style="margin-bottom:14px"><ui-icon name="alert" :size="15"/><div class="small">后端服务当前不可用（{{ st.conn.status }}）。<a href="#/service">去检查连接 →</a></div></div>
             <div class="notice mock mb-2" v-else-if="mock" style="margin-bottom:14px"><ui-icon name="alert" :size="15"/><div class="small">当前连接的是<b>规则模拟模式（{{ st.conn.health.model }}）</b>：结果仅用于功能演示，报告中会标注为模拟数据。</div></div>
             <div class="field"><label class="label">评测名称</label><input class="input" v-model="label" :placeholder="defaultLabel"><div class="hint">建议写明模型 / 配置，例如「deepseek-chat + 知识库」，便于之后做对比实验。</div></div>
-            <div class="field"><label class="label">备注（会写入报告）</label><input class="input" v-model="note" placeholder="例如：知识库 22 条；本地地名词典 142 条"></div>
+            <div class="field"><label class="label">备注（随报告导出）</label><input class="input" v-model="note" placeholder="例如：知识库 22 条；本地地名词典 142 条"></div>
             <div class="field"><label class="label">请求方式</label>
               <div class="seg"><button :class="{active: cfg.mode==='batch'}" @click="cfg.mode='batch'">批量 /v1/ask/batch（推荐）</button><button :class="{active: cfg.mode==='single'}" @click="cfg.mode='single'">逐条 /v1/ask</button></div>
               <div class="hint" v-if="cfg.mode==='batch'">由后端的线程池并发执行并统一限流；响应按 id 校验。以「批」为单位刷新进度。</div>
@@ -5629,7 +5629,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
                 <button :disabled="ev.running" :class="{active: cfg.toolMode==='batch_serial'}" @click="cfg.toolMode='batch_serial'">同轮串行</button>
                 <button :disabled="ev.running" :class="{active: cfg.toolMode==='batch_parallel'}" @click="cfg.toolMode='batch_parallel'">同轮并行</button>
               </div>
-              <div class="hint">逐步串行每轮一个工具；同轮串行把无依赖工具合批后逐个执行；同轮并行把无依赖工具合批并发执行。模式会写入评测记录与报告。</div></div>
+              <div class="hint">逐步串行每轮一个工具；同轮串行把无依赖工具合批后逐个执行；同轮并行把无依赖工具合批并发执行。模式会记录在评测记录和报告中。</div></div>
             <div class="field"><label class="label">经验快路径</label>
               <div class="seg">
                 <button :disabled="ev.running" :class="{active: cfg.experienceMode==='auto'}" @click="cfg.experienceMode='auto'">跟随服务端</button>
@@ -5696,7 +5696,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
         if (v != null && v.trim()) S.store.renameRun(this.run, v.trim());
       },
       note() {
-        const v = prompt('备注（会写入报告）', this.run.note || '');
+        const v = prompt('备注（随报告导出）', this.run.note || '');
         if (v != null) S.store.renameRun(this.run, this.run.label, v);
       },
       regrade() {
@@ -5720,7 +5720,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           <span class="tag red" v-if="mock">模拟数据</span>
           <span class="right row" style="gap:4px"><button class="btn ghost sm" @click="rename"><ui-icon name="edit" :size="13"/>重命名</button><button class="btn ghost sm" @click="note" title="编辑备注"><ui-icon name="file" :size="13"/>备注</button><button class="btn ghost sm" @click="regrade" title="用当前测试集的期望重新判定这次的原始响应"><ui-icon name="refresh" :size="13"/>重新判定</button><button class="btn ghost sm" @click="exportJson"><ui-icon name="download" :size="13"/>导出</button><button class="btn ghost sm danger" @click="del"><ui-icon name="trash" :size="13"/></button></span>
         </div>
-        <div class="notice mock" v-if="mock" style="margin-bottom:14px"><ui-icon name="alert" :size="16"/><div>这次评测来自规则模拟模式（模型名带 mock 前缀）：仅用于功能演示，请勿把这些数据当作真实模型的评测结果写入报告。</div></div>
+        <div class="notice mock" v-if="mock" style="margin-bottom:14px"><ui-icon name="alert" :size="16"/><div>这次评测来自规则模拟模式（模型名带 mock 前缀）：仅用于功能演示，不代表真实模型的评测结果。</div></div>
         <div class="small muted" v-if="run.note" style="margin:-6px 0 14px"><ui-icon name="file" :size="13"/> {{ run.note }}</div>
       </div>`,
   };
@@ -5777,7 +5777,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
         if (worstOp) out.push({ icon: 'tool', tone: 'violet', text: `算子 ${worstOp.op} 被期望 ${worstOp.expected} 次，实际漏选 ${worstOp.expected - worstOp.hit} 次（命中率 ${u.fmtPct(worstOp.hit / worstOp.expected)}）。` });
         const top = s.failures.slice().sort((a, b) => b.count - a.count)[0];
         if (top) out.push({ icon: 'alert', tone: 'red', text: `最主要的失败原因是「${top.label}」：${top.count} 条，占失败用例的 ${u.fmtPct(top.count / Math.max(1, s.total - s.pass), 0)}。` });
-        else out.push({ icon: 'check', tone: 'green', text: '本轮没有失败用例，建议补充更难的边界用例以检验鲁棒性。' });
+        else out.push({ icon: 'check', tone: 'green', text: '本轮未发现失败用例。' });
         const slow = s.tes.filter(t => t.ok).sort((a, b) => b.latencyMs - a.latencyMs)[0];
         if (slow) out.push({ icon: 'clock', tone: '', text: `最慢的用例是 ${slow.key}（${u.fmtMs(slow.latencyMs)}，${slow.toolCount} 次算子调用）；平均 ${u.fmtMs(s.latency.mean)}，P95 ${u.fmtMs(s.latency.p95)}。` });
         const gaps = this.kbCov.rows.filter(r => !r.covered).length;
@@ -6038,7 +6038,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           const r = te.reasons.filter(x => x.level === 'fail');
           return `- **${te.key}**（${te.category}）${te.query}\n  - 期望调用链：${S.report.expectOf(te)}；实际：${S.report.chainOf(te)}\n  - 原因：${r.map(x => `${E.FAIL[x.key].label}（${x.detail}）`).join('；')}\n  - 改进：${r.length ? E.FAIL[r[0].key].fix : ''}`;
         }).join('\n');
-        this.copy(md || '（本轮没有失败用例）', '已复制失败案例（Markdown）');
+        this.copy(md || '（本轮未发现失败用例）', '已复制失败案例（Markdown）');
       },
     },
     template: `
@@ -6047,7 +6047,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
         <run-bar/>
         <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start">
           <div class="card"><div class="card-h"><div><div class="card-t"><ui-icon name="alert" :size="16"/> 失败类型分布</div><div class="card-s">每个失败用例只按「主因」计一次（优先级见右侧列表顺序）</div></div></div><div class="card-b"><ui-chart :svg="donut"/></div></div>
-          <div class="card accent"><div class="card-h"><div><div class="card-t"><ui-icon name="award" :size="16"/> 评测结论摘要（可直接写入报告）</div><div class="card-s">覆盖：真实数据跑通情况 · 指标结果 · 失败分析 · 改进计划</div></div><button class="btn sm" @click="copyMid"><ui-icon name="copy" :size="13"/>复制</button></div>
+          <div class="card accent"><div class="card-h"><div><div class="card-t"><ui-icon name="award" :size="16"/> 评测结论摘要</div><div class="card-s">覆盖：评测执行情况 · 指标结果 · 失败分析 · 改进计划</div></div><button class="btn sm" @click="copyMid"><ui-icon name="copy" :size="13"/>复制</button></div>
             <div class="card-b"><div class="row top" v-for="(l, i) in mid.lines" :key="i" style="padding:5px 0"><span class="tag blue sq">{{ i + 1 }}</span>            <div class="small" v-html="midHtml[i]"></div></div></div></div>
         </div>
 
@@ -6063,7 +6063,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
             <div class="card"><div class="card-b">
               <div class="row"><span class="tag" :style="{background: cur.color + '22', color: cur.color}">{{ cur.label }}</span><span class="tag outline">涉及 {{ cur.any }} 条</span></div>
               <p class="mt-2">{{ cur.desc }}</p>
-              <div class="notice blue"><ui-icon name="zap" :size="15"/><div><b>改进建议（自动生成，仅供参考）</b><div class="small">{{ cur.fix }}</div></div></div>
+              <div class="notice blue"><ui-icon name="zap" :size="15"/><div><b>改进建议（自动生成）</b><div class="small">{{ cur.fix }}</div></div></div>
             </div></div>
             <div class="tbl-wrap"><table class="tbl">
               <thead><tr><th>ID</th><th>问题</th><th>期望调用链 / 实际调用链</th><th>详情</th></tr></thead>
@@ -6265,7 +6265,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
             <button class="btn ghost" @click="copyMd"><ui-icon name="copy" :size="14"/>复制 Markdown</button>
             <label class="check right"><input type="checkbox" v-model="includeKb"> 报告包含知识库完整度</label>
           </div>
-          <div class="hint mt-2">报告自带样式与内嵌图表，是一个可独立分发的单文件；其中的「改进建议」根据失败类型自动生成，仅供参考，请结合实际情况审阅后使用。</div>
+          <div class="hint mt-2">报告包含样式与内嵌图表，可保存为独立文件；「改进建议」根据失败类型自动生成，供参考。</div>
         </div></div>
         <div class="notice mock" v-if="mock"><ui-icon name="alert" :size="16"/><div>该评测为规则模拟模式：导出的报告顶部会带醒目的「模拟数据」警示，不代表真实模型的结果。</div></div>
 
@@ -6277,7 +6277,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           </div>
         </div>
 
-        <div class="card"><div class="card-h"><div><div class="card-t"><ui-icon name="chart" :size="16"/> 实验图表导出</div><div class="card-s">白底、内联样式，可直接插入文档或演示文稿；PNG 为 2 倍清晰度</div></div></div>
+          <div class="card"><div class="card-h"><div><div class="card-t"><ui-icon name="chart" :size="16"/> 实验图表导出</div><div class="card-s">白底、内联样式，适用于文档或演示文稿；PNG 为 2 倍清晰度</div></div></div>
           <div class="card-b"><div class="charts-grid">
             <div class="card soft" v-for="f in figures" :key="f.key" style="padding:14px"><div class="row between" style="margin-bottom:8px"><b>{{ f.title }}</b><span class="row"><button class="btn sm" @click="saveSvg(f)">SVG</button><button class="btn sm" :disabled="busy===f.key" @click="savePng(f)"><span class="spin" v-if="busy===f.key"></span>PNG</button></span></div><ui-chart :svg="f.svg"/></div>
           </div></div></div>
@@ -6322,7 +6322,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
     template: `
       <section class="page">
         <div class="page-head">
-          <div><div class="eyebrow">Evaluation Lab</div><h1>批量评测</h1><p class="sub">建立测试集 → 批量运行 → 自动判定「算子选择 / 地名解析 / 业务流程」→ 失败归因与改进建议 → 一键生成可提交的评测报告。</p></div>
+          <div><div class="eyebrow">Evaluation Lab</div><h1>批量评测</h1><p class="sub">建立测试集 → 批量运行 → 自动判定「算子选择 / 地名解析 / 业务流程」→ 失败归因与改进建议 → 一键生成评测报告。</p></div>
           <div class="actions"><span class="tag blue">核心指标：知识库完整度 · 业务流程准确率</span></div>
         </div>
         <div class="seg" style="margin-bottom:16px">
@@ -6824,10 +6824,10 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
         const cov = S.store.kbCoverage.value, cases = this.st.testset.filter(c => c.enabled).length, sc = this.st.selfcheck;
         const fail = sum ? sum.total - sum.pass : 0;
         return [
-          { s: realAsk.length ? 'ok' : hist.length ? 'warn' : 'todo', t: '真实模型问答跑通：自然语言 → 任务流程 → 输出结果', d: realAsk.length ? `已有 ${realAsk.length} 次真实问答成功` : hist.length ? '目前只有规则模拟记录，请连接真实后端服务后再演示' : '到「智能问答」运行一个问题', go: ['ask'] },
-          { s: sum && sum.total >= 10 ? 'ok' : sum ? 'warn' : 'todo', t: '真实数据评测与指标结果', d: sum ? `最近一次真实评测：流程准确率 ${u.fmtPct(sum.kpi.flow.rate)}（${sum.pass}/${sum.total}）${sum.total < 10 ? '，用例偏少' : ''}` : runs.length ? '目前只有规则模拟的评测，请连接真实后端服务再运行一次' : '到「批量评测」运行一次', go: ['eval', 'run'] },
-          { s: sum ? 'ok' : 'todo', t: '失败 / 错漏案例分析', d: sum ? (fail ? `已归类 ${fail} 条失败，见「失败分析」` : '本轮无失败；建议补充更难的边界用例') : '需要先有评测结果', go: ['eval', 'failures'] },
-          { s: sum ? 'ok' : 'todo', t: '改进计划', d: sum ? '「失败分析」页可复制评测结论摘要与改进建议（自动生成，请人工复核）' : '需要先有评测结果', go: ['eval', 'failures'] },
+          { s: realAsk.length ? 'ok' : hist.length ? 'warn' : 'todo', t: '真实模型问答：自然语言 → 任务流程 → 输出结果', d: realAsk.length ? `已有 ${realAsk.length} 次真实问答成功` : hist.length ? '目前只有规则模拟记录，请连接真实后端服务后再演示' : '到「智能问答」运行一个问题', go: ['ask'] },
+          { s: sum && sum.total >= 10 ? 'ok' : sum ? 'warn' : 'todo', t: '真实模型评测与指标结果', d: sum ? `最近一次真实评测：流程准确率 ${u.fmtPct(sum.kpi.flow.rate)}（${sum.pass}/${sum.total}）${sum.total < 10 ? '，用例偏少' : ''}` : runs.length ? '目前只有规则模拟的评测，请连接真实后端服务再运行一次' : '到「批量评测」运行一次', go: ['eval', 'run'] },
+          { s: sum ? 'ok' : 'todo', t: '失败 / 错漏案例分析', d: sum ? (fail ? `已归类 ${fail} 条失败，见「失败分析」` : '本轮未发现失败用例') : '需要先有评测结果', go: ['eval', 'failures'] },
+          { s: sum ? 'ok' : 'todo', t: '改进计划', d: sum ? '「失败分析」页可复制评测结论摘要与改进建议（自动生成）' : '需要先有评测结果', go: ['eval', 'failures'] },
           { s: cov.rate >= 0.8 ? 'ok' : 'warn', t: '领域知识库完整度', d: `覆盖率 ${u.fmtPct(cov.rate)}（${cov.coveredCount}/${cov.total}）${cov.rate < 0.8 ? '，请补充缺口条目' : ''}`, go: ['kb'] },
           { s: cases >= 30 ? 'ok' : 'warn', t: '测试集规模与覆盖', d: `当前启用 ${cases} 条（内置 ${S.testset.DEFAULT.length} 条，覆盖全部 16 个算子）`, go: ['eval', 'testset'] },
           { s: sc.ts ? (S.selfcheck.summarize(sc.results).fail ? 'warn' : 'ok') : 'todo', t: '接口联调自检', d: sc.ts ? `${u.fmtAgo(sc.ts)}运行过` : '到「服务与联调」运行一次', go: ['service'] },
@@ -6862,7 +6862,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           <details class="fold" open><summary>提示「无法连接后端服务」/ CORS？</summary><p class="small muted">确认后端服务已启动、地址端口正确（跨设备用局域网 IP）；后端默认已允许任意来源跨域。若仍失败，请查看浏览器控制台的具体报错。</p></details>
           <details class="fold"><summary>三种工具模式有什么区别？</summary><p class="small muted">前端通过 <code>X-Agent-Tool-Mode</code> 按请求选择策略。逐步串行：每轮一个工具、回传后再问 LLM；同轮串行：无依赖工具同轮返回，由后端逐个执行；同轮并行：无依赖工具同轮返回并发执行。后两种提示词相同，可比较工具调度开销；轨迹与报告会记录 LLM 调用次数和实际模式。</p></details>
           <details class="fold"><summary>批量评测很慢或出现 429？</summary><p class="small muted">LLM 接口有速率限制。建议用「批量」模式（由后端的线程池统一限流），后端将 <code>AGENT_MAX_WORKERS</code> 设为 2–4；失败用例会被归为「执行器异常」，可单独重跑。</p></details>
-          <details class="fold"><summary>规则模拟模式的数据能写进报告吗？</summary><p class="small muted">不能。模型名带 <code>mock</code> 前缀的评测会在看板、报告中被醒目标注为模拟数据，仅用于功能演示。</p></details>
+          <details class="fold"><summary>规则模拟模式的数据会作为正式评测结果吗？</summary><p class="small muted">不会。模型名带 <code>mock</code> 前缀的评测会在看板和报告中醒目标注为模拟数据，仅用于功能演示。</p></details>
           <details class="fold"><summary>地图显示「Access blocked」/ 空白？</summary><p class="small muted">这是地图瓦片服务（如 OpenStreetMap）拒绝了请求，常见于双击 file:// 打开或共享出口 IP。默认「自动」底图已避开 OSM；若仍异常，点地图右上角的下拉框换一个底图（高德 / Esri / 离线经纬网）。</p></details>
           <details class="fold"><summary>怎么写一条好的测试用例？</summary><p class="small muted">必填：ID、问题、期望算子（<code>a|b</code> 表示任一即可，勾选「按顺序」检查依赖顺序）。可选：期望地名、关键参数（如 <code>radius_m=5000</code>）、禁用算子（缺参 / 闲聊不应盲算）、回答关键词（应追问 / 说明能力边界）。</p></details>
           <details class="fold"><summary>数据保存在哪里？</summary><p class="small muted">全部在浏览器本地（localStorage + IndexedDB）。换电脑或清缓存前，请在「服务与联调」导出备份，或在评测报告页导出原始记录 JSON。</p></details>

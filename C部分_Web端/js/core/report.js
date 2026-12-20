@@ -71,14 +71,14 @@ code{font-family:Consolas,monospace;background:#eef1f8;border-radius:4px;padding
   function midterm({ run, summary: sum, kbCov }) {
     const k = sum.kpi;
     const lines = [];
-    lines.push(`**模型跑通情况**：使用模型 ${(sum.models || [run.model]).filter(Boolean).join(' / ') || '未知'} 在 ${sum.total} 条测试任务上完成端到端运行（自然语言 → 知识检索 → 算子调用 → 回答）；接口成功 ${frac(k.api)}，流程完成 ${sum.status.completed} 条、部分完成 ${sum.status.partial} 条、执行失败 ${sum.status.failed + sum.status.error} 条。`);
+    lines.push(`**模型执行情况**：使用模型 ${(sum.models || [run.model]).filter(Boolean).join(' / ') || '未知'} 在 ${sum.total} 条测试任务上完成端到端运行（自然语言 → 知识检索 → 算子调用 → 回答）；接口成功 ${frac(k.api)}，流程完成 ${sum.status.completed} 条、部分完成 ${sum.status.partial} 条、执行失败 ${sum.status.failed + sum.status.error} 条。`);
     lines.push(`**核心指标**：业务流程准确率 ${pct(k.flow)}（${frac(k.flow)}）；算子选择准确率 ${pct(k.op)}（${frac(k.op)}）；地名解析率 ${pct(k.place)}（${frac(k.place)}）；${kbCov ? `知识库覆盖率 ${u.fmtPct(kbCov.rate)}（${kbCov.coveredCount}/${kbCov.total}，缺口：${kbCov.rows.filter(r => !r.covered).map(r => r.key).slice(0, 8).join('、') || '无'}）；` : ''}平均耗时 ${u.fmtMs(sum.latency.mean)}。`);
     const fails = sum.failures.slice().sort((a, b) => b.count - a.count);
     lines.push(fails.length
       ? `**失败分析**：失败 ${sum.total - sum.pass} 条，主要原因：${fails.slice(0, 4).map(f => `${f.label} ${f.count} 条`).join('；')}。`
-      : '**失败分析**：本轮没有失败用例（仍建议补充更难的边界用例）。');
+      : '**失败分析**：本轮未发现失败用例。');
     const sg = suggestionList(sum);
-    lines.push(sg.length ? `**改进计划**：${sg.slice(0, 4).map((s, i) => `${i + 1}）${s.label}：${s.fix}`).join(' ')}` : '**改进计划**：扩充测试集（复合任务、歧义地名、缺参追问），并补齐知识库缺口条目。');
+    lines.push(sg.length ? `**改进计划**：${sg.slice(0, 4).map((s, i) => `${i + 1}）${s.label}：${s.fix}`).join(' ')}` : '**改进计划**：本轮未发现需要专项改进的失败或告警类型。');
     return { lines, md: lines.map(l => '- ' + l).join('\n') };
   }
 

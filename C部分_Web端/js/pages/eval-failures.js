@@ -47,7 +47,7 @@
           const r = te.reasons.filter(x => x.level === 'fail');
           return `- **${te.key}**（${te.category}）${te.query}\n  - 期望调用链：${S.report.expectOf(te)}；实际：${S.report.chainOf(te)}\n  - 原因：${r.map(x => `${E.FAIL[x.key].label}（${x.detail}）`).join('；')}\n  - 改进：${r.length ? E.FAIL[r[0].key].fix : ''}`;
         }).join('\n');
-        this.copy(md || '（本轮没有失败用例）', '已复制失败案例（Markdown）');
+        this.copy(md || '（本轮未发现失败用例）', '已复制失败案例（Markdown）');
       },
     },
     template: `
@@ -56,7 +56,7 @@
         <run-bar/>
         <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start">
           <div class="card"><div class="card-h"><div><div class="card-t"><ui-icon name="alert" :size="16"/> 失败类型分布</div><div class="card-s">每个失败用例只按「主因」计一次（优先级见右侧列表顺序）</div></div></div><div class="card-b"><ui-chart :svg="donut"/></div></div>
-          <div class="card accent"><div class="card-h"><div><div class="card-t"><ui-icon name="award" :size="16"/> 评测结论摘要（可直接写入报告）</div><div class="card-s">覆盖：真实数据跑通情况 · 指标结果 · 失败分析 · 改进计划</div></div><button class="btn sm" @click="copyMid"><ui-icon name="copy" :size="13"/>复制</button></div>
+          <div class="card accent"><div class="card-h"><div><div class="card-t"><ui-icon name="award" :size="16"/> 评测结论摘要</div><div class="card-s">覆盖：评测执行情况 · 指标结果 · 失败分析 · 改进计划</div></div><button class="btn sm" @click="copyMid"><ui-icon name="copy" :size="13"/>复制</button></div>
             <div class="card-b"><div class="row top" v-for="(l, i) in mid.lines" :key="i" style="padding:5px 0"><span class="tag blue sq">{{ i + 1 }}</span>            <div class="small" v-html="midHtml[i]"></div></div></div></div>
         </div>
 
@@ -72,7 +72,7 @@
             <div class="card"><div class="card-b">
               <div class="row"><span class="tag" :style="{background: cur.color + '22', color: cur.color}">{{ cur.label }}</span><span class="tag outline">涉及 {{ cur.any }} 条</span></div>
               <p class="mt-2">{{ cur.desc }}</p>
-              <div class="notice blue"><ui-icon name="zap" :size="15"/><div><b>改进建议（自动生成，仅供参考）</b><div class="small">{{ cur.fix }}</div></div></div>
+              <div class="notice blue"><ui-icon name="zap" :size="15"/><div><b>改进建议（自动生成）</b><div class="small">{{ cur.fix }}</div></div></div>
             </div></div>
             <div class="tbl-wrap"><table class="tbl">
               <thead><tr><th>ID</th><th>问题</th><th>期望调用链 / 实际调用链</th><th>详情</th></tr></thead>

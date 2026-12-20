@@ -67,7 +67,7 @@
             <button class="btn ghost" @click="copyMd"><ui-icon name="copy" :size="14"/>复制 Markdown</button>
             <label class="check right"><input type="checkbox" v-model="includeKb"> 报告包含知识库完整度</label>
           </div>
-          <div class="hint mt-2">报告自带样式与内嵌图表，是一个可独立分发的单文件；其中的「改进建议」根据失败类型自动生成，仅供参考，请结合实际情况审阅后使用。</div>
+          <div class="hint mt-2">报告包含样式与内嵌图表，可保存为独立文件；「改进建议」根据失败类型自动生成，供参考。</div>
         </div></div>
         <div class="notice mock" v-if="mock"><ui-icon name="alert" :size="16"/><div>该评测为规则模拟模式：导出的报告顶部会带醒目的「模拟数据」警示，不代表真实模型的结果。</div></div>
 
@@ -79,7 +79,7 @@
           </div>
         </div>
 
-        <div class="card"><div class="card-h"><div><div class="card-t"><ui-icon name="chart" :size="16"/> 实验图表导出</div><div class="card-s">白底、内联样式，可直接插入文档或演示文稿；PNG 为 2 倍清晰度</div></div></div>
+          <div class="card"><div class="card-h"><div><div class="card-t"><ui-icon name="chart" :size="16"/> 实验图表导出</div><div class="card-s">白底、内联样式，适用于文档或演示文稿；PNG 为 2 倍清晰度</div></div></div>
           <div class="card-b"><div class="charts-grid">
             <div class="card soft" v-for="f in figures" :key="f.key" style="padding:14px"><div class="row between" style="margin-bottom:8px"><b>{{ f.title }}</b><span class="row"><button class="btn sm" @click="saveSvg(f)">SVG</button><button class="btn sm" :disabled="busy===f.key" @click="savePng(f)"><span class="spin" v-if="busy===f.key"></span>PNG</button></span></div><ui-chart :svg="f.svg"/></div>
           </div></div></div>

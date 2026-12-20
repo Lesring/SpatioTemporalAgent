@@ -65,7 +65,7 @@
             <div class="notice red mb-2" v-if="!online" style="margin-bottom:14px"><ui-icon name="alert" :size="15"/><div class="small">后端服务当前不可用（{{ st.conn.status }}）。<a href="#/service">去检查连接 →</a></div></div>
             <div class="notice mock mb-2" v-else-if="mock" style="margin-bottom:14px"><ui-icon name="alert" :size="15"/><div class="small">当前连接的是<b>规则模拟模式（{{ st.conn.health.model }}）</b>：结果仅用于功能演示，报告中会标注为模拟数据。</div></div>
             <div class="field"><label class="label">评测名称</label><input class="input" v-model="label" :placeholder="defaultLabel"><div class="hint">建议写明模型 / 配置，例如「deepseek-chat + 知识库」，便于之后做对比实验。</div></div>
-            <div class="field"><label class="label">备注（会写入报告）</label><input class="input" v-model="note" placeholder="例如：知识库 22 条；本地地名词典 142 条"></div>
+            <div class="field"><label class="label">备注（随报告导出）</label><input class="input" v-model="note" placeholder="例如：知识库 22 条；本地地名词典 142 条"></div>
             <div class="field"><label class="label">请求方式</label>
               <div class="seg"><button :class="{active: cfg.mode==='batch'}" @click="cfg.mode='batch'">批量 /v1/ask/batch（推荐）</button><button :class="{active: cfg.mode==='single'}" @click="cfg.mode='single'">逐条 /v1/ask</button></div>
               <div class="hint" v-if="cfg.mode==='batch'">由后端的线程池并发执行并统一限流；响应按 id 校验。以「批」为单位刷新进度。</div>
@@ -76,7 +76,7 @@
                 <button :disabled="ev.running" :class="{active: cfg.toolMode==='batch_serial'}" @click="cfg.toolMode='batch_serial'">同轮串行</button>
                 <button :disabled="ev.running" :class="{active: cfg.toolMode==='batch_parallel'}" @click="cfg.toolMode='batch_parallel'">同轮并行</button>
               </div>
-              <div class="hint">逐步串行每轮一个工具；同轮串行把无依赖工具合批后逐个执行；同轮并行把无依赖工具合批并发执行。模式会写入评测记录与报告。</div></div>
+              <div class="hint">逐步串行每轮一个工具；同轮串行把无依赖工具合批后逐个执行；同轮并行把无依赖工具合批并发执行。模式会记录在评测记录和报告中。</div></div>
             <div class="field"><label class="label">经验快路径</label>
               <div class="seg">
                 <button :disabled="ev.running" :class="{active: cfg.experienceMode==='auto'}" @click="cfg.experienceMode='auto'">跟随服务端</button>

@@ -21,7 +21,7 @@
         if (v != null && v.trim()) S.store.renameRun(this.run, v.trim());
       },
       note() {
-        const v = prompt('备注（会写入报告）', this.run.note || '');
+        const v = prompt('备注（随报告导出）', this.run.note || '');
         if (v != null) S.store.renameRun(this.run, this.run.label, v);
       },
       regrade() {
@@ -45,7 +45,7 @@
           <span class="tag red" v-if="mock">模拟数据</span>
           <span class="right row" style="gap:4px"><button class="btn ghost sm" @click="rename"><ui-icon name="edit" :size="13"/>重命名</button><button class="btn ghost sm" @click="note" title="编辑备注"><ui-icon name="file" :size="13"/>备注</button><button class="btn ghost sm" @click="regrade" title="用当前测试集的期望重新判定这次的原始响应"><ui-icon name="refresh" :size="13"/>重新判定</button><button class="btn ghost sm" @click="exportJson"><ui-icon name="download" :size="13"/>导出</button><button class="btn ghost sm danger" @click="del"><ui-icon name="trash" :size="13"/></button></span>
         </div>
-        <div class="notice mock" v-if="mock" style="margin-bottom:14px"><ui-icon name="alert" :size="16"/><div>这次评测来自规则模拟模式（模型名带 mock 前缀）：仅用于功能演示，请勿把这些数据当作真实模型的评测结果写入报告。</div></div>
+        <div class="notice mock" v-if="mock" style="margin-bottom:14px"><ui-icon name="alert" :size="16"/><div>这次评测来自规则模拟模式（模型名带 mock 前缀）：仅用于功能演示，不代表真实模型的评测结果。</div></div>
         <div class="small muted" v-if="run.note" style="margin:-6px 0 14px"><ui-icon name="file" :size="13"/> {{ run.note }}</div>
       </div>`,
   };
@@ -102,7 +102,7 @@
         if (worstOp) out.push({ icon: 'tool', tone: 'violet', text: `算子 ${worstOp.op} 被期望 ${worstOp.expected} 次，实际漏选 ${worstOp.expected - worstOp.hit} 次（命中率 ${u.fmtPct(worstOp.hit / worstOp.expected)}）。` });
         const top = s.failures.slice().sort((a, b) => b.count - a.count)[0];
         if (top) out.push({ icon: 'alert', tone: 'red', text: `最主要的失败原因是「${top.label}」：${top.count} 条，占失败用例的 ${u.fmtPct(top.count / Math.max(1, s.total - s.pass), 0)}。` });
-        else out.push({ icon: 'check', tone: 'green', text: '本轮没有失败用例，建议补充更难的边界用例以检验鲁棒性。' });
+        else out.push({ icon: 'check', tone: 'green', text: '本轮未发现失败用例。' });
         const slow = s.tes.filter(t => t.ok).sort((a, b) => b.latencyMs - a.latencyMs)[0];
         if (slow) out.push({ icon: 'clock', tone: '', text: `最慢的用例是 ${slow.key}（${u.fmtMs(slow.latencyMs)}，${slow.toolCount} 次算子调用）；平均 ${u.fmtMs(s.latency.mean)}，P95 ${u.fmtMs(s.latency.p95)}。` });
         const gaps = this.kbCov.rows.filter(r => !r.covered).length;

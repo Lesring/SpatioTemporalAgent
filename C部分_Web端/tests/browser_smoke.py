@@ -250,6 +250,9 @@ with sync_playwright() as p:
     @step("评测：失败分析 / 对比 / 报告 / 测试集")
     def _():
         page.goto(base + "#/eval/failures"); page.wait_for_selector(".checklist, .hist-item, .empty"); shot("05_failures")
+        body = page.inner_text("body")
+        assert "可直接写入报告" not in body, "失败分析页仍出现面向报告写作的提示语"
+        assert "模型跑通情况" not in body, "失败分析页仍使用不正式的执行情况表述"
         page.goto(base + "#/eval/report"); page.wait_for_selector("iframe.rep-frame"); page.wait_for_selector(".charts-grid svg"); shot("06_report")
         page.goto(base + "#/eval/compare"); page.wait_for_selector(".tbl"); shot("07_compare")
         page.goto(base + "#/eval/testset"); page.wait_for_selector(".tbl tbody tr"); shot("08_testset")
