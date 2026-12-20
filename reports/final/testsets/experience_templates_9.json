@@ -1,0 +1,54 @@
+{
+  "name": "T9 experience template probes",
+  "purpose": "Check experience fast-path hit/miss and operator chain; 7 templates + 2 controls",
+  "count": 9,
+  "needsLLM": false,
+  "source": "spatio_temporal_agent/benchmark_experience.py CASES",
+  "cases": [
+    {
+      "id": "EXP-01",
+      "query": "计算上海到北京的距离",
+      "expectedHit": true
+    },
+    {
+      "id": "EXP-02",
+      "query": "上海到杭州的距离",
+      "expectedHit": true
+    },
+    {
+      "id": "EXP-03",
+      "query": "从杭州出发向正北走5公里",
+      "expectedHit": true
+    },
+    {
+      "id": "EXP-04",
+      "query": "从上海出发向正东走10公里",
+      "expectedHit": true
+    },
+    {
+      "id": "EXP-05",
+      "query": "以武汉为中心半径8000米的缓冲区",
+      "expectedHit": true
+    },
+    {
+      "id": "EXP-06",
+      "query": "以上海为中心半径5000米的缓冲区",
+      "expectedHit": true
+    },
+    {
+      "id": "EXP-07",
+      "query": "从上海看北京的方位角",
+      "expectedHit": true
+    },
+    {
+      "id": "EXP-08",
+      "query": "半径改成8000",
+      "expectedHit": false
+    },
+    {
+      "id": "EXP-09",
+      "query": "今天天气怎么样",
+      "expectedHit": false
+    }
+  ]
+}

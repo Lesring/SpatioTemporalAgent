@@ -1,0 +1,23 @@
+{
+  "generatedAt": "2026-12-20",
+  "sourceCommit": "0971bae",
+  "directory": "reports/final/testsets",
+  "files": {
+    "c_default_100.json": {
+      "bytes": 65246,
+      "sha256": "2139a079cd220fbb7e9c079e1518fe6c6c4157ed01a9bf9d699b52e966d5baaf"
+    },
+    "retrieval_probes_16.json": {
+      "bytes": 3124,
+      "sha256": "7bd463bdb4b326fb1d151eedec461f19a54f555443f6f45bdbd518f805b9f2b2"
+    },
+    "tool_mode_cases_30.json": {
+      "bytes": 10502,
+      "sha256": "5420545991c38a79a5bf9b646973d09094ee92a0d5aa53e64b852376e1657803"
+    },
+    "experience_templates_9.json": {
+      "bytes": 1312,
+      "sha256": "0af90b81f11a9b4a08a2c8866ae2c095c0b2bf5d7cf1728e70be54eb37508f90"
+    }
+  }
+}
