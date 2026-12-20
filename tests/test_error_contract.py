@@ -387,7 +387,7 @@ class TestErrorCaseCorpus(unittest.TestCase):
 
     def test_error_cases_well_formed(self):
         cases = json.loads((_DATA_DIR / "error_cases.json").read_text(encoding="utf-8"))
-        self.assertGreaterEqual(len(cases), 12)
+        self.assertGreaterEqual(len(cases), 16)
         ids = set()
         for c in cases:
             for key in ("id", "query", "error_type", "expected_action", "expected_contains"):
@@ -399,12 +399,20 @@ class TestErrorCaseCorpus(unittest.TestCase):
             self.assertTrue(c["expected_contains"], c["id"])
         # 纠错规范的关键边界都在语料里有对应条目
         types = {c["error_type"] for c in cases}
-        for needed in ("ambiguous_place", "missing_parameter", "invalid_parameter", "unsupported_intent"):
+        for needed in (
+            "ambiguous_place",
+            "missing_parameter",
+            "invalid_parameter",
+            "unsupported_intent",
+            "prompt_injection",
+            "unauthorized_request",
+            "invalid_input",
+        ):
             self.assertIn(needed, types)
 
     def test_normal_cases_well_formed(self):
         cases = json.loads((_DATA_DIR / "normal_cases.json").read_text(encoding="utf-8"))
-        self.assertGreaterEqual(len(cases), 3)
+        self.assertGreaterEqual(len(cases), 4)
         for c in cases:
             self.assertEqual(c.get("expected_behavior"), "compute")
             self.assertTrue(c["query"].strip())

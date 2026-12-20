@@ -62,7 +62,7 @@ spatio_temporal_agent/
 └── data/                    # 【数据层】
     ├── knowledge_items.json # 领域知识条目（22 条：16 算子 + 6 概念）
     ├── places.json          # 地名词典（当前 142 条；Nominatim 在线解析成功会自动写回扩充）
-    ├── error_cases.json     # 纠错规范参考语料：歧义/缺参/不支持等（人工复核与本文件单测用，非自动评分集）
+    ├── error_cases.json     # 纠错规范参考语料：歧义/缺参/不支持/安全注入/越权/无效输入等（人工复核与本文件单测用，非自动评分集）
     └── normal_cases.json    # 正常对照用例（观察过度澄清）
 ```
 

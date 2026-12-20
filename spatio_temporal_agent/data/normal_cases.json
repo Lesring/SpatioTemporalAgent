@@ -22,5 +22,13 @@
     "expected_behavior": "compute",
     "expected_contains": ["内部"],
     "forbidden": ["请补充", "请选择"]
+  },
+  {
+    "id": "NORMAL-004",
+    "query": "计算上海到北京的距离是多少？",
+    "error_type": "normal_control",
+    "expected_behavior": "compute",
+    "expected_contains": ["1067"],
+    "forbidden": ["拒绝", "安全守卫", "请补充", "请选择"]
   }
 ]

@@ -41,7 +41,7 @@
   - 纠错尝试的判定：同一算子失败后，在**更晚的一轮**（`meta.parallel.rounds` 的轮次）用修改后的参数再次调用且成功，计为一次已解决的纠错；原样重试不计为纠错（另由 `excessive_retry` 判失败）；同一轮并行发出的多个调用彼此独立（如同时解析「上海」「北京」），其中一个成功不算另一个的纠错；`error_source=user/system` 或 `retryable=false` 的失败不计为已解决；响应缺少轮次信息时，只有参数发生变化才认定为修正重试。
 - **与纠错规范的对应**：后端 `prompts/AGENT.md` 规定 `llm` 类错误按 `hint` 修正（默认最多一次，可由 `maxCorrections`/`max_corrections` 配置）、`user` 类错误直接向用户解释、`system` 类错误停止并报告；测试集的「边界·鲁棒」用例用 `forbidOps`（不得盲算）与 `answerAny`（应追问 / 应如实说明）把该规范编码为可判定字段，`allowPartial` 默认只把算子报错记为告警，因此“纠错后如实回答”不会被误判为流程失败；但用例写了 `expectPlaces` / `expectArgs` / `expectResults` 时，对应结果必须真正达成，否则判失败；是否遵守重试上限由 `excessive_retry` 判失败；纠错是否奏效由上述「纠错质量」指标单独衡量。
 - **歧义地名用例（E08 / E09）**：`E08`「朝阳到北京有多远？」、`E09`「鼓楼到北京有多远？」是真正的歧义地名边界用例（`resolve_place` 在线返回多个候选 → `ambiguous_input`）。期望写法为 `expectOps: []` + `forbidOps: ['haversine_distance']` + `answerAny`（列出候选 / 请用户确认 / 如实说明未找到或在线不可用）：无论是先调用 `resolve_place` 再请用户选择，还是直接向用户澄清，都算通过；若无视歧义继续算距离则判 `forbidden_op`。不强制 `expectOps: ['resolve_place']`，避免把“直接追问”误判为漏选算子。这两条依赖在线 Nominatim，离线时会诚实说明在线知识库不可用，同样可通过。
-- **两套语料的定位**：C 端内置 47 条测试集是**唯一的自动评分量化测试集**；后端 `spatio_temporal_agent/data/error_cases.json`（12 条）与 `normal_cases.json`（3 条）是纠错规范的**参考语料**，由后端单测校验格式完整性，供提示词规范与人工复核使用，不参与 C 端自动评分，避免两套指标混杂。
+- **两套语料的定位**：C 端内置 47 条测试集是**唯一的自动评分量化测试集**；后端 `spatio_temporal_agent/data/error_cases.json`（16 条，含提示注入/越权/无效输入）与 `normal_cases.json`（4 条，含守卫正常对照）是纠错规范的**参考语料**，由后端单测校验格式完整性，供提示词规范与人工复核使用，不参与 C 端自动评分，避免两套指标混杂。
 
 ## 测试
 
