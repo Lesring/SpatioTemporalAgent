@@ -12,6 +12,7 @@
 
 import json
 import os
+import re
 import threading
 import time
 from typing import Optional
@@ -32,6 +33,32 @@ _NOMINATIM_HEADERS = {
 _MIN_REQUEST_INTERVAL_S = 1.1
 _MAX_RETRIES = 3          # 429 / 网络异常最大重试次数
 _RETRY_BACKOFF_BASE_S = 2.0  # 退避基数（秒）：2s, 4s, 8s
+
+
+def _normalize_match_text(value: str) -> str:
+    """去掉空白与常见标点，便于比较查询词与在线结果文本。"""
+    return re.sub(r"[\s,，。.;；:：、/\\()（）\[\]【】'\"·\-_]+", "", str(value or "")).lower()
+
+
+def _online_result_relevant(query: str, display_name: str) -> bool:
+    """在线候选必须与查询词有足够文本重合，过滤 Nominatim 的无关首条结果。
+
+    例如查询“不存在的地方”时，Nominatim 可能返回某个真实军事设施；
+    这种结果与查询没有共同文本，不能当作有效地名。
+    """
+    q = _normalize_match_text(query)
+    hay = _normalize_match_text(display_name)
+    if not q or not hay:
+        return False
+    if q in hay:
+        return True
+    chars = set(q)
+    if not chars:
+        return False
+    hits = sum(1 for ch in chars if ch in hay)
+    if len(chars) == 1:
+        return hits == 1
+    return hits / len(chars) >= 0.6
 
 class GeocodeErrorKind:
     """区分在线解析失败的原因，避免把"限速/网络故障"误报成"查无此地"。"""
@@ -324,11 +351,14 @@ class Geocoder:
                     lon = float(r["lon"])
                 except (KeyError, TypeError, ValueError):
                     continue
+                display_name = r.get("display_name") or r.get("name") or ""
+                if not _online_result_relevant(name, display_name):
+                    continue
                 candidates.append({
-                    "name": r.get("name") or name,
+                    "name": r.get("name") or str(display_name).split(",")[0].strip() or name,
                     "lat": lat,
                     "lon": lon,
-                    "display_name": r.get("display_name", name),
+                    "display_name": display_name or name,
                     "source": "nominatim",
                     "osm_type": r.get("type"),
                     "place_id": r.get("place_id"),

@@ -316,7 +316,9 @@ def execute_experience_plan(plan: ExperiencePlan) -> dict[str, Any]:
 
     for place in plan.place_slots:
         t0 = time.perf_counter()
-        result = call_operator("resolve_place", place=place)
+        # 经验快路径只接受本地词典中的地名；未收录地名交给 LLM/在线解析路径判断，
+        # 避免在线搜索把无关首条结果当作地名写入并参与计算。
+        result = call_operator("resolve_place", place=place, use_online=False)
         elapsed = (time.perf_counter() - t0) * 1000
         tool_calls_made.append(
             {

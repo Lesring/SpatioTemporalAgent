@@ -68,5 +68,44 @@ class TestGeocodingConcurrency(unittest.TestCase):
             self.assertGreaterEqual(min(gaps), 0.015)
 
 
+class _IrrelevantResponse:
+    status_code = 200
+    headers = {}
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return [
+            {
+                "name": "中国人民解放军空军地空导弹第12团",
+                "lat": "40.79",
+                "lon": "116.73",
+                "display_name": "中国人民解放军空军地空导弹第12团, 长哨营满族乡, 怀柔区, 北京市, 中国",
+            }
+        ]
+
+
+class TestOnlineResultRelevance(unittest.TestCase):
+    def test_irrelevant_online_result_is_not_accepted_or_written(self):
+        fake_httpx = types.SimpleNamespace(get=lambda *args, **kwargs: _IrrelevantResponse())
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "places.json"
+            path.write_text(
+                json.dumps({"places": [], "_meta": {}}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            with mock.patch.dict(sys.modules, {"httpx": fake_httpx}), mock.patch.object(
+                geocoding, "_MIN_REQUEST_INTERVAL_S", 0.0
+            ):
+                geocoder = geocoding.Geocoder(str(path))
+                result = geocoder.geocode("不存在的地方")
+            saved = json.loads(path.read_text(encoding="utf-8"))["places"]
+
+        self.assertFalse(result["success"])
+        self.assertEqual(result["error_kind"], geocoding.GeocodeErrorKind.NOT_FOUND)
+        self.assertEqual(saved, [])
+
+
 if __name__ == "__main__":
     unittest.main()
