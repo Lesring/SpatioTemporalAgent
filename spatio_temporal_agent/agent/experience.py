@@ -216,43 +216,32 @@ def _plan_bearing(match: re.Match[str]) -> Optional[ExperiencePlan]:
 
 _DIR_ALT = "|".join(sorted(_DIRECTION_BEARING.keys(), key=len, reverse=True))
 
-_RULE_INTENTS = {
-    "distance_ab": "distance",
-    "bearing_ab": "bearing",
-    "buffer_around_place": "buffer",
-    "destination_from_place": "destination",
-}
-
-_INTENT_PATTERNS = {
-    "distance": re.compile(r"距离|相距|多远"),
-    "bearing": re.compile(r"方位角|方位|方向角"),
-    "buffer": re.compile(r"缓冲区|缓冲范围|缓冲"),
-    "destination": re.compile(r"终点|向.{0,6}?(?:走|行进|移动)"),
-    "time": re.compile(
-        r"时区|时间|几点|日期|小时|分钟|间隔|多久|换算|重采样|筛选|时差|时间戳"
-    ),
-    "other": re.compile(
-        r"多边形|面积|周长|长度|最近|质心|重叠|边界框|是否在|内部|坐标|经纬度"
-    ),
-}
-
 _COMPOUND_MARKERS = re.compile(
     r"另外|以及|同时|然后|接着|顺便|并且|还有|再算|再求|再帮我"
 )
 
+_TAIL_PUNCT = " \t\r\n，,。.？?！!；;：:"
+_ALLOWED_TAIL = re.compile(
+    r"^(?:"
+    r"(?:大概|大约|约)?(?:是多少|有多少|多少|是几|为多少|有多远|是什么)"
+    r"(?:公里|千米|米|度)?"
+    r"|(?:并用公里表示|用公里表示|以公里为单位|并用千米表示|用千米表示|以千米为单位)"
+    r"|(?:请告诉我|请说明|请用公里表示|请用千米表示|谢谢|麻烦)"
+    r")?$"
+)
+
+
+def _tail_is_simple(tail: str) -> bool:
+    """模板命中后，剩余部分只能是简单的问法/单位说明，不能是第二个任务。"""
+    return bool(_ALLOWED_TAIL.match(tail.strip(_TAIL_PUNCT)))
+
 
 def _looks_compound(query: str, plan: ExperiencePlan) -> bool:
-    """判断整句是否还包含其他任务意图；复合问题交给 LLM 拆解。"""
+    """判断整句是否带有明显的复合/追加意图；复合问题交给 LLM 拆解。"""
     q = query or ""
     if _COMPOUND_MARKERS.search(q):
         return True
-    if len(re.findall(r"[？?]", q)) > 1:
-        return True
-    own = _RULE_INTENTS.get(plan.rule_id, "")
-    return any(
-        intent != own and pattern.search(q)
-        for intent, pattern in _INTENT_PATTERNS.items()
-    )
+    return len(re.findall(r"[？?]", q)) > 1
 
 RULES: list[ExperienceRule] = [
     ExperienceRule(
@@ -301,19 +290,23 @@ def match_experience(query: str) -> Optional[ExperiencePlan]:
     q = (query or "").strip()
     if not q or len(q) > 200:
         return None
-    plans: list[ExperiencePlan] = []
+    plans: list[tuple[ExperiencePlan, re.Match[str]]] = []
     for rule in RULES:
         m = rule.pattern.search(q)
         if not m:
             continue
         plan = rule.build_plan(m)
         if plan is not None:
-            plans.append(plan)
+            plans.append((plan, m))
     # 同时命中多条规则说明可能是复合问题（如“距离和方位角”），交给 LLM 拆解。
     if len(plans) != 1:
         return None
-    # 只命中了经验路径的一种意图，但整句还含有时间/其他空间任务，同样交给 LLM。
-    return None if _looks_compound(q, plans[0]) else plans[0]
+    plan, match = plans[0]
+    # 模板必须覆盖整句（只允许“是多少/并用公里表示”等简单尾缀）；
+    # 任何额外的第二任务内容都交给 LLM，而不是靠关键词去猜意图。
+    if not _tail_is_simple(q[match.end():]):
+        return None
+    return None if _looks_compound(q, plan) else plan
 
 
 def execute_experience_plan(plan: ExperiencePlan) -> dict[str, Any]:

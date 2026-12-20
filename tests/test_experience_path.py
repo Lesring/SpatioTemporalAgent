@@ -70,6 +70,7 @@ class TestExperienceMatching(unittest.TestCase):
         self.assertIsNone(
             match_experience("计算上海到北京的距离，并告诉我从上海看北京的方位角")
         )
+        self.assertIsNone(match_experience("上海到北京的距离，伦敦现在什么时候？"))
         # 仅有一个任务意图、带常见后缀的简单问法仍走经验路径
         self.assertIsNotNone(match_experience("上海到北京的距离是多少？"))
         self.assertIsNotNone(match_experience("计算上海到北京的球面距离，并用公里表示。"))
