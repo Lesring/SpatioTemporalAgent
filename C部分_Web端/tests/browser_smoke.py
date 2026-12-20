@@ -239,6 +239,13 @@ with sync_playwright() as p:
         page.keyboard.press("ArrowRight")
         page.wait_for_function("document.querySelector('.drawer-h code').innerText !== %r" % before)
         page.keyboard.press("Escape")
+        exec_filter = "select[title='按后端原始执行状态筛选']"
+        page.wait_for_selector(exec_filter)
+        opts = page.locator(exec_filter + " option").all_inner_texts()
+        assert any("失败或异常" in x for x in opts), f"逐条结果缺少执行状态筛选：{opts}"
+        page.select_option(exec_filter, "failed")
+        page.wait_for_timeout(200)
+        assert page.locator(".tbl tbody tr").count() >= 1, "按失败或异常筛选后没有结果"
 
     @step("评测：失败分析 / 对比 / 报告 / 测试集")
     def _():

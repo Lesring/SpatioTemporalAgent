@@ -58,7 +58,7 @@
   };
 
   C['eval-cases'] = {
-    data() { return { status: 'all', cat: '', fail: '', q: '', sort: 'order', sel: -1 }; },
+    data() { return { status: 'all', cat: '', exec: '', fail: '', q: '', sort: 'order', sel: -1 }; },
     computed: {
       st() { return S.store.state; },
       run() { return S.store.viewRun.value; },
@@ -73,6 +73,9 @@
           if (this.status === 'fail' && t.pass) return false;
           if (this.status === 'warn' && !(t.pass && t.reasons.length)) return false;
           if (this.cat && t.category !== this.cat) return false;
+          if (this.exec === 'completed' && !(t.ok && t.finalStatus === 'completed')) return false;
+          if (this.exec === 'partial' && !(t.ok && t.finalStatus === 'partial')) return false;
+          if (this.exec === 'failed' && !(!t.ok || !t.success)) return false;
           if (this.fail && t.primary !== this.fail) return false;
           if (q && !(t.key + t.query + t.called.join(' ')).toLowerCase().includes(q)) return false;
           return true;
@@ -85,6 +88,18 @@
     },
     methods: {
       F: k => E.FAIL[k], ms: u.fmtMs, catColor: S.testset.catColor,
+      execLabel(t) {
+        if (!t.ok) return '异常';
+        if (t.finalStatus === 'partial') return '部分完成';
+        if (!t.success) return '失败';
+        if (t.finalStatus === 'completed') return '完成';
+        return '—';
+      },
+      execClass(t) {
+        if (!t.ok || !t.success) return 'red';
+        if (t.finalStatus === 'partial') return 'amber';
+        return 'green';
+      },
       badIdx(te) { return te.norm ? te.norm.toolSteps.map((s, i) => (s.bad ? i : -1)).filter(i => i >= 0) : []; },
       nav(d) { const n = this.sel + d; if (n >= 0 && n < this.rows.length) this.sel = n; },
       exportCsv() { u.download('evaluation-cases.csv', S.report.csv({ summary: this.sum }), 'text/csv;charset=utf-8'); },
@@ -96,24 +111,26 @@
         <div class="card"><div class="card-b row wrap">
           <div class="seg"><button :class="{active: status==='all'}" @click="status='all'">全部 <span class="badge">{{ sum.total }}</span></button><button :class="{active: status==='pass'}" @click="status='pass'">通过 <span class="badge">{{ sum.pass }}</span></button><button :class="{active: status==='fail'}" @click="status='fail'">失败 <span class="badge">{{ sum.total - sum.pass }}</span></button><button :class="{active: status==='warn'}" @click="status='warn'">通过但有告警</button></div>
           <select class="select sm" v-model="cat" style="width:auto"><option value="">全部类别</option><option v-for="c in cats" :key="c" :value="c">{{ c }}</option></select>
+          <select class="select sm" v-model="exec" style="width:auto" title="按后端原始执行状态筛选"><option value="">全部执行状态</option><option value="completed">已完成（{{ sum.status.completed }}）</option><option value="partial">部分完成（{{ sum.status.partial }}）</option><option value="failed">失败或异常（{{ sum.status.failed + sum.status.error }}）</option></select>
           <select class="select sm" v-model="fail" style="width:auto"><option value="">全部失败类型</option><option v-for="f in fails" :key="f.key" :value="f.key">{{ f.label }}（{{ f.count }}）</option></select>
           <select class="select sm" v-model="sort" style="width:auto"><option value="order">按用例顺序</option><option value="latency">按耗时降序</option><option value="tools">按调用次数降序</option></select>
           <div style="position:relative;flex:1;min-width:160px"><input class="input sm" v-model="q" placeholder="搜索 ID / 问题 / 算子…" style="padding-left:32px"><span style="position:absolute;left:10px;top:7px;color:var(--faint)"><ui-icon name="search" :size="15"/></span></div>
           <button class="btn sm" @click="exportCsv"><ui-icon name="download" :size="13"/>导出 CSV</button>
         </div></div>
         <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th style="width:60px">结果</th><th>ID</th><th>类别</th><th>问题</th><th>期望调用链 / 实际调用链</th><th>原因</th><th class="num">耗时</th><th class="num">调用</th></tr></thead>
+          <thead><tr><th style="width:60px">结果</th><th>ID</th><th style="width:84px">执行状态</th><th>类别</th><th>问题</th><th>期望调用链 / 实际调用链</th><th>原因</th><th class="num">耗时</th><th class="num">调用</th></tr></thead>
           <tbody>
             <tr v-for="(t, i) in rows" :key="t.key" class="click" :class="{sel: i === sel}" @click="sel = i">
               <td><span class="tag" :class="t.pass ? 'green' : 'red'">{{ t.pass ? '通过' : '失败' }}</span></td>
               <td class="nowrap"><code>{{ t.key }}</code></td>
+              <td><span class="tag sq" :class="execClass(t)" :title="'原始响应 success=' + t.success + '，final_status=' + (t.finalStatus || '—')">{{ execLabel(t) }}</span></td>
               <td><span class="tag sq" :style="{background: catColor(t.category) + '22', color: catColor(t.category)}">{{ t.category }}</span></td>
               <td class="q"><div class="case-q">{{ t.query }}</div></td>
               <td style="min-width:240px"><ui-chain :called="t.called" :expect="t.expectGroups" :missing="t.missing" :extra="t.extra" :bad="badIdx(t)"/></td>
               <td><div class="row wrap" style="gap:4px"><span class="tag sq" :class="r.level==='fail' ? 'red' : 'amber'" v-for="r in t.reasons" :key="r.key + r.detail" :title="r.detail">{{ F(r.key).label }}</span><span v-if="!t.reasons.length" class="faint">—</span></div></td>
               <td class="num nowrap">{{ ms(t.latencyMs) }}</td><td class="num">{{ t.toolCount }}</td>
             </tr>
-            <tr v-if="!rows.length"><td colspan="8"><ui-empty icon="filter" title="没有符合筛选条件的结果"/></td></tr>
+            <tr v-if="!rows.length"><td colspan="9"><ui-empty icon="filter" title="没有符合筛选条件的结果"/></td></tr>
           </tbody>
         </table></div>
         <case-drawer :te="curTe" :idx="sel" :total="rows.length" @close="sel = -1" @nav="nav"/>
