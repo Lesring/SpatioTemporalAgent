@@ -76,12 +76,46 @@
   C['ask-history'] = {
     props: { currentId: String },
     emits: ['load'],
-    computed: { st() { return S.store.state; }, list() { return this.st.ask.history; } },
+    computed: {
+      st() { return S.store.state; },
+      list() { return this.st.ask.history; },
+      groups() {
+        const map = new Map();
+        const groups = [];
+        let single = null;
+        [...this.list].sort((a, b) => (a.ts || 0) - (b.ts || 0)).forEach(e => {
+          const meta = e.raw && e.raw.meta && typeof e.raw.meta === 'object' ? e.raw.meta : {};
+          const sid = String(e.sessionId || meta.session_id || '').trim();
+          if (!sid) {
+            if (!single) { single = { key: 'single', kind: 'single', id: '', short: '', entries: [], latest: 0 }; groups.push(single); }
+            single.entries.push({ entry: e, turn: null });
+            single.latest = Math.max(single.latest, e.ts || 0);
+            return;
+          }
+          let g = map.get(sid);
+          if (!g) { g = { key: 'session:' + sid, kind: 'session', id: sid, short: sid.slice(-8), entries: [], latest: 0 }; map.set(sid, g); groups.push(g); }
+          const t = Number(meta.session_turns);
+          g.entries.push({ entry: e, turn: Number.isFinite(t) && t > 0 ? t : null });
+          g.latest = Math.max(g.latest, e.ts || 0);
+        });
+        groups.forEach(g => {
+          if (g.kind === 'single') g.entries.reverse();
+          else g.entries.forEach((it, i) => { if (!it.turn) it.turn = i + 1; });
+          g.current = g.kind === 'session' && g.id === this.st.ask.sessionId;
+        });
+        groups.sort((a, b) => b.latest - a.latest);
+        return groups;
+      },
+      currentGroup() { return this.groups.find(g => g.current) || null; },
+      pendingSession() { return this.st.settings.sessionEnabled && this.st.ask.sessionId && !this.currentGroup; },
+      pendingShort() { return String(this.st.ask.sessionId || '').slice(-8); },
+    },
     methods: {
       tone(e) { const f = e.raw && e.raw.process && e.raw.process.final_status; return f === 'completed' ? 'var(--green)' : f === 'partial' ? 'var(--amber)' : 'var(--red)'; },
       ago: u.fmtAgo, ms: u.fmtMs,
       del(e) { S.store.deleteHistory(e.id); },
       clear() { if (confirm('确定清空全部问答历史？')) S.store.clearHistory(); },
+      resume(g) { S.store.resumeSession(g.id); },
     },
     template: `
       <div class="card">
@@ -89,10 +123,23 @@
         <div class="card-b">
           <ui-empty v-if="!list.length" icon="history" title="还没有记录" desc="每次运行的完整响应都会保存在浏览器里，可随时回看。"/>
           <div class="hist" v-else>
-            <div class="hist-item" v-for="e in list" :key="e.id" :class="{active: e.id === currentId}" @click="$emit('load', e)">
-              <span class="dot" :style="{background: tone(e)}"></span>
-              <div class="hq"><div class="ellipsis" :title="e.query">{{ e.query }}</div><div class="tiny faint">{{ ago(e.ts) }} · {{ ms(e.raw && e.raw.meta && e.raw.meta.elapsed_ms) }}</div></div>
-              <button class="btn ghost sm icon x" @click.stop="del(e)" aria-label="删除"><ui-icon name="x" :size="13"/></button>
+            <div v-if="pendingSession" class="hsess-h"><span class="tag green sq">会话 {{ pendingShort }}</span><span class="tiny faint">当前会话 · 尚无问答</span></div>
+            <div class="hsess" v-for="g in groups" :key="g.key">
+              <div class="hsess-h">
+                <template v-if="g.kind === 'session'">
+                  <span class="tag sq" :class="g.current ? 'green' : 'outline'">会话 {{ g.short }}</span>
+                  <span class="tiny faint">{{ g.entries.length }} 轮</span>
+                  <span v-if="g.current" class="tiny" style="color:var(--green)">当前会话</span>
+                  <button v-else class="btn ghost sm" @click.stop="resume(g)" title="将后续提问接在该会话之后">继续</button>
+                </template>
+                <template v-else><span class="tag outline sq">单轮问答</span><span class="tiny faint">未开启多轮会话</span></template>
+              </div>
+              <div class="hist-item" v-for="it in g.entries" :key="it.entry.id" :class="{active: it.entry.id === currentId}" @click="$emit('load', it.entry)">
+                <span v-if="it.turn" class="tag outline sq hturn">#{{ it.turn }}</span>
+                <span class="dot" :style="{background: tone(it.entry)}"></span>
+                <div class="hq"><div class="ellipsis" :title="it.entry.query">{{ it.entry.query }}</div><div class="tiny faint">{{ ago(it.entry.ts) }} · {{ ms(it.entry.raw && it.entry.raw.meta && it.entry.raw.meta.elapsed_ms) }}</div></div>
+                <button class="btn ghost sm icon x" @click.stop="del(it.entry)" aria-label="删除"><ui-icon name="x" :size="13"/></button>
+              </div>
             </div>
           </div>
         </div>

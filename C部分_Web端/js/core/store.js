@@ -261,6 +261,14 @@
   }
   const cancelAsk = () => { if (askCtrl) askCtrl.abort(); };
   const newSession = () => { state.ask.sessionId = ''; toast('已开始新会话', 'ok', 1800); };
+  const resumeSession = sessionId => {
+    const sid = String(sessionId || '').trim();
+    if (!sid) return;
+    state.settings.sessionEnabled = true;
+    state.ask.sessionId = sid;
+    state.ask.error = '';
+    toast(`已切换到会话 ${sid.slice(-8)}，后续提问会接在该会话之后`, 'ok', 2600);
+  };
 
   async function loadHistoryEntry(e) { state.ask.current = e; state.ask.query = e.query; }
   async function deleteHistory(id) {
@@ -429,7 +437,7 @@
 
   S.store = {
     state, DEFAULT_SETTINGS, PAGES, EVAL_TABS, opNames, kbCoverage, kbCtx, runs, viewRun, summary,
-    toast, go, applyTheme, checkHealth, loadOperators, syncKnowledgeFromApi, ask, cancelAsk, newSession, loadHistoryEntry, deleteHistory, clearHistory,
+    toast, go, applyTheme, checkHealth, loadOperators, syncKnowledgeFromApi, ask, cancelAsk, newSession, resumeSession, loadHistoryEntry, deleteHistory, clearHistory,
     runEvaluation, stopEvaluation, regrade, renameRun, deleteRun, exportRunJson, importRunJson, persistRun, init, idb, lsGet, lsSet,
     resetAllData: async () => { Object.keys(localStorage).filter(k => k.startsWith('sta.')).forEach(k => localStorage.removeItem(k)); await Promise.all([idb.clear('history'), idb.clear('runs')]).catch(() => {}); },
   };

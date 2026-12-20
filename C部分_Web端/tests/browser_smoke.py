@@ -147,7 +147,23 @@ with sync_playwright() as p:
         page.wait_for_function("document.querySelectorAll('.step-card').length === 2", timeout=15000)
         page.wait_for_selector("text=检测到会话上下文", timeout=10000)
         assert page.locator(".step-card:has-text('LLM 第 1 次')").count() == 1, "无算子直答应保留 LLM 第 1 次标记"
+        assert page.locator(".hsess-h:has-text('当前会话')").count() >= 1, "历史未标出当前会话"
+        assert page.locator(".hsess:has(.hsess-h:has-text('当前会话')) .hist-item").count() == 2, "当前会话应聚合两轮问答"
+        assert page.locator(".hist-item .hturn").count() >= 2, "多轮问答应显示 #1/#2 轮次"
         shot("00_ask_no_tools")
+        page.click(".composer button:text-is('新会话')")
+        page.uncheck(".composer input[type=checkbox]")
+
+    @step("问答：历史按会话分组，可继续已有会话")
+    def _():
+        page.goto(base + "#/ask")
+        page.wait_for_selector(".composer")
+        page.wait_for_selector(".hsess-h button:has-text('继续')", timeout=15000)
+        assert page.locator(".hsess-h:has-text('会话')").count() >= 1
+        page.locator(".hsess-h button:has-text('继续')").first.click()
+        page.wait_for_function("JSON.parse(localStorage.getItem('sta.settings')).sessionEnabled === true")
+        assert page.evaluate("String(window.STA.store.state.ask.sessionId || '').startsWith('sess-')"), "继续会话后应恢复 session_id"
+        page.wait_for_selector(".hsess-h:has-text('当前会话')", timeout=10000)
         page.click(".composer button:text-is('新会话')")
         page.uncheck(".composer input[type=checkbox]")
 

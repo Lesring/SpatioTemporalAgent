@@ -268,6 +268,11 @@ details.fold[open] > summary::before { transform: rotate(90deg); }
 .hist-item:hover { background: var(--surface-3); } .hist-item.active { background: var(--primary-soft); border-color: var(--primary-line); }
 .hist-item .hq { flex: 1; min-width: 0; font-size: 13px; }
 .hist-item .x { opacity: 0; } .hist-item:hover .x { opacity: 1; }
+.hsess { display: flex; flex-direction: column; gap: 1px; }
+.hsess + .hsess { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.hsess-h { display: flex; align-items: center; gap: 7px; padding: 3px 6px; min-height: 24px; }
+.hsess-h .btn { margin-left: auto; }
+.hist-item .hturn { flex: none; }
 
 /* ========== 地图 ========== */
 .geomap { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--surface-3); }
