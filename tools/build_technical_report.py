@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""用 python-docx 原生排版技术文档，不依赖 Pandoc 转换。
+"""用 python-docx 原生排版课程大作业技术报告，不依赖 Pandoc 转换。
 
-正文内容来自 docs/T3_11周技术文档.md，但 Word 的封面、摘要页、
+正文内容来自 docs/时空地理计算智能体构建_课程大作业技术报告.md，但 Word 的封面、摘要页、
 文档结构页、页眉页脚、标题/表格/图注样式均由本脚本重新生成。
 """
 
@@ -21,8 +21,8 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Inches, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[1]
-MD = ROOT / "docs" / "T3_11周技术文档.md"
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "T3_11周技术文档.docx"
+MD = ROOT / "docs" / "时空地理计算智能体构建_课程大作业技术报告.md"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "时空地理计算智能体构建_课程大作业技术报告.docx"
 
 
 def set_east_asia(element, font_name: str) -> None:
@@ -169,7 +169,7 @@ def add_cover(doc: Document, meta: dict[str, str]) -> None:
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = p.add_run("时空地理计算智能体")
+    run = p.add_run("时空地理计算智能体构建")
     run.bold = True
     run.font.name = "微软雅黑"
     run.font.size = Pt(30)
@@ -178,7 +178,7 @@ def add_cover(doc: Document, meta: dict[str, str]) -> None:
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = p.add_run("11 周技术文档")
+    run = p.add_run("课程大作业技术报告")
     run.font.name = "微软雅黑"
     run.font.size = Pt(18)
     run.font.color.rgb = RGBColor(0x40, 0x40, 0x40)
@@ -186,7 +186,7 @@ def add_cover(doc: Document, meta: dict[str, str]) -> None:
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = p.add_run("多媒体分析技术课程大作业")
+    run = p.add_run("多媒体技术课程大作业")
     run.font.size = Pt(12)
     run.font.color.rgb = RGBColor(0x70, 0x70, 0x70)
     add_bottom_border(p)
@@ -450,9 +450,9 @@ def build() -> None:
         section.header_distance = Cm(1.2)
         section.footer_distance = Cm(1.0)
 
-    doc.core_properties.title = "时空地理计算智能体 · 11周技术文档"
+    doc.core_properties.title = "时空地理计算智能体构建 · 课程大作业技术报告"
     doc.core_properties.author = "第七组（张悦明、姚冬晨、赵佳辉）"
-    doc.core_properties.subject = "多媒体分析技术课程大作业"
+    doc.core_properties.subject = "多媒体技术课程大作业"
     configure_styles(doc)
 
     add_cover(doc, meta)
@@ -466,7 +466,7 @@ def build() -> None:
 
     header_p = section2.header.paragraphs[0]
     header_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    header_run = header_p.add_run("时空地理计算智能体 · 11 周技术文档")
+    header_run = header_p.add_run("时空地理计算智能体构建 · 课程大作业技术报告")
     header_run.font.size = Pt(8.5)
     header_run.font.color.rgb = RGBColor(0x80, 0x80, 0x80)
 
