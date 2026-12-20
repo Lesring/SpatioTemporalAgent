@@ -4007,6 +4007,16 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
     }
     return run.toolMode;
   };
+  const toolModeCheck = (run, expectedMode) => {
+    const reportedModes = (run.trials || [])
+      .filter(t => t.raw && !(t.raw.meta && t.raw.meta.guard && t.raw.meta.guard.blocked))
+      .map(t => reportedToolMode(t.raw));
+    const reported = reportedModes.length === 0 ? null : reportedModes.every(v => v !== null);
+    return {
+      toolModeReported: reported,
+      toolModeVerified: reported === true && reportedModes.every(v => v === expectedMode || v === 'experience'),
+    };
+  };
 
   // ---- IndexedDB：历史与评测记录（体积较大，不放 localStorage）----
   const idb = (() => {
@@ -4310,13 +4320,9 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
     } finally {
       const aborted = signal.aborted;
       run.trials = run.trials.filter(t => t.raw || t.error);
-      const reportedModes = run.trials
-        // 守卫拦截不会进入工具循环，不能用来判断工具模式是否生效
-        .filter(t => t.raw && !(t.raw.meta && t.raw.meta.guard && t.raw.meta.guard.blocked))
-        .map(t => reportedToolMode(t.raw));
-      run.toolModeReported = reportedModes.length === 0 ? null : reportedModes.every(v => v !== null);
-      // 经验快路径命中时后端回报 experience（未进入 LLM 工具循环），不视为与所选工具模式冲突
-      run.toolModeVerified = run.toolModeReported === true && reportedModes.every(v => v === o.toolMode || v === 'experience');
+      // 守卫拦截不会进入工具循环，不能用来判断工具模式是否生效；
+      // 经验快路径命中时后端回报 experience，不视为与所选工具模式冲突。
+      Object.assign(run, toolModeCheck(run, o.toolMode));
       run.durationMs = Date.now() - run.createdAt;
       run.status = aborted ? 'stopped' : 'done';
       const first = run.trials.find(t => t.raw && t.raw.meta && t.raw.meta.model);
@@ -4370,6 +4376,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
       state.evalState.runs = r.map(run => {
         run.trials.forEach(t => { if (t.raw) t.raw = markRaw(t.raw); });
         normalizeRunToolMode(run);
+        Object.assign(run, toolModeCheck(run, run.toolMode));
         if (run.status === 'running') run.status = 'stopped';
         return reactive(run);
       });
