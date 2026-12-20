@@ -429,6 +429,13 @@ with sync_playwright() as p:
         c = br.new_context(viewport={"width": 1440, "height": 900}, locale="zh-CN")
         pg = c.new_page()
         pg.on("pageerror", lambda e: errors.append(("file.pageerror", str(e)[:200])))
+        # file:// 页面没有服务器注入的默认配置，把本次测试使用的后端地址写入本地设置，
+        # 让 file:// 用例也使用 STA_API_BASE（例如模拟后端 8010）。
+        pg.add_init_script(
+            "try { const k='sta.settings'; const v=JSON.parse(localStorage.getItem(k)||'{}');"
+            " v.baseUrl=%s; localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}"
+            % json.dumps(API_BASE)
+        )
         if tiles is not None:
             pg.on("response", lambda r: tiles.append((r.url.split("/")[2], r.status)) if r.request.resource_type == "image" and "{" not in r.url else None)
         if block:
