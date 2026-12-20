@@ -81,8 +81,8 @@ python -m spatio_temporal_agent.api.server
 | `AGENT_PARALLEL_TOOLS` | 默认工具模式：`1` 为同轮并行，`0` 为逐步串行（HTTP 请求头可覆盖） | `1` |
 | `AGENT_TOOL_WORKERS` | 同轮并行模式的工具线程池大小 | `8` |
 | `AGENT_MAX_CORRECTIONS` | `llm` 类错误最多修正次数（`0` 表示不重试） | `1` |
-| `AGENT_SESSION_MAX_TURNS` | 多轮会话保留的最近轮数（T8） | `5` |
-| `AGENT_EXPERIENCE_PATH` | 是否启用经验规则快路径（T9，`1` 开启） | `0` |
+| `AGENT_SESSION_MAX_TURNS` | 多轮会话保留的最近轮数 | `5` |
+| `AGENT_EXPERIENCE_PATH` | 是否启用经验规则快路径（`1` 开启） | `0` |
 
 健康检查：`GET http://127.0.0.1:8000/health`
 
@@ -116,7 +116,7 @@ Base URL：`http://<host>:8000`
 响应的 `meta.tool_mode` 和 `meta.llm_call_count` 会回报实际模式与模型调用次数；JSON 请求体和
 `AgentResponse` 外层结构不变。
 
-可选请求头 `X-Agent-Experience-Path: 1|0` 按请求强制开启/关闭经验规则快路径（T9），省略时跟随服务端
+可选请求头 `X-Agent-Experience-Path: 1|0` 按请求强制开启/关闭经验规则快路径，省略时跟随服务端
 `AGENT_EXPERIENCE_PATH`（默认关闭）。命中时响应 `meta.experience_hit=true`、`meta.tool_mode="experience"`，
 直接执行算子链、不调用 LLM；有多轮历史时快路径自动让位给 LLM，避免模板误吞追问。
 

@@ -50,7 +50,7 @@
           </div>
           <div class="tiny faint mt-1">{{ modeDescription }}</div>
         </div>
-        <div class="field mt-2"><label class="label">多轮会话（T8）与经验快路径（T9）</label>
+        <div class="field mt-2"><label class="label">多轮会话与经验快路径</label>
           <div class="row wrap" style="gap:10px;align-items:center">
             <label class="small" style="cursor:pointer"><input type="checkbox" v-model="st.settings.sessionEnabled" :disabled="running"> 启用多轮会话</label>
             <span class="tiny faint" v-if="st.settings.sessionEnabled">会话 {{ sidShort || '尚未创建' }}</span>
@@ -58,11 +58,11 @@
             <span class="label" style="margin-left:8px">经验快路径</span>
             <div class="seg">
               <button :disabled="running" :class="{active: st.settings.experienceMode==='auto'}" @click="st.settings.experienceMode='auto'">跟随服务端</button>
-              <button :disabled="running" :class="{active: st.settings.experienceMode==='on'}" @click="st.settings.experienceMode='on'">开</button>
-              <button :disabled="running" :class="{active: st.settings.experienceMode==='off'}" @click="st.settings.experienceMode='off'">关</button>
+              <button :disabled="running" :class="{active: st.settings.experienceMode==='on'}" @click="st.settings.experienceMode='on'">开启</button>
+              <button :disabled="running" :class="{active: st.settings.experienceMode==='off'}" @click="st.settings.experienceMode='off'">关闭</button>
             </div>
           </div>
-          <div class="tiny faint mt-1">多轮会话：同一会话 id 内继承最近若干轮上下文（后端 meta.session_turns）；经验快路径：命中规则模板时跳过 LLM（后端 meta.experience_hit，默认由后端环境变量决定）。</div>
+          <div class="tiny faint mt-1">多轮会话：同一会话内继承最近若干轮上下文；经验快路径：命中规则模板时直接执行算子链，不调用大模型（默认跟随服务端设置）。</div>
         </div>
         <div class="row mt-3">
           <button v-if="!running" class="btn primary grow" :disabled="!st.ask.query.trim()" @click="run"><ui-icon name="play" :size="14"/> 运行 Agent</button>

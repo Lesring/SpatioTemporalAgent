@@ -16,8 +16,8 @@
     basemapV: 2,
     animate: true,
     autoHealth: true,
-    sessionEnabled: false, // T8：多轮会话，关闭时与旧版单轮请求完全一致
-    experienceMode: 'auto', // T9：经验快路径 auto（跟随后端）| on | off
+    sessionEnabled: false, // 多轮会话，关闭时与旧版单轮请求完全一致
+    experienceMode: 'auto', // 经验快路径 auto（跟随后端）| on | off
   };
 
   const lsGet = (k, d) => { try { const v = localStorage.getItem('sta.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };

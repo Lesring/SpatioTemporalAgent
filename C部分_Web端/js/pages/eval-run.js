@@ -54,6 +54,7 @@
       },
       stop() { S.store.stopEvaluation(); },
       modeLabel: mode => S.model.TOOL_MODE_LABELS[mode] || mode || '未知',
+      expLabel: mode => ({ auto: '跟随服务端', on: '开启', off: '关闭' }[mode] || '跟随服务端'),
       ms: u.fmtMs,
       go(t) { S.store.go('eval', t); },
     },
@@ -76,13 +77,13 @@
                 <button :disabled="ev.running" :class="{active: cfg.toolMode==='batch_parallel'}" @click="cfg.toolMode='batch_parallel'">同轮并行</button>
               </div>
               <div class="hint">逐步串行每轮一个工具；同轮串行把无依赖工具合批后逐个执行；同轮并行把无依赖工具合批并发执行。模式会写入评测记录与报告。</div></div>
-            <div class="field"><label class="label">经验快路径（T9）</label>
+            <div class="field"><label class="label">经验快路径</label>
               <div class="seg">
                 <button :disabled="ev.running" :class="{active: cfg.experienceMode==='auto'}" @click="cfg.experienceMode='auto'">跟随服务端</button>
-                <button :disabled="ev.running" :class="{active: cfg.experienceMode==='on'}" @click="cfg.experienceMode='on'">开</button>
-                <button :disabled="ev.running" :class="{active: cfg.experienceMode==='off'}" @click="cfg.experienceMode='off'">关</button>
+                <button :disabled="ev.running" :class="{active: cfg.experienceMode==='on'}" @click="cfg.experienceMode='on'">开启</button>
+                <button :disabled="ev.running" :class="{active: cfg.experienceMode==='off'}" @click="cfg.experienceMode='off'">关闭</button>
               </div>
-              <div class="hint">通过请求头 <code>X-Agent-Experience-Path</code> 覆盖服务端默认值（默认关闭）。命中规则模板时跳过 LLM 工具循环；做模型能力对比时建议选「关」。</div></div>
+              <div class="hint">通过请求头覆盖服务端默认开关（默认关闭）。命中规则模板时直接执行算子链，不调用大模型；做模型能力对比时建议选择「关闭」。</div></div>
             <div class="grid g3">
               <div class="field" v-if="cfg.mode==='batch'"><label class="label">每批条数</label><input class="input" type="number" min="1" max="50" v-model.number="cfg.batchSize"></div>
               <div class="field" v-else><label class="label">并发数</label><input class="input" type="number" min="1" max="8" v-model.number="cfg.concurrency"></div>
@@ -111,7 +112,7 @@
           </div></div>
           <div class="notice red" v-if="run && !ev.running && run.toolModeReported === false"><ui-icon name="alert" :size="15"/><div class="small">后端响应未提供 <code>meta.tool_mode</code>，无法确认本次请求的工具模式是否已生效；请连接最新版本的后端服务。</div></div>
           <div class="notice red" v-else-if="run && !ev.running && run.toolModeVerified === false"><ui-icon name="alert" :size="15"/><div class="small">后端回报的工具模式与本次选择不一致，请检查后端版本和 <code>X-Agent-Tool-Mode</code> 支持。</div></div>
-          <div class="card accent" v-if="!ev.running && run && ev.progress.total"><div class="card-b row"><ui-icon name="chart" :size="20"/><div class="grow"><b>{{ run.label }}</b><div class="small muted">共 {{ run.trials.length }} 条 · {{ ms(run.durationMs) }} · {{ modeLabel(run.toolMode) }} · 经验快路径 {{ run.experienceMode || 'auto' }}</div></div><button class="btn primary" @click="go('dashboard')">查看指标 →</button></div></div>
+          <div class="card accent" v-if="!ev.running && run && ev.progress.total"><div class="card-b row"><ui-icon name="chart" :size="20"/><div class="grow"><b>{{ run.label }}</b><div class="small muted">共 {{ run.trials.length }} 条 · {{ ms(run.durationMs) }} · {{ modeLabel(run.toolMode) }} · 经验快路径：{{ expLabel(run.experienceMode) }}</div></div><button class="btn primary" @click="go('dashboard')">查看指标 →</button></div></div>
         </div>
       </div>`,
   };

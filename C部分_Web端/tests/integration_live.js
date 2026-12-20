@@ -87,7 +87,7 @@ const test = async (name, fn) => {
     assert.ok(html.length > 5000 && !/NaN|undefined/.test(html.replace(/<style[\s\S]*?<\/style>/, '')));
   });
 
-  await test('会话记忆（T8）与经验快路径（T9）：可选扩展字段对齐', async () => {
+  await test('会话记忆与经验快路径：可选扩展字段对齐', async () => {
     const sid = 'it-sess-' + Date.now();
     const r1 = await S.api.ask('it-s1', '上海在哪里？', { sessionId: sid });
     assert.strictEqual(r1.data.meta.session_id, sid);

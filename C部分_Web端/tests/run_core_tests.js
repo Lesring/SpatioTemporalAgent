@@ -176,7 +176,7 @@ test('normalize 保留纠错契约：工具错误来源 / 候选地点 / meta.er
   assert.ok(S.model.validate(badMeta).some(i => i.path === 'meta.error_info.error_source'));
 });
 
-test('normalize / validate 对齐会话记忆（T8）、经验快路径（T9）与安全守卫（meta.guard）', () => {
+test('normalize / validate 对齐会话记忆、经验快路径与安全守卫（meta.guard）', () => {
   const raw = resp({ answer: '上海到北京的球面距离约为 1067 公里。' });
   raw.meta.experience_hit = true;
   raw.meta.experience_rule = '两地距离';

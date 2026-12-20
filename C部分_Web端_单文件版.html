@@ -3770,7 +3770,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
       // Compatibility for callers not yet migrated to the three-mode header.
       requestHeaders['X-Agent-Parallel-Tools'] = String(parallelTools);
     }
-    // T9 经验快路径：on/true → 1，off/false → 0，auto/省略 → 交给后端环境变量
+    // 经验快路径：on/true → 1，off/false → 0，auto/省略 → 交给后端环境变量
     if (experiencePath === 'on' || experiencePath === true) {
       requestHeaders['X-Agent-Experience-Path'] = '1';
     } else if (experiencePath === 'off' || experiencePath === false) {
@@ -3817,8 +3817,8 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
     basemapV: 2,
     animate: true,
     autoHealth: true,
-    sessionEnabled: false, // T8：多轮会话，关闭时与旧版单轮请求完全一致
-    experienceMode: 'auto', // T9：经验快路径 auto（跟随后端）| on | off
+    sessionEnabled: false, // 多轮会话，关闭时与旧版单轮请求完全一致
+    experienceMode: 'auto', // 经验快路径 auto（跟随后端）| on | off
   };
 
   const lsGet = (k, d) => { try { const v = localStorage.getItem('sta.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -4823,7 +4823,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           <div v-if="norm.meta.experienceHit" class="notice blue mb-2">
             <ui-icon name="zap" :size="15"/>
             <div>
-              <b>经验快路径命中（T9）</b>：规则 <code>{{ norm.meta.experienceRule || '—' }}</code>；已跳过 LLM 工具循环（LLM 调用 0 次），以下算子链由参数化经验直接执行。
+              <b>经验快路径命中</b>：使用规则 <code>{{ norm.meta.experienceRule || '—' }}</code>，本次未调用大模型（LLM 调用 0 次），以下算子链由规则直接执行。
               <details class="fold" v-if="norm.meta.experienceFormula.length" @click.stop>
                 <summary>经验规则 / 参数化算子公式</summary>
                 <pre class="json">{{ JSON.stringify(norm.meta.experienceFormula, null, 2) }}</pre>
@@ -4997,7 +4997,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           </div>
           <div class="tiny faint mt-1">{{ modeDescription }}</div>
         </div>
-        <div class="field mt-2"><label class="label">多轮会话（T8）与经验快路径（T9）</label>
+        <div class="field mt-2"><label class="label">多轮会话与经验快路径</label>
           <div class="row wrap" style="gap:10px;align-items:center">
             <label class="small" style="cursor:pointer"><input type="checkbox" v-model="st.settings.sessionEnabled" :disabled="running"> 启用多轮会话</label>
             <span class="tiny faint" v-if="st.settings.sessionEnabled">会话 {{ sidShort || '尚未创建' }}</span>
@@ -5005,11 +5005,11 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
             <span class="label" style="margin-left:8px">经验快路径</span>
             <div class="seg">
               <button :disabled="running" :class="{active: st.settings.experienceMode==='auto'}" @click="st.settings.experienceMode='auto'">跟随服务端</button>
-              <button :disabled="running" :class="{active: st.settings.experienceMode==='on'}" @click="st.settings.experienceMode='on'">开</button>
-              <button :disabled="running" :class="{active: st.settings.experienceMode==='off'}" @click="st.settings.experienceMode='off'">关</button>
+              <button :disabled="running" :class="{active: st.settings.experienceMode==='on'}" @click="st.settings.experienceMode='on'">开启</button>
+              <button :disabled="running" :class="{active: st.settings.experienceMode==='off'}" @click="st.settings.experienceMode='off'">关闭</button>
             </div>
           </div>
-          <div class="tiny faint mt-1">多轮会话：同一会话 id 内继承最近若干轮上下文（后端 meta.session_turns）；经验快路径：命中规则模板时跳过 LLM（后端 meta.experience_hit，默认由后端环境变量决定）。</div>
+          <div class="tiny faint mt-1">多轮会话：同一会话内继承最近若干轮上下文；经验快路径：命中规则模板时直接执行算子链，不调用大模型（默认跟随服务端设置）。</div>
         </div>
         <div class="row mt-3">
           <button v-if="!running" class="btn primary grow" :disabled="!st.ask.query.trim()" @click="run"><ui-icon name="play" :size="14"/> 运行 Agent</button>
@@ -5388,6 +5388,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
       },
       stop() { S.store.stopEvaluation(); },
       modeLabel: mode => S.model.TOOL_MODE_LABELS[mode] || mode || '未知',
+      expLabel: mode => ({ auto: '跟随服务端', on: '开启', off: '关闭' }[mode] || '跟随服务端'),
       ms: u.fmtMs,
       go(t) { S.store.go('eval', t); },
     },
@@ -5410,13 +5411,13 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
                 <button :disabled="ev.running" :class="{active: cfg.toolMode==='batch_parallel'}" @click="cfg.toolMode='batch_parallel'">同轮并行</button>
               </div>
               <div class="hint">逐步串行每轮一个工具；同轮串行把无依赖工具合批后逐个执行；同轮并行把无依赖工具合批并发执行。模式会写入评测记录与报告。</div></div>
-            <div class="field"><label class="label">经验快路径（T9）</label>
+            <div class="field"><label class="label">经验快路径</label>
               <div class="seg">
                 <button :disabled="ev.running" :class="{active: cfg.experienceMode==='auto'}" @click="cfg.experienceMode='auto'">跟随服务端</button>
-                <button :disabled="ev.running" :class="{active: cfg.experienceMode==='on'}" @click="cfg.experienceMode='on'">开</button>
-                <button :disabled="ev.running" :class="{active: cfg.experienceMode==='off'}" @click="cfg.experienceMode='off'">关</button>
+                <button :disabled="ev.running" :class="{active: cfg.experienceMode==='on'}" @click="cfg.experienceMode='on'">开启</button>
+                <button :disabled="ev.running" :class="{active: cfg.experienceMode==='off'}" @click="cfg.experienceMode='off'">关闭</button>
               </div>
-              <div class="hint">通过请求头 <code>X-Agent-Experience-Path</code> 覆盖服务端默认值（默认关闭）。命中规则模板时跳过 LLM 工具循环；做模型能力对比时建议选「关」。</div></div>
+              <div class="hint">通过请求头覆盖服务端默认开关（默认关闭）。命中规则模板时直接执行算子链，不调用大模型；做模型能力对比时建议选择「关闭」。</div></div>
             <div class="grid g3">
               <div class="field" v-if="cfg.mode==='batch'"><label class="label">每批条数</label><input class="input" type="number" min="1" max="50" v-model.number="cfg.batchSize"></div>
               <div class="field" v-else><label class="label">并发数</label><input class="input" type="number" min="1" max="8" v-model.number="cfg.concurrency"></div>
@@ -5445,7 +5446,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           </div></div>
           <div class="notice red" v-if="run && !ev.running && run.toolModeReported === false"><ui-icon name="alert" :size="15"/><div class="small">后端响应未提供 <code>meta.tool_mode</code>，无法确认本次请求的工具模式是否已生效；请连接最新版本的后端服务。</div></div>
           <div class="notice red" v-else-if="run && !ev.running && run.toolModeVerified === false"><ui-icon name="alert" :size="15"/><div class="small">后端回报的工具模式与本次选择不一致，请检查后端版本和 <code>X-Agent-Tool-Mode</code> 支持。</div></div>
-          <div class="card accent" v-if="!ev.running && run && ev.progress.total"><div class="card-b row"><ui-icon name="chart" :size="20"/><div class="grow"><b>{{ run.label }}</b><div class="small muted">共 {{ run.trials.length }} 条 · {{ ms(run.durationMs) }} · {{ modeLabel(run.toolMode) }} · 经验快路径 {{ run.experienceMode || 'auto' }}</div></div><button class="btn primary" @click="go('dashboard')">查看指标 →</button></div></div>
+          <div class="card accent" v-if="!ev.running && run && ev.progress.total"><div class="card-b row"><ui-icon name="chart" :size="20"/><div class="grow"><b>{{ run.label }}</b><div class="small muted">共 {{ run.trials.length }} 条 · {{ ms(run.durationMs) }} · {{ modeLabel(run.toolMode) }} · 经验快路径：{{ expLabel(run.experienceMode) }}</div></div><button class="btn primary" @click="go('dashboard')">查看指标 →</button></div></div>
         </div>
       </div>`,
   };

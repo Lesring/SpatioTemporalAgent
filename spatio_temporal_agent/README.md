@@ -46,8 +46,8 @@ spatio_temporal_agent/
 │   ├── llm_client.py        # OpenAI 兼容客户端（httpx，429/网络异常自动重试）
 │   ├── spatio_temporal_agent.py  # 智能体主循环（工具调用 + 多步编排）
 │   ├── executor.py          # TaskExecutor：对外唯一执行入口
-│   ├── session_memory.py    # T8 多轮会话记忆（可选 session_id）
-│   ├── experience.py        # T9 经验/规则快路径（默认关闭）
+│   ├── session_memory.py    # 多轮会话记忆（可选 session_id）
+│   ├── experience.py        # 经验/规则快路径（默认关闭）
 │   ├── parallel.py          # 同轮工具并行执行
 │   ├── schema.py            # B↔C 锁定响应结构 schema 1.0
 │   └── logging_utils.py     # 统一日志
@@ -172,8 +172,8 @@ python3 -m spatio_temporal_agent.evaluate
 python3 -m spatio_temporal_agent.api.server
 # 默认 http://0.0.0.0:8000
 # 可选：set AGENT_MAX_WORKERS=4
-# T8：AGENT_SESSION_MAX_TURNS=5（默认）
-# T9：AGENT_EXPERIENCE_PATH=0（默认关闭；设 1 开启经验快路径）
+# 多轮会话：AGENT_SESSION_MAX_TURNS=5（默认）
+# 经验快路径：AGENT_EXPERIENCE_PATH=0（默认关闭；设 1 开启）
 ```
 
 可选请求扩展（**不改锁定响应外层字段**；省略时与 schema 1.0 旧客户端完全一致）：

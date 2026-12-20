@@ -71,7 +71,7 @@
       // Compatibility for callers not yet migrated to the three-mode header.
       requestHeaders['X-Agent-Parallel-Tools'] = String(parallelTools);
     }
-    // T9 经验快路径：on/true → 1，off/false → 0，auto/省略 → 交给后端环境变量
+    // 经验快路径：on/true → 1，off/false → 0，auto/省略 → 交给后端环境变量
     if (experiencePath === 'on' || experiencePath === true) {
       requestHeaders['X-Agent-Experience-Path'] = '1';
     } else if (experiencePath === 'off' || experiencePath === false) {

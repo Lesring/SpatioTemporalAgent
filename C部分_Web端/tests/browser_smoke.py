@@ -114,12 +114,12 @@ with sync_playwright() as p:
     def _():
         page.goto(base + "#/ask")
         page.wait_for_selector(".composer")
-        page.click(".composer button:text-is('开')")
+        page.click(".composer button:text-is('开启')")
         page.fill("textarea.textarea", "计算上海到北京的距离")
         page.click("button:has-text('运行 Agent')")
         page.wait_for_function("document.querySelector('.meta-row') && document.querySelector('.meta-row').innerText.includes('经验快路径命中')", timeout=40000)
         page.wait_for_function("document.querySelector('.a-text') && document.querySelector('.a-text').innerText.includes('1067')", timeout=40000)
-        page.wait_for_selector("text=经验快路径命中（T9）")
+        page.wait_for_selector(".notice.blue:has-text('经验快路径命中')")
         page.wait_for_function("document.querySelectorAll('.step-card').length >= 5", timeout=15000)
         row = page.inner_text(".meta-row")
         assert "LLM 调用 0 次" in row, row

@@ -213,7 +213,7 @@
           <div v-if="norm.meta.experienceHit" class="notice blue mb-2">
             <ui-icon name="zap" :size="15"/>
             <div>
-              <b>经验快路径命中（T9）</b>：规则 <code>{{ norm.meta.experienceRule || '—' }}</code>；已跳过 LLM 工具循环（LLM 调用 0 次），以下算子链由参数化经验直接执行。
+              <b>经验快路径命中</b>：使用规则 <code>{{ norm.meta.experienceRule || '—' }}</code>，本次未调用大模型（LLM 调用 0 次），以下算子链由规则直接执行。
               <details class="fold" v-if="norm.meta.experienceFormula.length" @click.stop>
                 <summary>经验规则 / 参数化算子公式</summary>
                 <pre class="json">{{ JSON.stringify(norm.meta.experienceFormula, null, 2) }}</pre>
