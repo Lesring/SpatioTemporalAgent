@@ -221,6 +221,9 @@ with sync_playwright() as p:
 
     @step("评测：逐条结果与抽屉详情")
     def _():
+        page.goto(base + "#/eval/run")
+        page.wait_for_selector(".card")
+        assert page.locator("text=后端响应未提供 meta.tool_mode").count() == 0, "守卫用例不应触发缺失 tool_mode 警告"
         page.goto(base + "#/eval/cases")
         page.wait_for_selector("tr.click")
         labels = page.locator(".tbl .chain-row .chain-label").all_inner_texts()

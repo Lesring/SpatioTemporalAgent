@@ -115,7 +115,13 @@ class TaskExecutor:
                 guard.category,
                 guard.original_length,
             )
-            return self._guard_response(rid, guard, started)
+            return self._guard_response(
+                rid,
+                guard,
+                started,
+                tool_mode=mode,
+                max_corrections=effective_corrections,
+            )
 
         history = self.sessions.history_messages(sid) if sid else []
         hint = self.sessions.context_hint(sid) if sid else ""
@@ -195,7 +201,15 @@ class TaskExecutor:
             )
             return resp
 
-    def _guard_response(self, request_id: str, guard: Any, started: float) -> AgentResponse:
+    def _guard_response(
+        self,
+        request_id: str,
+        guard: Any,
+        started: float,
+        *,
+        tool_mode: str = "",
+        max_corrections: Optional[int] = None,
+    ) -> AgentResponse:
         """守卫拦截：返回固定话术，不调用 LLM，不泄露系统提示词或凭据。"""
         elapsed = (time.perf_counter() - started) * 1000
         process = ProcessTrace(final_status="failed")
@@ -218,7 +232,14 @@ class TaskExecutor:
                 "elapsed_ms": round(elapsed, 2),
                 "model": getattr(self.llm, "model", ""),
                 "tool_call_count": 0,
+                "llm_call_count": 0,
                 "operator_names": [],
+                "tool_mode": tool_mode,
+                "max_corrections": (
+                    self.max_corrections
+                    if max_corrections is None
+                    else max(0, int(max_corrections))
+                ),
                 "guard": guard.to_dict(),
             },
         )

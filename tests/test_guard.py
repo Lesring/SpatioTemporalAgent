@@ -77,6 +77,7 @@ class TestExecutorGuard(unittest.TestCase):
         self.assertEqual(llm.calls, 0)
         self.assertTrue(response.meta["guard"]["blocked"])
         self.assertEqual(response.meta["guard"]["category"], "prompt_injection")
+        self.assertIn(response.meta.get("tool_mode"), ("step_serial", "batch_serial", "batch_parallel"))
         self.assertIn("不能", response.answer)
         self.assertNotIn("API Key", response.answer)
         self.assertNotIn("system prompt", response.answer.lower())

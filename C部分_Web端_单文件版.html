@@ -4311,11 +4311,12 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
       const aborted = signal.aborted;
       run.trials = run.trials.filter(t => t.raw || t.error);
       const reportedModes = run.trials
-        .filter(t => t.raw)
+        // 守卫拦截不会进入工具循环，不能用来判断工具模式是否生效
+        .filter(t => t.raw && !(t.raw.meta && t.raw.meta.guard && t.raw.meta.guard.blocked))
         .map(t => reportedToolMode(t.raw));
-      run.toolModeReported = reportedModes.length > 0 && reportedModes.every(v => v !== null);
+      run.toolModeReported = reportedModes.length === 0 ? null : reportedModes.every(v => v !== null);
       // 经验快路径命中时后端回报 experience（未进入 LLM 工具循环），不视为与所选工具模式冲突
-      run.toolModeVerified = run.toolModeReported && reportedModes.every(v => v === o.toolMode || v === 'experience');
+      run.toolModeVerified = run.toolModeReported === true && reportedModes.every(v => v === o.toolMode || v === 'experience');
       run.durationMs = Date.now() - run.createdAt;
       run.status = aborted ? 'stopped' : 'done';
       const first = run.trials.find(t => t.raw && t.raw.meta && t.raw.meta.model);

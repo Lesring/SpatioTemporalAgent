@@ -371,9 +371,11 @@ def create_app(
                 by_id[rid] = fut.result().to_dict()
             except Exception as exc:
                 logger.exception("batch item failed id=%s", rid)
-                by_id[rid] = empty_failed_response(
+                failed = empty_failed_response(
                     rid, f"{type(exc).__name__}: {exc}"
-                ).to_dict()
+                )
+                failed.meta["tool_mode"] = mode
+                by_id[rid] = failed.to_dict()
 
         # 按请求顺序返回，保证前端可对位渲染
         results = [by_id[it.id] for it in body.items]
