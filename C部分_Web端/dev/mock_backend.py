@@ -330,7 +330,8 @@ class RuleLLM:
 
     def chat(self, messages: list[dict], tools: Optional[list[dict]] = None, temperature: float = 0.1) -> dict:
         time.sleep(random.uniform(*self.latency))
-        query = next(m["content"] for m in messages if m["role"] == "user")
+        # 多轮会话会注入历史 user 消息；模拟 LLM 也必须以最后一条用户消息为准
+        query = [m["content"] for m in messages if m["role"] == "user"][-1]
         results = [json.loads(m["content"]) for m in messages if m["role"] == "tool"]
         done = sum(1 for m in messages if m["role"] == "assistant" and m.get("tool_calls"))
         prog = build_program(query)
