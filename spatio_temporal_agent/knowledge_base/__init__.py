@@ -7,6 +7,12 @@
 
 同时保留旧的字段加权检索（search_weighted），只用于离线对照。
 知识库内容由 data/knowledge_items.json 加载。
+
+【自主实现】
+中文 2-gram + 英文/数字分词、字段权重、BM25 排序和上下文拼装。
+
+【第三方依赖】
+无。
 """
 
 import json

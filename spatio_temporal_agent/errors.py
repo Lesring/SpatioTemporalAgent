@@ -9,6 +9,12 @@
 工具失败结果统一包含：
 ``success``、``operator``、``error``、``error_type``、``error_source``、
 ``retryable``、``hint``，可选 ``candidates`` / ``details``。
+
+【自主实现】
+错误来源分类、统一工具错误结构和提示语。
+
+【第三方依赖】
+无。
 """
 
 from __future__ import annotations

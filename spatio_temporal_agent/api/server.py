@@ -12,6 +12,12 @@
 旧的 X-Agent-Parallel-Tools 布尔请求头仍兼容。
 可选 session_id（T8）写入请求体，不改变锁定响应字段；省略时行为与旧版一致。
 批量请求走 ThreadPoolExecutor，响应按 id 回填，结构固定。
+
+【自主实现】
+FastAPI 路由、请求校验、批量并发、请求头开关、CORS 和响应组装。
+
+【第三方依赖】
+FastAPI、Pydantic、uvicorn。
 """
 
 from __future__ import annotations

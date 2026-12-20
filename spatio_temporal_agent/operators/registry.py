@@ -5,6 +5,12 @@
 - name: 算子名（对应 Python 函数名）
 - description: 功能描述（帮助 LLM 判断何时调用）
 - parameters: JSON Schema 参数描述
+
+【自主实现】
+算子注册、Function Calling schema 生成、参数适配和统一分发。
+
+【第三方依赖】
+无。
 """
 
 from typing import Any, Callable, Optional

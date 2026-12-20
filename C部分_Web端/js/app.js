@@ -1,3 +1,11 @@
+/* 应用入口：导航、页面路由、全局组件注册与挂载。
+ *
+ * 【自主实现】
+ * 页面切换、组件注册、状态初始化和界面布局。
+ *
+ * 【第三方依赖】
+ * Vue 3（vendor/vue/vue.global.prod.js）。
+ */
 (function (S) {
   'use strict';
   const { createApp } = Vue;

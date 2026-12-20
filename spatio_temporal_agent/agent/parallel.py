@@ -5,6 +5,12 @@
 - 跨轮仍串行（后一轮依赖前一轮结果，如 resolve_place → distance）
 - 保持 tool_call 原始顺序写回 messages，避免协议错乱
 - Nominatim 侧已有全局限速锁，在线解析不会被并行打爆
+
+【自主实现】
+同一轮 tool_calls 的并行调度、原始顺序回填和耗时统计。
+
+【第三方依赖】
+Python 标准库 concurrent.futures。
 """
 
 from __future__ import annotations

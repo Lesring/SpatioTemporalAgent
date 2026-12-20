@@ -1,3 +1,11 @@
+/* 响应模型：后端响应归一化与 schema 契约校验。
+ *
+ * 【自主实现】
+ * 工具步骤/知识命中/元数据提取、状态归一化、响应校验和 mock 判断。
+ *
+ * 【第三方依赖】
+ * 无（纯 JavaScript）。
+ */
 (function (S) {
   'use strict';
   const u = S.util;

@@ -2,6 +2,12 @@
 
 约定一旦锁定，前端与评测脚本按此解析；变更需三方确认并升 version。
 当前 schema_version = "1.0"
+
+【自主实现】
+请求、过程轨迹、响应和数据模型的固定结构及序列化。
+
+【第三方依赖】
+无，仅 Python 标准库。
 """
 
 from __future__ import annotations

@@ -1,3 +1,11 @@
+/* 离线知识库快照，内容与后端 data/knowledge_items.json 同步。
+ *
+ * 【自主实现】
+ * 项目知识条目的离线副本，供前端知识库覆盖矩阵和检索实验使用。
+ *
+ * 【第三方依赖】
+ * 无；数据由项目维护。
+ */
 (function (S) {
   'use strict';
   // Offline fallback copied from the latest B knowledge_items.json.

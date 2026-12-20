@@ -4,6 +4,12 @@
 - LLM_API_BASE: API 基础地址（默认 https://api.openai.com/v1）
 - LLM_API_KEY:  API Key
 - LLM_MODEL:    模型名（默认 gpt-4o）
+
+【自主实现】
+配置加载、HTTP 重试/退避、错误映射和工具调用响应整理。
+
+【第三方依赖】
+httpx；OpenAI 兼容 LLM API（DeepSeek 等）。
 """
 
 import json

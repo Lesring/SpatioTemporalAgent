@@ -1082,6 +1082,14 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
 </script>
 <script>if(!window.Vue){document.getElementById('app').innerHTML='<div class="boot">依赖库加载失败：请确认 vendor 目录完整（vendor/vue、vendor/leaflet）。</div>'}</script>
 <script>
+/* 通用工具函数。
+ *
+ * 【自主实现】
+ * 字符串与数值格式化、时间/百分比显示、下载、复制、颜色与数组辅助。
+ *
+ * 【第三方依赖】
+ * 无（浏览器原生 API）。
+ */
 (function (S) {
   'use strict';
   const u = {};
@@ -1293,6 +1301,14 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
 
 </script>
 <script>
+/* 24×24 描边图标集合。
+ *
+ * 【自主实现】
+ * 图标名称到 SVG path 的映射与尺寸、描边封装。
+ *
+ * 【第三方依赖】
+ * 图标风格参考 Feather（MIT）；无运行时依赖。
+ */
 (function (S) {
   'use strict';
   // 24x24 描边图标（风格参考 Feather，MIT）
@@ -1360,6 +1376,14 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
 
 </script>
 <script>
+/* 算子元数据：中文名、分类、示例问法和知识库别名。
+ *
+ * 【自主实现】
+ * 16 个算子的展示信息与匹配别名，新增算子时同步维护。
+ *
+ * 【第三方依赖】
+ * 无；数据由项目维护。
+ */
 (function (S) {
   'use strict';
 
@@ -1400,6 +1424,14 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
 
 </script>
 <script>
+/* 响应模型：后端响应归一化与 schema 契约校验。
+ *
+ * 【自主实现】
+ * 工具步骤/知识命中/元数据提取、状态归一化、响应校验和 mock 判断。
+ *
+ * 【第三方依赖】
+ * 无（纯 JavaScript）。
+ */
 (function (S) {
   'use strict';
   const u = S.util;
@@ -1717,6 +1749,14 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
 
 </script>
 <script>
+/* 地理几何辅助：坐标校验、多边形/折线处理、可视化数据准备。
+ *
+ * 【自主实现】
+ * 坐标归一化、多边形与折线辅助计算、地图几何数据转换。
+ *
+ * 【第三方依赖】
+ * 无（纯 JavaScript；地图渲染由 Leaflet 组件负责）。
+ */
 (function (S) {
   'use strict';
   const u = S.util;
@@ -2007,6 +2047,14 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
 
 </script>
 <script>
+/* SVG 统计图表：环形图、柱状图、仪表盘等。
+ *
+ * 【自主实现】
+ * SVG 拼接、坐标计算、标签避让、图例和空数据状态。
+ *
+ * 【第三方依赖】
+ * 无（浏览器原生 SVG）。
+ */
 (function (S) {
   'use strict';
   const u = S.util, esc = u.esc;
@@ -2259,6 +2307,14 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
 
 </script>
 <script>
+/* 知识库辅助：条目解析、覆盖度统计、检索实验与 BM25 前端镜像。
+ *
+ * 【自主实现】
+ * 知识条目解析、算子覆盖矩阵、检索模拟和与后端一致的 BM25 分词/排序。
+ *
+ * 【第三方依赖】
+ * 无（纯 JavaScript）。
+ */
 (function (S) {
   'use strict';
   const u = S.util;
@@ -2469,6 +2525,14 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
 
 </script>
 <script>
+/* 离线知识库快照，内容与后端 data/knowledge_items.json 同步。
+ *
+ * 【自主实现】
+ * 项目知识条目的离线副本，供前端知识库覆盖矩阵和检索实验使用。
+ *
+ * 【第三方依赖】
+ * 无；数据由项目维护。
+ */
 (function (S) {
   'use strict';
   // Offline fallback copied from the latest B knowledge_items.json.
@@ -2674,6 +2738,14 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
 
 </script>
 <script>
+/* 内置评测测试集：用例数据、构造与校验。
+ *
+ * 【自主实现】
+ * 100 条固定测试用例、分类标签、期望算子/参数/回答约束和测试集格式校验。
+ *
+ * 【第三方依赖】
+ * 无；测试数据由项目维护。
+ */
 (function (S) {
   'use strict';
   const u = S.util;
@@ -2898,6 +2970,15 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
 
 </script>
 <script>
+/* 评测器：单条用例判定、调用链检查、指标汇总与失败归因。
+ *
+ * 【自主实现】
+ * 算子/地名/参数/回答判定、禁用算子检查、纠错质量统计、
+ * 数值一致性告警、KPI 和失败类型汇总。
+ *
+ * 【第三方依赖】
+ * 无（纯 JavaScript）。
+ */
 (function (S) {
   'use strict';
   const u = S.util, M = S.model;
@@ -3430,6 +3511,14 @@ mark { background: color-mix(in srgb, var(--amber) 38%, transparent); color: inh
 
 </script>
 <script>
+/* 评测报告：HTML / Markdown / CSV 生成、图表和结论摘要。
+ *
+ * 【自主实现】
+ * 报告模板、内嵌 SVG 图表、结论摘要、失败分析与数据导出。
+ *
+ * 【第三方依赖】
+ * 无（纯 JavaScript；报告样式为内联 CSS）。
+ */
 (function (S) {
   'use strict';
   const u = S.util, esc = u.esc, E = () => S.evaluator;
@@ -3607,6 +3696,14 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
 
 </script>
 <script>
+/* 服务自检：接口契约、错误路径和真实问答的联调检查。
+ *
+ * 【自主实现】
+ * 检查项编排、请求/响应断言、耗时记录和自检结果汇总。
+ *
+ * 【第三方依赖】
+ * 无（浏览器原生 fetch）。
+ */
 (function (S) {
   'use strict';
   const u = S.util, M = S.model;
@@ -3850,6 +3947,14 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
 
 </script>
 <script>
+/* API 客户端：请求构造、超时/中止处理、错误分类和批量调用。
+ *
+ * 【自主实现】
+ * fetch 封装、超时与中止、错误信息归一化、批量请求和接口状态处理。
+ *
+ * 【第三方依赖】
+ * 无（浏览器原生 fetch / AbortController）。
+ */
 (function (S) {
   'use strict';
 
@@ -3952,6 +4057,15 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
 
 </script>
 <script>
+/* 页面状态与持久化：设置、评测记录、会话、知识库和运行控制。
+ *
+ * 【自主实现】
+ * 状态管理、IndexedDB/localStorage 持久化、评测运行与中止、
+ * 工具模式校验、会话请求和知识库同步。
+ *
+ * 【第三方依赖】
+ * Vue 3（reactive / computed / watch / markRaw）。
+ */
 (function (S) {
   'use strict';
   const { reactive, computed, watch, markRaw } = Vue;
@@ -4521,6 +4635,14 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
 
 </script>
 <script>
+/* 地图组件：底图切换、几何图层和标注渲染。
+ *
+ * 【自主实现】
+ * 地图配置、覆盖物和标注绘制、底图降级及图例交互。
+ *
+ * 【第三方依赖】
+ * Leaflet 1.9（vendor/leaflet）；底图瓦片来自高德、Esri、OpenStreetMap。
+ */
 (function (S) {
   'use strict';
   const u = S.util;
@@ -6881,6 +7003,14 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
 
 </script>
 <script>
+/* 应用入口：导航、页面路由、全局组件注册与挂载。
+ *
+ * 【自主实现】
+ * 页面切换、组件注册、状态初始化和界面布局。
+ *
+ * 【第三方依赖】
+ * Vue 3（vendor/vue/vue.global.prod.js）。
+ */
 (function (S) {
   'use strict';
   const { createApp } = Vue;

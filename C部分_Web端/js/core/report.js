@@ -1,3 +1,11 @@
+/* 评测报告：HTML / Markdown / CSV 生成、图表和结论摘要。
+ *
+ * 【自主实现】
+ * 报告模板、内嵌 SVG 图表、结论摘要、失败分析与数据导出。
+ *
+ * 【第三方依赖】
+ * 无（纯 JavaScript；报告样式为内联 CSS）。
+ */
 (function (S) {
   'use strict';
   const u = S.util, esc = u.esc, E = () => S.evaluator;

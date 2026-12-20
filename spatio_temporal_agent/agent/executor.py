@@ -5,6 +5,12 @@
 2. 调用 SpatioTemporalAgent 完成编排
 3. 输出 schema 固定的 AgentResponse
 4. 记录状态、耗时、异常
+
+【自主实现】
+任务入口、安全守卫调用、会话记忆、统一响应封装、实验开关和失败兜底。
+
+【第三方依赖】
+无。
 """
 
 from __future__ import annotations

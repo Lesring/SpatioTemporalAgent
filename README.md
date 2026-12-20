@@ -31,6 +31,21 @@
 
 错误用例与正常对照见 `spatio_temporal_agent/data/error_cases.json`、`normal_cases.json`。两份文件是**纠错规范的参考语料**（供提示词规范、人工复核与格式校验测试使用，`tests/test_error_contract.py` 会校验其字段、ID 与动作合法），**不是自动评分的量化测试集**；自动评分的测试集是 C 端 `C部分_Web端/js/data/testset.js` 的内置用例（含边界·鲁棒与安全·注入专项，两者分工见 C 端 README）。实现见 `spatio_temporal_agent/errors.py`、`guard.py`、`operators/registry.py`、`geocoding.py`、`agent/spatio_temporal_agent.py`、`agent/executor.py`、`agent/session_memory.py`、`agent/experience.py`。更细的规范见 [`spatio_temporal_agent/prompts/AGENT.md`](./spatio_temporal_agent/prompts/AGENT.md)。
 
+## 自主实现说明
+
+核心源码文件头部使用 `【自主实现】` / `【第三方依赖】` 标明实现边界；第三方库和外部服务不计入自主实现。
+
+| 模块 | 自主实现内容 | 第三方或外部服务 |
+|---|---|---|
+| 地理/时间算子 | 距离、方位、多边形、缓冲区、时间换算等算子的公式、参数校验和边界处理 | 无，仅 Python 标准库 |
+| 知识库检索 | 中文 2-gram + 英文/数字分词、字段权重、BM25 排序、上下文拼装 | 无 |
+| 地名解析 | 本地词典、在线结果文本相关性过滤、限速重试、错误分类、写回缓存 | httpx；Nominatim / OpenStreetMap |
+| Agent 编排 | 工具循环、纠错、并行调度、经验路径、会话记忆、统一响应封装 | DeepSeek / OpenAI 兼容 LLM API；httpx |
+| 安全守卫 | 空输入、超长、提示注入和越权请求的规则拦截 | 无 |
+| API 服务 | FastAPI 路由、请求校验、批量并发、请求头开关和响应组装 | FastAPI、Pydantic、uvicorn |
+| 前端核心与数据 | 契约解析、评测器、知识库镜像、调用链判定、报告与可视化配置 | Vue 3；Leaflet（`vendor/`，保留原 LICENSE） |
+| 测试与语料 | 100 条主测试集、检索/工具模式/经验模板探针、离线单测与浏览器冒烟 | 测试数据与用例为项目自建 |
+
 ## 快速启动
 
 ```bash

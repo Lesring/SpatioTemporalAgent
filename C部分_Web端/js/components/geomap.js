@@ -1,3 +1,11 @@
+/* 地图组件：底图切换、几何图层和标注渲染。
+ *
+ * 【自主实现】
+ * 地图配置、覆盖物和标注绘制、底图降级及图例交互。
+ *
+ * 【第三方依赖】
+ * Leaflet 1.9（vendor/leaflet）；底图瓦片来自高德、Esri、OpenStreetMap。
+ */
 (function (S) {
   'use strict';
   const u = S.util;

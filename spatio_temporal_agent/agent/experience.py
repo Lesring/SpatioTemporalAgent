@@ -2,6 +2,12 @@
 
 在调 LLM 前匹配参数化模板，只保存「算子链 + 参数公式」，不存具体答案。
 默认关闭（AGENT_EXPERIENCE_PATH=0）；命中时 meta.experience_hit=true。
+
+【自主实现】
+距离/方位/终点/缓冲区模板匹配、参数提取、算子链执行和失败回退。
+
+【第三方依赖】
+无；地名解析与算子调用均走项目内模块。
 """
 
 from __future__ import annotations

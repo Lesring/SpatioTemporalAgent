@@ -1,3 +1,12 @@
+/* 页面状态与持久化：设置、评测记录、会话、知识库和运行控制。
+ *
+ * 【自主实现】
+ * 状态管理、IndexedDB/localStorage 持久化、评测运行与中止、
+ * 工具模式校验、会话请求和知识库同步。
+ *
+ * 【第三方依赖】
+ * Vue 3（reactive / computed / watch / markRaw）。
+ */
 (function (S) {
   'use strict';
   const { reactive, computed, watch, markRaw } = Vue;

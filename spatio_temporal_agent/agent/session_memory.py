@@ -1,6 +1,12 @@
 """多轮会话记忆：按可选 session_id 保存最近 N 轮问答。
 
 不改变 schema 1.0 锁定响应字段；不传 session_id 时完全无状态，与旧行为一致。
+
+【自主实现】
+按 session_id 保存最近 N 轮问答、生成上下文提示、轮数/过期清理。
+
+【第三方依赖】
+无，仅 Python 标准库。
 """
 
 from __future__ import annotations

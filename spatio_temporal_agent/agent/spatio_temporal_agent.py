@@ -6,6 +6,12 @@
 3. 调用 LLM（带 tools），让模型判断需要调用哪些算子
 4. 执行算子（同轮多工具可并行），将结果返回给 LLM
 5. LLM 组织最终自然语言回答
+
+【自主实现】
+LLM 工具循环、工具调用解析、纠错、经验路径回退、会话上下文注入和结果封装。
+
+【第三方依赖】
+DeepSeek / OpenAI 兼容 LLM API（通过 agent/llm_client.py）。
 """
 
 from __future__ import annotations
