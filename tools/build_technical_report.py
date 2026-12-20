@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 import re
-import sys
+import argparse
 from pathlib import Path
 
 from docx import Document
@@ -22,7 +22,7 @@ from docx.shared import Cm, Inches, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[1]
 MD = ROOT / "docs" / "时空地理计算智能体构建_课程大作业技术报告.md"
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "时空地理计算智能体构建_课程大作业技术报告.docx"
+OUT = ROOT / "docs" / "时空地理计算智能体构建_课程大作业技术报告.docx"
 
 
 def set_east_asia(element, font_name: str) -> None:
@@ -416,7 +416,12 @@ def add_body(doc: Document, lines: list[str]) -> int:
     return fig_idx
 
 
-def build() -> None:
+def build(md_path: Path | None = None, out_path: Path | None = None) -> None:
+    global MD, OUT
+    if md_path is not None:
+        MD = md_path
+    if out_path is not None:
+        OUT = out_path
     lines = MD.read_text(encoding="utf-8").splitlines()
     meta: dict[str, str] = {}
     for line in lines[:12]:
@@ -485,4 +490,8 @@ def build() -> None:
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description="生成课程大作业技术报告 Word 文档")
+    parser.add_argument("--input", default=str(MD), help="Markdown 源文件")
+    parser.add_argument("--output", default=str(OUT), help="输出 DOCX 文件")
+    args = parser.parse_args()
+    build(Path(args.input), Path(args.output))
