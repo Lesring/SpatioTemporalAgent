@@ -78,7 +78,14 @@ code{font-family:Consolas,monospace;background:#eef1f8;border-radius:4px;padding
       ? `**失败分析**：失败 ${sum.total - sum.pass} 条，主要原因：${fails.slice(0, 4).map(f => `${f.label} ${f.count} 条`).join('；')}。`
       : '**失败分析**：本轮未发现失败用例。');
     const sg = suggestionList(sum);
-    lines.push(sg.length ? `**改进计划**：${sg.slice(0, 4).map((s, i) => `${i + 1}）${s.label}：${s.fix}`).join(' ')}` : '**改进计划**：本轮未发现需要专项改进的失败或告警类型。');
+    const warnTypes = E().suggestions(sum).filter(s => s.warn);
+    lines.push(
+      sg.length
+        ? `**改进计划**：${sg.slice(0, 4).map((s, i) => `${i + 1}）${s.label}：${s.fix}`).join(' ')}`
+        : warnTypes.length
+          ? `**改进计划**：告警涉及 ${warnTypes.length} 类（${warnTypes.slice(0, 4).map(s => s.label).join('、')}${warnTypes.length > 4 ? ' 等' : ''}），详见告警统计。`
+          : '**改进计划**：本轮未发现失败或告警。'
+    );
     return { lines, md: lines.map(l => '- ' + l).join('\n') };
   }
 
