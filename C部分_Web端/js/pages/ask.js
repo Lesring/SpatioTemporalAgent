@@ -151,6 +151,37 @@
     computed: {
       st() { return S.store.state; },
       norm() { const c = this.st.ask.current; return c ? S.model.normalize(c.raw) : null; },
+      contextFallback() {
+        const st = this.st;
+        const cur = st.ask.current;
+        const n = this.norm;
+        if (!cur || !n) return null;
+        if (!n.success || n.meta.experienceHit || n.toolSteps.length) return null;
+        const sid = n.meta.sessionId;
+        const turns = n.meta.sessionTurns;
+        if (!sid || !(turns > 1)) return null;
+        let best = null;
+        for (const e of st.ask.history) {
+          if (!e || e.id === cur.id) continue;
+          const meta = e.raw && e.raw.meta && typeof e.raw.meta === 'object' ? e.raw.meta : {};
+          const esid = String(e.sessionId || meta.session_id || '');
+          if (esid !== sid) continue;
+          const pn = S.model.normalize(e.raw);
+          if (!pn.toolSteps.length) continue;
+          const pv = S.geo.extract(pn.steps);
+          if (!(pv.hasMap || pv.hasTime)) continue;
+          const t = Number(meta.session_turns);
+          const score = Number.isFinite(t) ? t : 0;
+          if (!best || score > best.score || (score === best.score && (e.ts || 0) > (best.entry.ts || 0))) {
+            best = { entry: e, steps: pn.steps, score, turn: Number.isFinite(t) && t > 0 ? t : null };
+          }
+        }
+        if (!best) return null;
+        return {
+          steps: best.steps,
+          label: `本轮未调用算子，以下为沿用会话${best.turn ? '第 ' + best.turn + ' 轮' : '中上一轮'}「${u.truncate(best.entry.query, 40)}」的可视化结果（算子调用与结果来自上一轮）。`,
+        };
+      },
       running() { return this.st.ask.running; },
       offline() { return this.st.conn.status === 'offline'; },
     },
@@ -182,7 +213,7 @@
             <div class="row mt-1"><button class="btn sm" @click="check"><ui-icon name="refresh" :size="13"/>重新检测</button><button class="btn sm" @click="copyCmd"><ui-icon name="copy" :size="13"/>复制启动命令</button><button class="btn sm" @click="go('service')"><ui-icon name="sliders" :size="13"/>修改地址</button></div></div>
         </div>
 
-        <result-view v-if="norm && !running" :norm="norm" :client-ms="st.ask.current.clientMs" :animate="fresh && st.settings.animate" :fit-key="st.ask.current.id">
+        <result-view v-if="norm && !running" :norm="norm" :client-ms="st.ask.current.clientMs" :animate="fresh && st.settings.animate" :fit-key="st.ask.current.id" :fallback-steps="contextFallback ? contextFallback.steps : null" :fallback-label="contextFallback ? contextFallback.label : ''">
           <template #top><ask-composer :running="running" :elapsed="elapsed" @run="run" @cancel="cancel"/></template>
           <template #side><ask-history :current-id="st.ask.current && st.ask.current.id" @load="load"/></template>
         </result-view>

@@ -4647,6 +4647,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
       focusStep: { type: Number, default: -1 },
       fitKey: { type: [String, Number], default: '' },
       height: { type: Number, default: 400 },
+      fallbackLabel: { type: String, default: '' },
     },
     emits: ['pick'],
     data() { return { tab: '' }; },
@@ -4665,6 +4666,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           <div class="seg" v-if="both"><button :class="{active: curTab==='map'}" @click="tab='map'">地图</button><button :class="{active: curTab==='time'}" @click="tab='time'">时间轴</button></div>
         </div>
         <div class="card-b">
+          <div v-if="fallbackLabel" class="notice blue mb-2"><ui-icon name="info" :size="15"/><div class="small">{{ fallbackLabel }}</div></div>
           <template v-if="viz.hasMap || viz.hasTime">
             <geo-map v-if="viz.hasMap" v-show="curTab==='map'" :features="features" :fit-to="viz.features" :basemap="basemap" :active="curTab==='map'" :focus-step="focusStep" :fit-key="fitKey" :height="height" @pick="$emit('pick', $event)"/>
             <time-viz v-if="viz.hasTime" v-show="curTab==='time'" :times="times"/>
@@ -4907,9 +4909,22 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
 
   // ---------- 组合视图：答案 + 可视化 + 轨迹（含逐步回放）----------
   C['result-view'] = {
-    props: { norm: Object, clientMs: Number, layout: { type: String, default: 'split' }, animate: Boolean, fitKey: { type: [String, Number], default: '' } },
+    props: {
+      norm: Object, clientMs: Number, layout: { type: String, default: 'split' }, animate: Boolean,
+      fitKey: { type: [String, Number], default: '' },
+      fallbackSteps: { type: Array, default: null },
+      fallbackLabel: { type: String, default: '' },
+    },
     data() { return { visible: Infinity, focus: -1, timer: null }; },
-    computed: { viz() { return S.geo.extract(this.norm.steps); }, running() { return this.visible !== Infinity; } },
+    computed: {
+      ownViz() { return S.geo.extract(this.norm.steps); },
+      fallbackViz() { return this.fallbackSteps && this.fallbackSteps.length ? S.geo.extract(this.fallbackSteps) : null; },
+      ownDrawable() { return this.ownViz.hasMap || this.ownViz.hasTime; },
+      fallbackDrawable() { return !!(this.fallbackViz && (this.fallbackViz.hasMap || this.fallbackViz.hasTime)); },
+      usingFallback() { return !this.ownDrawable && this.fallbackDrawable; },
+      viz() { return this.usingFallback ? this.fallbackViz : this.ownViz; },
+      running() { return this.visible !== Infinity; },
+    },
     watch: { norm: { immediate: true, handler() { this.start(); } } },
     beforeUnmount() { clearInterval(this.timer); },
     methods: {
@@ -4925,6 +4940,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
       },
       skip() { clearInterval(this.timer); this.visible = Infinity; },
       pick(i) { this.focus = this.focus === i ? -1 : i; },
+      onPick(i) { if (!this.usingFallback) this.pick(i); },
     },
     template: `
       <div :class="layout==='split' ? 'workspace' : 'col'" style="gap:16px">
@@ -4932,11 +4948,11 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
           <slot name="top"/>
           <answer-card :norm="norm" :client-ms="clientMs"/>
           <div v-if="running" class="notice blue row between"><span><ui-icon name="play" :size="14"/> 正在回放执行轨迹（响应已完整返回，以下仅作动画展示）</span><button class="btn sm" @click="skip">跳过动画</button></div>
-          <template v-if="layout==='stack'"><viz-panel :viz="viz" :visible-steps="visible" :focus-step="focus" :fit-key="fitKey || norm.id" :height="320" @pick="pick"/></template>
+          <template v-if="layout==='stack'"><viz-panel :viz="viz" :visible-steps="usingFallback ? Infinity : visible" :focus-step="usingFallback ? -1 : focus" :fit-key="fitKey || norm.id" :height="320" :fallback-label="usingFallback ? fallbackLabel : ''" @pick="onPick"/></template>
           <trace-panel :norm="norm" :visible-steps="visible" :active-step="focus" :animate="running" @pick="pick"/>
         </div>
         <div class="col" style="gap:16px;min-width:0" v-if="layout==='split'">
-          <viz-panel :viz="viz" :visible-steps="visible" :focus-step="focus" :fit-key="fitKey || norm.id" @pick="pick"/>
+          <viz-panel :viz="viz" :visible-steps="usingFallback ? Infinity : visible" :focus-step="usingFallback ? -1 : focus" :fit-key="fitKey || norm.id" :fallback-label="usingFallback ? fallbackLabel : ''" @pick="onPick"/>
           <slot name="side"/>
         </div>
       </div>`,
@@ -5098,6 +5114,37 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
     computed: {
       st() { return S.store.state; },
       norm() { const c = this.st.ask.current; return c ? S.model.normalize(c.raw) : null; },
+      contextFallback() {
+        const st = this.st;
+        const cur = st.ask.current;
+        const n = this.norm;
+        if (!cur || !n) return null;
+        if (!n.success || n.meta.experienceHit || n.toolSteps.length) return null;
+        const sid = n.meta.sessionId;
+        const turns = n.meta.sessionTurns;
+        if (!sid || !(turns > 1)) return null;
+        let best = null;
+        for (const e of st.ask.history) {
+          if (!e || e.id === cur.id) continue;
+          const meta = e.raw && e.raw.meta && typeof e.raw.meta === 'object' ? e.raw.meta : {};
+          const esid = String(e.sessionId || meta.session_id || '');
+          if (esid !== sid) continue;
+          const pn = S.model.normalize(e.raw);
+          if (!pn.toolSteps.length) continue;
+          const pv = S.geo.extract(pn.steps);
+          if (!(pv.hasMap || pv.hasTime)) continue;
+          const t = Number(meta.session_turns);
+          const score = Number.isFinite(t) ? t : 0;
+          if (!best || score > best.score || (score === best.score && (e.ts || 0) > (best.entry.ts || 0))) {
+            best = { entry: e, steps: pn.steps, score, turn: Number.isFinite(t) && t > 0 ? t : null };
+          }
+        }
+        if (!best) return null;
+        return {
+          steps: best.steps,
+          label: `本轮未调用算子，以下为沿用会话${best.turn ? '第 ' + best.turn + ' 轮' : '中上一轮'}「${u.truncate(best.entry.query, 40)}」的可视化结果（算子调用与结果来自上一轮）。`,
+        };
+      },
       running() { return this.st.ask.running; },
       offline() { return this.st.conn.status === 'offline'; },
     },
@@ -5129,7 +5176,7 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
             <div class="row mt-1"><button class="btn sm" @click="check"><ui-icon name="refresh" :size="13"/>重新检测</button><button class="btn sm" @click="copyCmd"><ui-icon name="copy" :size="13"/>复制启动命令</button><button class="btn sm" @click="go('service')"><ui-icon name="sliders" :size="13"/>修改地址</button></div></div>
         </div>
 
-        <result-view v-if="norm && !running" :norm="norm" :client-ms="st.ask.current.clientMs" :animate="fresh && st.settings.animate" :fit-key="st.ask.current.id">
+        <result-view v-if="norm && !running" :norm="norm" :client-ms="st.ask.current.clientMs" :animate="fresh && st.settings.animate" :fit-key="st.ask.current.id" :fallback-steps="contextFallback ? contextFallback.steps : null" :fallback-label="contextFallback ? contextFallback.label : ''">
           <template #top><ask-composer :running="running" :elapsed="elapsed" @run="run" @cancel="cancel"/></template>
           <template #side><ask-history :current-id="st.ask.current && st.ask.current.id" @load="load"/></template>
         </result-view>

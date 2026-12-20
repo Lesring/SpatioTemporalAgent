@@ -37,6 +37,7 @@
       focusStep: { type: Number, default: -1 },
       fitKey: { type: [String, Number], default: '' },
       height: { type: Number, default: 400 },
+      fallbackLabel: { type: String, default: '' },
     },
     emits: ['pick'],
     data() { return { tab: '' }; },
@@ -55,6 +56,7 @@
           <div class="seg" v-if="both"><button :class="{active: curTab==='map'}" @click="tab='map'">地图</button><button :class="{active: curTab==='time'}" @click="tab='time'">时间轴</button></div>
         </div>
         <div class="card-b">
+          <div v-if="fallbackLabel" class="notice blue mb-2"><ui-icon name="info" :size="15"/><div class="small">{{ fallbackLabel }}</div></div>
           <template v-if="viz.hasMap || viz.hasTime">
             <geo-map v-if="viz.hasMap" v-show="curTab==='map'" :features="features" :fit-to="viz.features" :basemap="basemap" :active="curTab==='map'" :focus-step="focusStep" :fit-key="fitKey" :height="height" @pick="$emit('pick', $event)"/>
             <time-viz v-if="viz.hasTime" v-show="curTab==='time'" :times="times"/>
@@ -297,9 +299,22 @@
 
   // ---------- 组合视图：答案 + 可视化 + 轨迹（含逐步回放）----------
   C['result-view'] = {
-    props: { norm: Object, clientMs: Number, layout: { type: String, default: 'split' }, animate: Boolean, fitKey: { type: [String, Number], default: '' } },
+    props: {
+      norm: Object, clientMs: Number, layout: { type: String, default: 'split' }, animate: Boolean,
+      fitKey: { type: [String, Number], default: '' },
+      fallbackSteps: { type: Array, default: null },
+      fallbackLabel: { type: String, default: '' },
+    },
     data() { return { visible: Infinity, focus: -1, timer: null }; },
-    computed: { viz() { return S.geo.extract(this.norm.steps); }, running() { return this.visible !== Infinity; } },
+    computed: {
+      ownViz() { return S.geo.extract(this.norm.steps); },
+      fallbackViz() { return this.fallbackSteps && this.fallbackSteps.length ? S.geo.extract(this.fallbackSteps) : null; },
+      ownDrawable() { return this.ownViz.hasMap || this.ownViz.hasTime; },
+      fallbackDrawable() { return !!(this.fallbackViz && (this.fallbackViz.hasMap || this.fallbackViz.hasTime)); },
+      usingFallback() { return !this.ownDrawable && this.fallbackDrawable; },
+      viz() { return this.usingFallback ? this.fallbackViz : this.ownViz; },
+      running() { return this.visible !== Infinity; },
+    },
     watch: { norm: { immediate: true, handler() { this.start(); } } },
     beforeUnmount() { clearInterval(this.timer); },
     methods: {
@@ -315,6 +330,7 @@
       },
       skip() { clearInterval(this.timer); this.visible = Infinity; },
       pick(i) { this.focus = this.focus === i ? -1 : i; },
+      onPick(i) { if (!this.usingFallback) this.pick(i); },
     },
     template: `
       <div :class="layout==='split' ? 'workspace' : 'col'" style="gap:16px">
@@ -322,11 +338,11 @@
           <slot name="top"/>
           <answer-card :norm="norm" :client-ms="clientMs"/>
           <div v-if="running" class="notice blue row between"><span><ui-icon name="play" :size="14"/> 正在回放执行轨迹（响应已完整返回，以下仅作动画展示）</span><button class="btn sm" @click="skip">跳过动画</button></div>
-          <template v-if="layout==='stack'"><viz-panel :viz="viz" :visible-steps="visible" :focus-step="focus" :fit-key="fitKey || norm.id" :height="320" @pick="pick"/></template>
+          <template v-if="layout==='stack'"><viz-panel :viz="viz" :visible-steps="usingFallback ? Infinity : visible" :focus-step="usingFallback ? -1 : focus" :fit-key="fitKey || norm.id" :height="320" :fallback-label="usingFallback ? fallbackLabel : ''" @pick="onPick"/></template>
           <trace-panel :norm="norm" :visible-steps="visible" :active-step="focus" :animate="running" @pick="pick"/>
         </div>
         <div class="col" style="gap:16px;min-width:0" v-if="layout==='split'">
-          <viz-panel :viz="viz" :visible-steps="visible" :focus-step="focus" :fit-key="fitKey || norm.id" @pick="pick"/>
+          <viz-panel :viz="viz" :visible-steps="usingFallback ? Infinity : visible" :focus-step="usingFallback ? -1 : focus" :fit-key="fitKey || norm.id" :fallback-label="usingFallback ? fallbackLabel : ''" @pick="onPick"/>
           <slot name="side"/>
         </div>
       </div>`,

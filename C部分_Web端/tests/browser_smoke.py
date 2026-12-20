@@ -167,6 +167,27 @@ with sync_playwright() as p:
         page.click(".composer button:text-is('新会话')")
         page.uncheck(".composer input[type=checkbox]")
 
+    @step("问答：会话上下文无算子直答 → 可视化沿用上一轮结果")
+    def _():
+        page.goto(base + "#/ask")
+        page.wait_for_selector(".composer")
+        page.check(".composer input[type=checkbox]")
+        page.fill("textarea.textarea", "计算上海到北京的距离")
+        page.click("button:has-text('运行 Agent')")
+        page.wait_for_function("document.querySelector('.meta-row') && document.querySelector('.meta-row').innerText.includes('1 轮')", timeout=40000)
+        page.wait_for_function("document.querySelectorAll('.step-card').length >= 5", timeout=15000)
+        page.wait_for_selector(".leaflet-interactive", timeout=15000)
+        page.fill("textarea.textarea", "请总结一下上一轮的结果")
+        page.click("button:has-text('运行 Agent')")
+        page.wait_for_function("document.querySelector('.meta-row') && document.querySelector('.meta-row').innerText.includes('2 轮')", timeout=40000)
+        page.wait_for_selector(".meta-row:has-text('未调用算子 · LLM 直接回答')", timeout=10000)
+        page.wait_for_selector(".notice.blue:has-text('沿用会话第 1 轮')", timeout=10000)
+        page.wait_for_function("document.querySelectorAll('.leaflet-interactive').length >= 2", timeout=15000)
+        assert page.locator(".notice.amber:has-text('本次未调用任何算子')").count() >= 1
+        shot("00_ask_fallback_viz")
+        page.click(".composer button:text-is('新会话')")
+        page.uncheck(".composer input[type=checkbox]")
+
     @step("问答：距离任务 → 回答 / 地图 / 轨迹")
     def _():
         page.fill("textarea.textarea", "计算上海到北京的球面距离，并用公里表示。")
@@ -374,7 +395,7 @@ with sync_playwright() as p:
         page.wait_for_selector("text=后端服务未连接")
         shot("18_offline")
         page.goto(base + "#/service")
-        page.fill(".input.mono >> nth=0", "http://127.0.0.1:8000")
+        page.fill(".input.mono >> nth=0", API_BASE)
         page.click("button:has-text('应用并检测')")
         page.wait_for_function("document.querySelector('.side-foot .conn').innerText.includes('服务在线')")
 
