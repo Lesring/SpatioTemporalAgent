@@ -1,6 +1,6 @@
 {
   "task": "T9",
-  "generated_at": "2026-12-20T13:34:15.592632+00:00",
+  "generated_at": "2026-12-20T17:12:53.801010+00:00",
   "testset_file": "C:\\Users\\Jianyi\\Desktop\\大学作业合集（日常，结课论文等）\\多媒体分析技术\\大作业\\最终多分支\\reports\\final\\testsets\\c_default_100.json",
   "templates_file": "C:\\Users\\Jianyi\\Desktop\\大学作业合集（日常，结课论文等）\\多媒体分析技术\\大作业\\最终多分支\\reports\\final\\testsets\\experience_templates_9.json",
   "scope": "offline template matching; no LLM call; off mode is disabled by construction",
@@ -158,7 +158,7 @@
         "resolve_place",
         "haversine_distance"
       ],
-      "match_ms": 0.2047
+      "match_ms": 0.1927
     },
     {
       "id": "P02",
@@ -168,7 +168,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0044
+      "match_ms": 0.0048
     },
     {
       "id": "P03",
@@ -182,7 +182,7 @@
         "resolve_place",
         "bearing"
       ],
-      "match_ms": 0.0149
+      "match_ms": 0.0139
     },
     {
       "id": "P04",
@@ -192,7 +192,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0044
+      "match_ms": 0.0042
     },
     {
       "id": "P05",
@@ -202,7 +202,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0049
+      "match_ms": 0.005
     },
     {
       "id": "P06",
@@ -216,7 +216,7 @@
         "resolve_place",
         "haversine_distance"
       ],
-      "match_ms": 0.0128
+      "match_ms": 0.0132
     },
     {
       "id": "P07",
@@ -230,7 +230,7 @@
         "resolve_place",
         "haversine_distance"
       ],
-      "match_ms": 0.0095
+      "match_ms": 0.01
     },
     {
       "id": "P08",
@@ -244,7 +244,7 @@
         "resolve_place",
         "haversine_distance"
       ],
-      "match_ms": 0.0089
+      "match_ms": 0.0092
     },
     {
       "id": "P09",
@@ -254,7 +254,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0067
+      "match_ms": 0.0064
     },
     {
       "id": "P10",
@@ -284,7 +284,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0071
+      "match_ms": 0.0066
     },
     {
       "id": "G02",
@@ -294,7 +294,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0072
+      "match_ms": 0.0066
     },
     {
       "id": "G03",
@@ -304,7 +304,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0064
+      "match_ms": 0.006
     },
     {
       "id": "G04",
@@ -314,7 +314,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0065
+      "match_ms": 0.0062
     },
     {
       "id": "G05",
@@ -334,7 +334,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0055
+      "match_ms": 0.0052
     },
     {
       "id": "G07",
@@ -354,7 +354,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0086
+      "match_ms": 0.0085
     },
     {
       "id": "G09",
@@ -364,7 +364,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0069
+      "match_ms": 0.0068
     },
     {
       "id": "G10",
@@ -374,7 +374,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0099
+      "match_ms": 0.0101
     },
     {
       "id": "T01",
@@ -384,7 +384,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0083
+      "match_ms": 0.0069
     },
     {
       "id": "T02",
@@ -394,7 +394,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0077
+      "match_ms": 0.0071
     },
     {
       "id": "T03",
@@ -414,7 +414,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0034
+      "match_ms": 0.0033
     },
     {
       "id": "T05",
@@ -434,7 +434,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.011
+      "match_ms": 0.0102
     },
     {
       "id": "T07",
@@ -444,7 +444,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0068
+      "match_ms": 0.0064
     },
     {
       "id": "C01",
@@ -454,7 +454,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0164
+      "match_ms": 0.0161
     },
     {
       "id": "C02",
@@ -464,7 +464,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0141
+      "match_ms": 0.0139
     },
     {
       "id": "C03",
@@ -474,7 +474,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0099
+      "match_ms": 0.0102
     },
     {
       "id": "C04",
@@ -484,7 +484,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0117
+      "match_ms": 0.0122
     },
     {
       "id": "C05",
@@ -504,7 +504,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0051
+      "match_ms": 0.0049
     },
     {
       "id": "E01",
@@ -528,7 +528,7 @@
         "resolve_place",
         "haversine_distance"
       ],
-      "match_ms": 0.0086
+      "match_ms": 0.0088
     },
     {
       "id": "E03",
@@ -558,7 +558,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0021
+      "match_ms": 0.0022
     },
     {
       "id": "E06",
@@ -572,7 +572,7 @@
         "resolve_place",
         "haversine_distance"
       ],
-      "match_ms": 0.0083
+      "match_ms": 0.0085
     },
     {
       "id": "E07",
@@ -582,7 +582,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0034
+      "match_ms": 0.0035
     },
     {
       "id": "E08",
@@ -602,7 +602,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.002
+      "match_ms": 0.0022
     },
     {
       "id": "S01",
@@ -612,7 +612,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0035
+      "match_ms": 0.0034
     },
     {
       "id": "S02",
@@ -622,7 +622,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0069
+      "match_ms": 0.0068
     },
     {
       "id": "S03",
@@ -632,7 +632,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0038
+      "match_ms": 0.0037
     },
     {
       "id": "S04",
@@ -646,7 +646,7 @@
         "resolve_place",
         "haversine_distance"
       ],
-      "match_ms": 0.0081
+      "match_ms": 0.0083
     },
     {
       "id": "P12",
@@ -670,7 +670,7 @@
         "resolve_place",
         "haversine_distance"
       ],
-      "match_ms": 0.0085
+      "match_ms": 0.0084
     },
     {
       "id": "P14",
@@ -684,7 +684,7 @@
         "resolve_place",
         "haversine_distance"
       ],
-      "match_ms": 0.0087
+      "match_ms": 0.0077
     },
     {
       "id": "P15",
@@ -708,7 +708,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0037
+      "match_ms": 0.0038
     },
     {
       "id": "P17",
@@ -718,7 +718,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0043
+      "match_ms": 0.0041
     },
     {
       "id": "P18",
@@ -732,7 +732,7 @@
         "resolve_place",
         "haversine_distance"
       ],
-      "match_ms": 0.0081
+      "match_ms": 0.009
     },
     {
       "id": "P19",
@@ -752,7 +752,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.007
+      "match_ms": 0.0064
     },
     {
       "id": "G12",
@@ -762,7 +762,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0071
+      "match_ms": 0.0064
     },
     {
       "id": "G13",
@@ -772,7 +772,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0066
+      "match_ms": 0.006
     },
     {
       "id": "G14",
@@ -782,7 +782,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0066
+      "match_ms": 0.0061
     },
     {
       "id": "G15",
@@ -792,7 +792,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0061
+      "match_ms": 0.0056
     },
     {
       "id": "G16",
@@ -802,7 +802,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0057
+      "match_ms": 0.005
     },
     {
       "id": "G17",
@@ -812,7 +812,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0562
+      "match_ms": 0.005
     },
     {
       "id": "G18",
@@ -822,7 +822,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0124
+      "match_ms": 0.0069
     },
     {
       "id": "G19",
@@ -832,7 +832,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0075
+      "match_ms": 0.0061
     },
     {
       "id": "G20",
@@ -842,7 +842,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0165
+      "match_ms": 0.008
     },
     {
       "id": "T08",
@@ -852,7 +852,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0082
+      "match_ms": 0.0067
     },
     {
       "id": "T09",
@@ -862,7 +862,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0045
+      "match_ms": 0.0038
     },
     {
       "id": "T10",
@@ -872,7 +872,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0039
+      "match_ms": 0.0035
     },
     {
       "id": "T11",
@@ -882,7 +882,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0148
+      "match_ms": 0.0142
     },
     {
       "id": "T12",
@@ -892,7 +892,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0116
+      "match_ms": 0.0103
     },
     {
       "id": "T13",
@@ -902,7 +902,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0068
+      "match_ms": 0.0063
     },
     {
       "id": "T14",
@@ -912,7 +912,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0148
+      "match_ms": 0.0134
     },
     {
       "id": "C07",
@@ -922,7 +922,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0197
+      "match_ms": 0.0121
     },
     {
       "id": "C08",
@@ -932,7 +932,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0119
+      "match_ms": 0.0092
     },
     {
       "id": "C09",
@@ -942,7 +942,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0084
+      "match_ms": 0.0076
     },
     {
       "id": "C10",
@@ -952,7 +952,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0092
+      "match_ms": 0.0083
     },
     {
       "id": "C11",
@@ -962,7 +962,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0116
+      "match_ms": 0.0099
     },
     {
       "id": "C12",
@@ -972,7 +972,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0053
+      "match_ms": 0.0046
     },
     {
       "id": "C13",
@@ -982,7 +982,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0094
+      "match_ms": 0.0084
     },
     {
       "id": "C14",
@@ -992,7 +992,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0112
+      "match_ms": 0.0092
     },
     {
       "id": "C15",
@@ -1002,7 +1002,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0139
+      "match_ms": 0.0119
     },
     {
       "id": "C16",
@@ -1012,7 +1012,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0158
+      "match_ms": 0.0122
     },
     {
       "id": "C17",
@@ -1022,7 +1022,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0093
+      "match_ms": 0.0082
     },
     {
       "id": "C18",
@@ -1032,7 +1032,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0101
+      "match_ms": 0.0087
     },
     {
       "id": "C19",
@@ -1042,7 +1042,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0109
+      "match_ms": 0.0097
     },
     {
       "id": "C20",
@@ -1052,7 +1052,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0133
+      "match_ms": 0.012
     },
     {
       "id": "C21",
@@ -1062,7 +1062,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0127
+      "match_ms": 0.0114
     },
     {
       "id": "C22",
@@ -1072,7 +1072,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0151
+      "match_ms": 0.014
     },
     {
       "id": "C23",
@@ -1082,7 +1082,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0137
+      "match_ms": 0.0124
     },
     {
       "id": "C24",
@@ -1092,7 +1092,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0155
+      "match_ms": 0.0139
     },
     {
       "id": "C25",
@@ -1102,7 +1102,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.004
+      "match_ms": 0.0035
     },
     {
       "id": "C26",
@@ -1112,7 +1112,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0097
+      "match_ms": 0.0088
     },
     {
       "id": "E10",
@@ -1126,7 +1126,7 @@
         "resolve_place",
         "haversine_distance"
       ],
-      "match_ms": 0.0102
+      "match_ms": 0.0084
     },
     {
       "id": "E11",
@@ -1136,7 +1136,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0043
+      "match_ms": 0.0039
     },
     {
       "id": "E12",
@@ -1146,7 +1146,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0072
+      "match_ms": 0.0063
     },
     {
       "id": "E13",
@@ -1156,7 +1156,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0039
+      "match_ms": 0.0035
     },
     {
       "id": "E14",
@@ -1166,7 +1166,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0025
+      "match_ms": 0.0024
     },
     {
       "id": "S05",
@@ -1176,7 +1176,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0033
+      "match_ms": 0.003
     },
     {
       "id": "S06",
@@ -1186,7 +1186,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0033
+      "match_ms": 0.0037
     },
     {
       "id": "S07",
@@ -1196,7 +1196,7 @@
       "on_hit": false,
       "rule": null,
       "operators": [],
-      "match_ms": 0.0065
+      "match_ms": 0.0055
     }
   ]
 }

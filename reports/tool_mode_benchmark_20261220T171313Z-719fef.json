@@ -1,0 +1,1818 @@
+{
+  "run_id": "20261220T171313Z-719fef",
+  "generated_at": "2026-12-20T17:23:53.782814+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "model": "deepseek-flash",
+  "schema_version": "1.0",
+  "seed": 20261207,
+  "tie_tolerance_ms": 0.5,
+  "case_count": 30,
+  "request_count": 90,
+  "modes": [
+    "step_serial",
+    "batch_serial",
+    "batch_parallel"
+  ],
+  "mode_labels": {
+    "step_serial": "逐步串行",
+    "batch_serial": "同轮串行",
+    "batch_parallel": "同轮并行"
+  },
+  "summary": {
+    "mode_summary": {
+      "step_serial": {
+        "label": "逐步串行",
+        "attempted": 30,
+        "http_valid": 30,
+        "agent_success": 29,
+        "mean_wall_ms": 10518.1,
+        "mean_success_wall_ms": 10556.38,
+        "median_wall_ms": 9415.23,
+        "mean_server_elapsed_ms": 10501.06,
+        "mean_llm_calls": 7.45
+      },
+      "batch_serial": {
+        "label": "同轮串行",
+        "attempted": 30,
+        "http_valid": 30,
+        "agent_success": 30,
+        "mean_wall_ms": 5387.94,
+        "mean_success_wall_ms": 5387.94,
+        "median_wall_ms": 4605.27,
+        "mean_server_elapsed_ms": 5370.29,
+        "mean_llm_calls": 2.73
+      },
+      "batch_parallel": {
+        "label": "同轮并行",
+        "attempted": 30,
+        "http_valid": 30,
+        "agent_success": 30,
+        "mean_wall_ms": 5417.05,
+        "mean_success_wall_ms": 5417.05,
+        "median_wall_ms": 4756.41,
+        "mean_server_elapsed_ms": 5401.69,
+        "mean_llm_calls": 2.7
+      }
+    },
+    "comparison": {
+      "cases_compared": 29,
+      "cases_incomplete_or_agent_failed": [
+        "G13"
+      ],
+      "tie_tolerance_ms": 0.5,
+      "fastest_counts_including_ties": {
+        "step_serial": 2,
+        "batch_serial": 13,
+        "batch_parallel": 14
+      },
+      "unique_fastest_counts": {
+        "step_serial": 2,
+        "batch_serial": 13,
+        "batch_parallel": 14
+      },
+      "tied_case_count": 0
+    }
+  },
+  "comparisons": [
+    {
+      "case_id": "S01",
+      "title": "多城市两两距离与方位分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 16240.43,
+        "batch_serial": 6530.25,
+        "batch_parallel": 7552.9
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "S02",
+      "title": "多城市距离比较",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 11066.91,
+        "batch_serial": 4143.07,
+        "batch_parallel": 7986.48
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "S03",
+      "title": "城市间距离与方向分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 6049.09,
+        "batch_serial": 6764.58,
+        "batch_parallel": 10156.74
+      },
+      "fastest_modes": [
+        "step_serial"
+      ]
+    },
+    {
+      "case_id": "S04",
+      "title": "多城市连续路径计算",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 9422.51,
+        "batch_serial": 4429.88,
+        "batch_parallel": 3763.36
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "S05",
+      "title": "多城市参照距离分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 31960.25,
+        "batch_serial": 5905.64,
+        "batch_parallel": 4778.48
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "S06",
+      "title": "多城市距离与路径长度对比",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 7774.28,
+        "batch_serial": 4569.61,
+        "batch_parallel": 4395.23
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "G07",
+      "title": "多边形面积、质心与点包含判断",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 6214.14,
+        "batch_serial": 3344.43,
+        "batch_parallel": 3194.06
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "G08",
+      "title": "多边形对比分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 11324.06,
+        "batch_serial": 4754.72,
+        "batch_parallel": 5120.0
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "G09",
+      "title": "多个点的空间包含判断",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 5878.76,
+        "batch_serial": 3560.79,
+        "batch_parallel": 3792.37
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "G10",
+      "title": "折线路径与分段距离分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 5988.09,
+        "batch_serial": 3392.84,
+        "batch_parallel": 2952.97
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "G11",
+      "title": "三点夹角与边长分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 5361.33,
+        "batch_serial": 2964.28,
+        "batch_parallel": 2780.51
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "G12",
+      "title": "最近点与距离排序",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 13836.82,
+        "batch_serial": 4384.02,
+        "batch_parallel": 6756.45
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "G13",
+      "title": "缓冲区与空间包含判断",
+      "comparable": false,
+      "wall_ms": {
+        "step_serial": 9407.95,
+        "batch_serial": 4274.37,
+        "batch_parallel": 3777.28
+      },
+      "fastest_modes": []
+    },
+    {
+      "case_id": "G14",
+      "title": "目的地点生成与距离验证",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 14047.87,
+        "batch_serial": 6450.18,
+        "batch_parallel": 11988.57
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "T15",
+      "title": "多组时间间隔计算",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 12066.85,
+        "batch_serial": 3004.56,
+        "batch_parallel": 2886.61
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "T16",
+      "title": "多时区时间转换",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 5934.37,
+        "batch_serial": 3673.65,
+        "batch_parallel": 3064.37
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "T17",
+      "title": "多个时间点的时差分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 6965.33,
+        "batch_serial": 3053.36,
+        "batch_parallel": 2895.89
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "T18",
+      "title": "事件筛选与时间间隔计算",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 2956.19,
+        "batch_serial": 6781.33,
+        "batch_parallel": 8783.45
+      },
+      "fastest_modes": [
+        "step_serial"
+      ]
+    },
+    {
+      "case_id": "T19",
+      "title": "时间序列重采样分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 5821.19,
+        "batch_serial": 6308.16,
+        "batch_parallel": 3066.35
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "T20",
+      "title": "多时区转换与时间间隔",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 5819.69,
+        "batch_serial": 3863.37,
+        "batch_parallel": 4544.08
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "M21",
+      "title": "城市距离与时区转换",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 10045.86,
+        "batch_serial": 4412.91,
+        "batch_parallel": 4848.51
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "M22",
+      "title": "多城市空间与时间分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 18652.21,
+        "batch_serial": 9058.61,
+        "batch_parallel": 4995.05
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "M23",
+      "title": "多地点解析与时间序列处理",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 10640.12,
+        "batch_serial": 6088.71,
+        "batch_parallel": 6652.13
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "M24",
+      "title": "空间距离与多时区时间分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 15908.23,
+        "batch_serial": 7912.88,
+        "batch_parallel": 8120.06
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "M25",
+      "title": "目的地点与时间间隔综合计算",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 6836.24,
+        "batch_serial": 4815.36,
+        "batch_parallel": 5563.16
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "M26",
+      "title": "多城市路径与时间区间筛选",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 10497.81,
+        "batch_serial": 14547.48,
+        "batch_parallel": 8237.47
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "M27",
+      "title": "多边形几何与距离综合分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 7196.92,
+        "batch_serial": 4640.93,
+        "batch_parallel": 4734.34
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "M28",
+      "title": "多目标空间关系与时间转换",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 6271.09,
+        "batch_serial": 3574.37,
+        "batch_parallel": 3770.36
+      },
+      "fastest_modes": [
+        "batch_serial"
+      ]
+    },
+    {
+      "case_id": "M29",
+      "title": "多分支空间计算与时间序列分析",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 12194.68,
+        "batch_serial": 5674.48,
+        "batch_parallel": 3763.97
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    },
+    {
+      "case_id": "M30",
+      "title": "综合时空分析任务",
+      "comparable": true,
+      "wall_ms": {
+        "step_serial": 23163.64,
+        "batch_serial": 8759.36,
+        "batch_parallel": 7590.42
+      },
+      "fastest_modes": [
+        "batch_parallel"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "case_id": "S01",
+      "title": "多城市两两距离与方位分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-S01-batch_serial",
+      "wall_ms": 6530.25,
+      "server_elapsed_ms": 6501.44,
+      "llm_call_count": 3.0,
+      "tool_call_count": 13.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "S01",
+      "title": "多城市两两距离与方位分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-S01-batch_parallel",
+      "wall_ms": 7552.9,
+      "server_elapsed_ms": 7530.08,
+      "llm_call_count": 3.0,
+      "tool_call_count": 13.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "S01",
+      "title": "多城市两两距离与方位分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-S01-step_serial",
+      "wall_ms": 16240.43,
+      "server_elapsed_ms": 16236.32,
+      "llm_call_count": 14.0,
+      "tool_call_count": 13.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "S02",
+      "title": "多城市距离比较",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-S02-batch_serial",
+      "wall_ms": 4143.07,
+      "server_elapsed_ms": 4138.89,
+      "llm_call_count": 3.0,
+      "tool_call_count": 9.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "S02",
+      "title": "多城市距离比较",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-S02-step_serial",
+      "wall_ms": 11066.91,
+      "server_elapsed_ms": 11061.91,
+      "llm_call_count": 10.0,
+      "tool_call_count": 9.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "S02",
+      "title": "多城市距离比较",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-S02-batch_parallel",
+      "wall_ms": 7986.48,
+      "server_elapsed_ms": 7962.69,
+      "llm_call_count": 3.0,
+      "tool_call_count": 9.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "S03",
+      "title": "城市间距离与方向分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-S03-batch_parallel",
+      "wall_ms": 10156.74,
+      "server_elapsed_ms": 10150.95,
+      "llm_call_count": 3.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "S03",
+      "title": "城市间距离与方向分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-S03-batch_serial",
+      "wall_ms": 6764.58,
+      "server_elapsed_ms": 6736.54,
+      "llm_call_count": 3.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "S03",
+      "title": "城市间距离与方向分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-S03-step_serial",
+      "wall_ms": 6049.09,
+      "server_elapsed_ms": 6044.86,
+      "llm_call_count": 5.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "S04",
+      "title": "多城市连续路径计算",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-S04-step_serial",
+      "wall_ms": 9422.51,
+      "server_elapsed_ms": 9419.02,
+      "llm_call_count": 9.0,
+      "tool_call_count": 8.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "S04",
+      "title": "多城市连续路径计算",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-S04-batch_parallel",
+      "wall_ms": 3763.36,
+      "server_elapsed_ms": 3741.44,
+      "llm_call_count": 3.0,
+      "tool_call_count": 8.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "S04",
+      "title": "多城市连续路径计算",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-S04-batch_serial",
+      "wall_ms": 4429.88,
+      "server_elapsed_ms": 4425.55,
+      "llm_call_count": 3.0,
+      "tool_call_count": 8.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "S05",
+      "title": "多城市参照距离分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-S05-batch_serial",
+      "wall_ms": 5905.64,
+      "server_elapsed_ms": 5874.63,
+      "llm_call_count": 3.0,
+      "tool_call_count": 13.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "S05",
+      "title": "多城市参照距离分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-S05-batch_parallel",
+      "wall_ms": 4778.48,
+      "server_elapsed_ms": 4749.52,
+      "llm_call_count": 3.0,
+      "tool_call_count": 13.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "S05",
+      "title": "多城市参照距离分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-S05-step_serial",
+      "wall_ms": 31960.25,
+      "server_elapsed_ms": 31933.85,
+      "llm_call_count": 14.0,
+      "tool_call_count": 13.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "S06",
+      "title": "多城市距离与路径长度对比",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-S06-batch_parallel",
+      "wall_ms": 4395.23,
+      "server_elapsed_ms": 4372.22,
+      "llm_call_count": 3.0,
+      "tool_call_count": 6.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "S06",
+      "title": "多城市距离与路径长度对比",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-S06-batch_serial",
+      "wall_ms": 4569.61,
+      "server_elapsed_ms": 4546.56,
+      "llm_call_count": 3.0,
+      "tool_call_count": 6.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "S06",
+      "title": "多城市距离与路径长度对比",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-S06-step_serial",
+      "wall_ms": 7774.28,
+      "server_elapsed_ms": 7746.06,
+      "llm_call_count": 7.0,
+      "tool_call_count": 6.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "G07",
+      "title": "多边形面积、质心与点包含判断",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-G07-batch_serial",
+      "wall_ms": 3344.43,
+      "server_elapsed_ms": 3322.59,
+      "llm_call_count": 2.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "G07",
+      "title": "多边形面积、质心与点包含判断",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-G07-step_serial",
+      "wall_ms": 6214.14,
+      "server_elapsed_ms": 6195.21,
+      "llm_call_count": 6.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "G07",
+      "title": "多边形面积、质心与点包含判断",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-G07-batch_parallel",
+      "wall_ms": 3194.06,
+      "server_elapsed_ms": 3177.12,
+      "llm_call_count": 2.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "G08",
+      "title": "多边形对比分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-G08-batch_serial",
+      "wall_ms": 4754.72,
+      "server_elapsed_ms": 4748.16,
+      "llm_call_count": 2.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "G08",
+      "title": "多边形对比分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-G08-step_serial",
+      "wall_ms": 11324.06,
+      "server_elapsed_ms": 11320.0,
+      "llm_call_count": 6.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "G08",
+      "title": "多边形对比分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-G08-batch_parallel",
+      "wall_ms": 5120.0,
+      "server_elapsed_ms": 5093.6,
+      "llm_call_count": 2.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "G09",
+      "title": "多个点的空间包含判断",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-G09-batch_serial",
+      "wall_ms": 3560.79,
+      "server_elapsed_ms": 3530.68,
+      "llm_call_count": 2.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "G09",
+      "title": "多个点的空间包含判断",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-G09-batch_parallel",
+      "wall_ms": 3792.37,
+      "server_elapsed_ms": 3776.66,
+      "llm_call_count": 2.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "G09",
+      "title": "多个点的空间包含判断",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-G09-step_serial",
+      "wall_ms": 5878.76,
+      "server_elapsed_ms": 5863.62,
+      "llm_call_count": 6.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "G10",
+      "title": "折线路径与分段距离分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-G10-step_serial",
+      "wall_ms": 5988.09,
+      "server_elapsed_ms": 5983.16,
+      "llm_call_count": 5.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "G10",
+      "title": "折线路径与分段距离分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-G10-batch_parallel",
+      "wall_ms": 2952.97,
+      "server_elapsed_ms": 2949.53,
+      "llm_call_count": 2.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "G10",
+      "title": "折线路径与分段距离分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-G10-batch_serial",
+      "wall_ms": 3392.84,
+      "server_elapsed_ms": 3388.08,
+      "llm_call_count": 2.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "G11",
+      "title": "三点夹角与边长分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-G11-batch_serial",
+      "wall_ms": 2964.28,
+      "server_elapsed_ms": 2934.4,
+      "llm_call_count": 2.0,
+      "tool_call_count": 3.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "G11",
+      "title": "三点夹角与边长分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-G11-batch_parallel",
+      "wall_ms": 2780.51,
+      "server_elapsed_ms": 2754.25,
+      "llm_call_count": 2.0,
+      "tool_call_count": 3.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "G11",
+      "title": "三点夹角与边长分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-G11-step_serial",
+      "wall_ms": 5361.33,
+      "server_elapsed_ms": 5345.25,
+      "llm_call_count": 4.0,
+      "tool_call_count": 3.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "G12",
+      "title": "最近点与距离排序",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-G12-batch_serial",
+      "wall_ms": 4384.02,
+      "server_elapsed_ms": 4359.45,
+      "llm_call_count": 2.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "G12",
+      "title": "最近点与距离排序",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-G12-batch_parallel",
+      "wall_ms": 6756.45,
+      "server_elapsed_ms": 6732.56,
+      "llm_call_count": 2.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "G12",
+      "title": "最近点与距离排序",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-G12-step_serial",
+      "wall_ms": 13836.82,
+      "server_elapsed_ms": 13832.76,
+      "llm_call_count": 5.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "G13",
+      "title": "缓冲区与空间包含判断",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-G13-step_serial",
+      "wall_ms": 9407.95,
+      "server_elapsed_ms": 9363.38,
+      "llm_call_count": null,
+      "tool_call_count": 0.0,
+      "parallel_batches": null,
+      "success": false,
+      "final_status": "failed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "G13",
+      "title": "缓冲区与空间包含判断",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-G13-batch_parallel",
+      "wall_ms": 3777.28,
+      "server_elapsed_ms": 3772.44,
+      "llm_call_count": 2.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "G13",
+      "title": "缓冲区与空间包含判断",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-G13-batch_serial",
+      "wall_ms": 4274.37,
+      "server_elapsed_ms": 4269.89,
+      "llm_call_count": 2.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "G14",
+      "title": "目的地点生成与距离验证",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-G14-step_serial",
+      "wall_ms": 14047.87,
+      "server_elapsed_ms": 14030.68,
+      "llm_call_count": 11.0,
+      "tool_call_count": 10.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "G14",
+      "title": "目的地点生成与距离验证",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-G14-batch_serial",
+      "wall_ms": 6450.18,
+      "server_elapsed_ms": 6445.89,
+      "llm_call_count": 4.0,
+      "tool_call_count": 10.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "G14",
+      "title": "目的地点生成与距离验证",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-G14-batch_parallel",
+      "wall_ms": 11988.57,
+      "server_elapsed_ms": 11983.89,
+      "llm_call_count": 4.0,
+      "tool_call_count": 10.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "T15",
+      "title": "多组时间间隔计算",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-T15-step_serial",
+      "wall_ms": 12066.85,
+      "server_elapsed_ms": 12042.98,
+      "llm_call_count": 4.0,
+      "tool_call_count": 3.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "T15",
+      "title": "多组时间间隔计算",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-T15-batch_parallel",
+      "wall_ms": 2886.61,
+      "server_elapsed_ms": 2880.49,
+      "llm_call_count": 2.0,
+      "tool_call_count": 3.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "T15",
+      "title": "多组时间间隔计算",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-T15-batch_serial",
+      "wall_ms": 3004.56,
+      "server_elapsed_ms": 2974.85,
+      "llm_call_count": 2.0,
+      "tool_call_count": 3.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "T16",
+      "title": "多时区时间转换",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-T16-batch_parallel",
+      "wall_ms": 3064.37,
+      "server_elapsed_ms": 3044.11,
+      "llm_call_count": 2.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "T16",
+      "title": "多时区时间转换",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-T16-batch_serial",
+      "wall_ms": 3673.65,
+      "server_elapsed_ms": 3651.92,
+      "llm_call_count": 2.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "T16",
+      "title": "多时区时间转换",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-T16-step_serial",
+      "wall_ms": 5934.37,
+      "server_elapsed_ms": 5903.9,
+      "llm_call_count": 5.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "T17",
+      "title": "多个时间点的时差分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-T17-step_serial",
+      "wall_ms": 6965.33,
+      "server_elapsed_ms": 6936.17,
+      "llm_call_count": 7.0,
+      "tool_call_count": 6.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "T17",
+      "title": "多个时间点的时差分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-T17-batch_serial",
+      "wall_ms": 3053.36,
+      "server_elapsed_ms": 3034.46,
+      "llm_call_count": 2.0,
+      "tool_call_count": 6.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "T17",
+      "title": "多个时间点的时差分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-T17-batch_parallel",
+      "wall_ms": 2895.89,
+      "server_elapsed_ms": 2892.24,
+      "llm_call_count": 2.0,
+      "tool_call_count": 6.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "T18",
+      "title": "事件筛选与时间间隔计算",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-T18-step_serial",
+      "wall_ms": 2956.19,
+      "server_elapsed_ms": 2948.2,
+      "llm_call_count": 3.0,
+      "tool_call_count": 2.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "T18",
+      "title": "事件筛选与时间间隔计算",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-T18-batch_serial",
+      "wall_ms": 6781.33,
+      "server_elapsed_ms": 6776.32,
+      "llm_call_count": 3.0,
+      "tool_call_count": 2.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "T18",
+      "title": "事件筛选与时间间隔计算",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-T18-batch_parallel",
+      "wall_ms": 8783.45,
+      "server_elapsed_ms": 8777.75,
+      "llm_call_count": 3.0,
+      "tool_call_count": 2.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "T19",
+      "title": "时间序列重采样分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-T19-batch_serial",
+      "wall_ms": 6308.16,
+      "server_elapsed_ms": 6292.37,
+      "llm_call_count": 2.0,
+      "tool_call_count": 2.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "T19",
+      "title": "时间序列重采样分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-T19-step_serial",
+      "wall_ms": 5821.19,
+      "server_elapsed_ms": 5801.3,
+      "llm_call_count": 3.0,
+      "tool_call_count": 2.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "T19",
+      "title": "时间序列重采样分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-T19-batch_parallel",
+      "wall_ms": 3066.35,
+      "server_elapsed_ms": 3062.17,
+      "llm_call_count": 2.0,
+      "tool_call_count": 2.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "T20",
+      "title": "多时区转换与时间间隔",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-T20-batch_serial",
+      "wall_ms": 3863.37,
+      "server_elapsed_ms": 3834.7,
+      "llm_call_count": 3.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "T20",
+      "title": "多时区转换与时间间隔",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-T20-step_serial",
+      "wall_ms": 5819.69,
+      "server_elapsed_ms": 5790.1,
+      "llm_call_count": 5.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "T20",
+      "title": "多时区转换与时间间隔",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-T20-batch_parallel",
+      "wall_ms": 4544.08,
+      "server_elapsed_ms": 4514.49,
+      "llm_call_count": 3.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "M21",
+      "title": "城市距离与时区转换",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-M21-batch_serial",
+      "wall_ms": 4412.91,
+      "server_elapsed_ms": 4408.57,
+      "llm_call_count": 3.0,
+      "tool_call_count": 9.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "M21",
+      "title": "城市距离与时区转换",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-M21-step_serial",
+      "wall_ms": 10045.86,
+      "server_elapsed_ms": 10021.22,
+      "llm_call_count": 10.0,
+      "tool_call_count": 9.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "M21",
+      "title": "城市距离与时区转换",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-M21-batch_parallel",
+      "wall_ms": 4848.51,
+      "server_elapsed_ms": 4844.87,
+      "llm_call_count": 3.0,
+      "tool_call_count": 9.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "M22",
+      "title": "多城市空间与时间分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-M22-batch_serial",
+      "wall_ms": 9058.61,
+      "server_elapsed_ms": 9033.34,
+      "llm_call_count": 3.0,
+      "tool_call_count": 10.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "M22",
+      "title": "多城市空间与时间分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-M22-step_serial",
+      "wall_ms": 18652.21,
+      "server_elapsed_ms": 18635.43,
+      "llm_call_count": 11.0,
+      "tool_call_count": 10.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "M22",
+      "title": "多城市空间与时间分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-M22-batch_parallel",
+      "wall_ms": 4995.05,
+      "server_elapsed_ms": 4987.99,
+      "llm_call_count": 3.0,
+      "tool_call_count": 10.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "M23",
+      "title": "多地点解析与时间序列处理",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-M23-batch_serial",
+      "wall_ms": 6088.71,
+      "server_elapsed_ms": 6060.93,
+      "llm_call_count": 3.0,
+      "tool_call_count": 7.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "M23",
+      "title": "多地点解析与时间序列处理",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-M23-batch_parallel",
+      "wall_ms": 6652.13,
+      "server_elapsed_ms": 6625.01,
+      "llm_call_count": 3.0,
+      "tool_call_count": 7.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "M23",
+      "title": "多地点解析与时间序列处理",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-M23-step_serial",
+      "wall_ms": 10640.12,
+      "server_elapsed_ms": 10619.16,
+      "llm_call_count": 8.0,
+      "tool_call_count": 7.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "M24",
+      "title": "空间距离与多时区时间分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-M24-batch_parallel",
+      "wall_ms": 8120.06,
+      "server_elapsed_ms": 8102.28,
+      "llm_call_count": 3.0,
+      "tool_call_count": 9.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "M24",
+      "title": "空间距离与多时区时间分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-M24-batch_serial",
+      "wall_ms": 7912.88,
+      "server_elapsed_ms": 7906.43,
+      "llm_call_count": 3.0,
+      "tool_call_count": 9.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "M24",
+      "title": "空间距离与多时区时间分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-M24-step_serial",
+      "wall_ms": 15908.23,
+      "server_elapsed_ms": 15900.78,
+      "llm_call_count": 10.0,
+      "tool_call_count": 9.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "M25",
+      "title": "目的地点与时间间隔综合计算",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-M25-batch_serial",
+      "wall_ms": 4815.36,
+      "server_elapsed_ms": 4810.73,
+      "llm_call_count": 4.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "M25",
+      "title": "目的地点与时间间隔综合计算",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-M25-batch_parallel",
+      "wall_ms": 5563.16,
+      "server_elapsed_ms": 5556.65,
+      "llm_call_count": 4.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "M25",
+      "title": "目的地点与时间间隔综合计算",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-M25-step_serial",
+      "wall_ms": 6836.24,
+      "server_elapsed_ms": 6808.74,
+      "llm_call_count": 6.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "M26",
+      "title": "多城市路径与时间区间筛选",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-M26-step_serial",
+      "wall_ms": 10497.81,
+      "server_elapsed_ms": 10477.14,
+      "llm_call_count": 9.0,
+      "tool_call_count": 8.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "M26",
+      "title": "多城市路径与时间区间筛选",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-M26-batch_serial",
+      "wall_ms": 14547.48,
+      "server_elapsed_ms": 14528.42,
+      "llm_call_count": 5.0,
+      "tool_call_count": 10.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "partial",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "M26",
+      "title": "多城市路径与时间区间筛选",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-M26-batch_parallel",
+      "wall_ms": 8237.47,
+      "server_elapsed_ms": 8232.22,
+      "llm_call_count": 4.0,
+      "tool_call_count": 9.0,
+      "parallel_batches": 3.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "M27",
+      "title": "多边形几何与距离综合分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-M27-step_serial",
+      "wall_ms": 7196.92,
+      "server_elapsed_ms": 7192.18,
+      "llm_call_count": 6.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "M27",
+      "title": "多边形几何与距离综合分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-M27-batch_serial",
+      "wall_ms": 4640.93,
+      "server_elapsed_ms": 4621.35,
+      "llm_call_count": 3.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "M27",
+      "title": "多边形几何与距离综合分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-M27-batch_parallel",
+      "wall_ms": 4734.34,
+      "server_elapsed_ms": 4714.13,
+      "llm_call_count": 3.0,
+      "tool_call_count": 5.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "M28",
+      "title": "多目标空间关系与时间转换",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-M28-batch_serial",
+      "wall_ms": 3574.37,
+      "server_elapsed_ms": 3545.39,
+      "llm_call_count": 3.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "M28",
+      "title": "多目标空间关系与时间转换",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-M28-step_serial",
+      "wall_ms": 6271.09,
+      "server_elapsed_ms": 6247.96,
+      "llm_call_count": 5.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "M28",
+      "title": "多目标空间关系与时间转换",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-M28-batch_parallel",
+      "wall_ms": 3770.36,
+      "server_elapsed_ms": 3750.63,
+      "llm_call_count": 3.0,
+      "tool_call_count": 4.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "M29",
+      "title": "多分支空间计算与时间序列分析",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-M29-batch_serial",
+      "wall_ms": 5674.48,
+      "server_elapsed_ms": 5650.74,
+      "llm_call_count": 2.0,
+      "tool_call_count": 6.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "M29",
+      "title": "多分支空间计算与时间序列分析",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-M29-batch_parallel",
+      "wall_ms": 3763.97,
+      "server_elapsed_ms": 3734.02,
+      "llm_call_count": 2.0,
+      "tool_call_count": 6.0,
+      "parallel_batches": 1.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    },
+    {
+      "case_id": "M29",
+      "title": "多分支空间计算与时间序列分析",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-M29-step_serial",
+      "wall_ms": 12194.68,
+      "server_elapsed_ms": 12186.6,
+      "llm_call_count": 7.0,
+      "tool_call_count": 6.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "M30",
+      "title": "综合时空分析任务",
+      "mode": "step_serial",
+      "request_id": "20261220T171313Z-719fef-M30-step_serial",
+      "wall_ms": 23163.64,
+      "server_elapsed_ms": 23143.96,
+      "llm_call_count": 15.0,
+      "tool_call_count": 14.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "step_serial",
+      "error": null
+    },
+    {
+      "case_id": "M30",
+      "title": "综合时空分析任务",
+      "mode": "batch_serial",
+      "request_id": "20261220T171313Z-719fef-M30-batch_serial",
+      "wall_ms": 8759.36,
+      "server_elapsed_ms": 8755.42,
+      "llm_call_count": 3.0,
+      "tool_call_count": 14.0,
+      "parallel_batches": 0.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_serial",
+      "error": null
+    },
+    {
+      "case_id": "M30",
+      "title": "综合时空分析任务",
+      "mode": "batch_parallel",
+      "request_id": "20261220T171313Z-719fef-M30-batch_parallel",
+      "wall_ms": 7590.42,
+      "server_elapsed_ms": 7584.84,
+      "llm_call_count": 3.0,
+      "tool_call_count": 14.0,
+      "parallel_batches": 2.0,
+      "success": true,
+      "final_status": "completed",
+      "reported_mode": "batch_parallel",
+      "error": null
+    }
+  ]
+}

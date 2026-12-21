@@ -1,0 +1,151 @@
+{
+  "task": "T7",
+  "generatedAt": "2026-12-20T17:12:18.777Z",
+  "baseUrl": "http://127.0.0.1:8000",
+  "testsetFile": "C:\\Users\\Jianyi\\Desktop\\大学作业合集（日常，结课论文等）\\多媒体分析技术\\大作业\\最终多分支\\reports\\final\\testsets\\c_default_100.json",
+  "limit": 100,
+  "toolMode": "batch_parallel",
+  "experiencePath": "0",
+  "configs": [
+    {
+      "config": "normal",
+      "label": "正常（RAG 开 / 纠错开）",
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Agent-Tool-Mode": "batch_parallel",
+        "X-Agent-Experience-Path": "0",
+        "X-Agent-Knowledge": "1"
+      },
+      "count": 100,
+      "apiSuccessRate": 0.94,
+      "flowRate": 0.99,
+      "opSelectionRate": 0.9882352941176471,
+      "placeRate": 1,
+      "argsRate": 1,
+      "resultsRate": 1,
+      "answerRate": 1,
+      "avgLatencyMs": 3597.660299999999,
+      "avgToolCalls": 2.13,
+      "avgLLMCalls": 2.3,
+      "status": {
+        "completed": 91,
+        "partial": 3,
+        "failed": 6,
+        "error": 0
+      },
+      "failures": [
+        {
+          "key": "missing_op",
+          "label": "漏选算子",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "config": "rag_off",
+      "label": "RAG 关闭",
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Agent-Tool-Mode": "batch_parallel",
+        "X-Agent-Experience-Path": "0",
+        "X-Agent-Knowledge": "0"
+      },
+      "count": 100,
+      "apiSuccessRate": 0.94,
+      "flowRate": 0.99,
+      "opSelectionRate": 0.9882352941176471,
+      "placeRate": 1,
+      "argsRate": 1,
+      "resultsRate": 1,
+      "answerRate": 1,
+      "avgLatencyMs": 3663.1629000000003,
+      "avgToolCalls": 2.16,
+      "avgLLMCalls": 2.3,
+      "status": {
+        "completed": 90,
+        "partial": 4,
+        "failed": 6,
+        "error": 0
+      },
+      "failures": [
+        {
+          "key": "missing_op",
+          "label": "漏选算子",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "config": "correction_off",
+      "label": "纠错关闭（max_corrections=0）",
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Agent-Tool-Mode": "batch_parallel",
+        "X-Agent-Experience-Path": "0",
+        "X-Agent-Max-Corrections": "0"
+      },
+      "count": 100,
+      "apiSuccessRate": 0.94,
+      "flowRate": 1,
+      "opSelectionRate": 1,
+      "placeRate": 1,
+      "argsRate": 1,
+      "resultsRate": 1,
+      "answerRate": 1,
+      "avgLatencyMs": 3565.111,
+      "avgToolCalls": 2.13,
+      "avgLLMCalls": 2.3,
+      "status": {
+        "completed": 89,
+        "partial": 5,
+        "failed": 6,
+        "error": 0
+      },
+      "failures": []
+    },
+    {
+      "config": "pure_llm",
+      "label": "纯 LLM baseline（无工具 / 无 RAG / 无经验路径）",
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Agent-Tool-Mode": "batch_parallel",
+        "X-Agent-Experience-Path": "0",
+        "X-Agent-Pure-LLM": "1"
+      },
+      "count": 100,
+      "apiSuccessRate": 0.94,
+      "flowRate": 0.14,
+      "opSelectionRate": 0,
+      "placeRate": 0,
+      "argsRate": 0,
+      "resultsRate": null,
+      "answerRate": 0.9473684210526315,
+      "avgLatencyMs": 4035.7577,
+      "avgToolCalls": 0,
+      "avgLLMCalls": 0.94,
+      "status": {
+        "completed": 94,
+        "partial": 0,
+        "failed": 6,
+        "error": 0
+      },
+      "failures": [
+        {
+          "key": "place_fail",
+          "label": "地名解析失败",
+          "count": 42
+        },
+        {
+          "key": "missing_op",
+          "label": "漏选算子",
+          "count": 43
+        },
+        {
+          "key": "answer_mismatch",
+          "label": "回答不符",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

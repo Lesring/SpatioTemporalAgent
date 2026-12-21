@@ -1,6 +1,6 @@
 {
   "task": "T6",
-  "generated_at": "2026-12-20T13:34:04.200191+00:00",
+  "generated_at": "2026-12-20T17:12:40.747382+00:00",
   "probes_file": "C:\\Users\\Jianyi\\Desktop\\大学作业合集（日常，结课论文等）\\多媒体分析技术\\大作业\\最终多分支\\reports\\final\\testsets\\retrieval_probes_16.json",
   "probe_count": 16,
   "metric": "top-1/top-3 hit against expected operator knowledge title",
