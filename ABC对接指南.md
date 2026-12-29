@@ -64,6 +64,9 @@ pip install -r requirements.txt
 cp spatio_temporal_agent/config_template.json spatio_temporal_agent/config.json
 # 编辑 api_base / api_key / model
 
+# 可选：在 config.json 的 model_profiles 中增加模型，供前端下拉选择；
+# 顶层 api_base/api_key/model 自动作为 default profile，Key 只保存在后端
+
 # 启动 API（默认 0.0.0.0:8000，线程池默认 4）
 python -m spatio_temporal_agent.api.server
 ```
@@ -126,6 +129,12 @@ Base URL：`http://<host>:8000`
 - `X-Agent-Knowledge: 1|0`：是否使用知识库上下文（关闭即 RAG off）
 - `X-Agent-Pure-LLM: 1`：纯 LLM baseline（无工具、无知识库、无经验路径）
 - `X-Agent-Max-Corrections: N`：覆盖本次请求的 `llm` 类错误最大修正次数（非负整数）
+
+可选模型选择（向下兼容，不改变响应外层字段）：
+
+- `GET /v1/model-profiles`：只返回 `id / label / model`，不返回 API Key；
+- `X-Agent-Model-Profile: <profile-id>`：按请求选择模型配置，省略时使用 `default_profile`；
+- 未知 profile 返回 HTTP 400；响应的 `meta.model_profile` 会回报实际使用的 profile。
 
 **响应（固定结构）：**
 
@@ -257,6 +266,7 @@ Base URL：`http://<host>:8000`
 | 方法 | 路径 | 用途 |
 |------|------|------|
 | GET | `/health` | 探活、模型名、算子列表、stats |
+| GET | `/v1/model-profiles` | 前端可选模型列表（id / label / model，不含 Key） |
 | GET | `/v1/operators` | 算子名 + function schema（C 可做说明页） |
 | GET | `/v1/knowledge` | 只读获取当前运行知识库条目（C 可同步） |
 | GET | `/v1/stats` | 累计 success/failed |
@@ -266,6 +276,7 @@ Base URL：`http://<host>:8000`
 | Header | `X-Agent-Knowledge` | 实验开关：`1` / `0` 开/关知识库上下文 |
 | Header | `X-Agent-Pure-LLM` | 实验开关：`1` 纯 LLM baseline（无工具、无知识库） |
 | Header | `X-Agent-Max-Corrections` | 实验覆盖：本次最大修正次数（非负整数） |
+| Header | `X-Agent-Model-Profile` | 按请求选择后端配置的模型 profile；省略使用默认 |
 
 `GET /v1/knowledge` 响应示例：`{"schema_version":"1.0","count":22,"items":[...]}`。
 `items` 来自服务当前使用的 `KnowledgeBase` 实例，包含原始知识条目字段；该接口只读，不修改知识库。

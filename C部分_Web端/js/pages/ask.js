@@ -50,6 +50,14 @@
           </div>
           <div class="tiny faint mt-1">{{ modeDescription }}</div>
         </div>
+        <div class="field mt-2" v-if="(st.modelProfiles || []).length">
+          <label class="label">模型</label>
+          <select class="select" v-model="st.settings.modelProfile" :disabled="running">
+            <option value="">服务端默认</option>
+            <option v-for="p in st.modelProfiles" :key="p.id" :value="p.id">{{ p.label }} · {{ p.model }}</option>
+          </select>
+          <div class="tiny faint mt-1">切换后仅影响之后发起的请求；模型 API Key 保存在后端配置中。</div>
+        </div>
         <div class="field mt-2"><label class="label">多轮会话与经验快路径</label>
           <div class="row wrap" style="gap:10px;align-items:center">
             <label class="small" style="cursor:pointer"><input type="checkbox" v-model="st.settings.sessionEnabled" :disabled="running"> 启用多轮会话</label>

@@ -54,7 +54,7 @@ class LLMClient:
     def from_config_file(cls, path: str = "config.json") -> "LLMClient":
         """从 config.json 加载配置。"""
         if os.path.exists(path):
-            with open(path, encoding="utf-8") as f:
+            with open(path, encoding="utf-8-sig") as f:
                 cfg = json.load(f)
             return cls(
                 api_base=cfg.get("api_base", ""),

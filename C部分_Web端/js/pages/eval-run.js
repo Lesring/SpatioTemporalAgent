@@ -28,7 +28,15 @@
         if (!this.ev.running || !p.done || !this.elapsed) return '';
         return u.fmtMs((this.elapsed / p.done) * (p.total - p.done));
       },
-      defaultLabel() { return `评测 ${u.fmtDateTime(Date.now())}${this.st.conn.health && this.st.conn.health.model ? ' · ' + this.st.conn.health.model : ''} · ${S.model.TOOL_MODE_LABELS[this.cfg.toolMode]}`; },
+      modelLabel() {
+        const list = this.st.modelProfiles || [];
+        const selected = list.find(p => p.id === this.cfg.modelProfile);
+        if (selected) return `${selected.label} · ${selected.model}`;
+        const fallback = list.find(p => p.id === this.st.modelProfilesDefault);
+        if (fallback) return `${fallback.label} · ${fallback.model}`;
+        return (this.st.conn.health && this.st.conn.health.model) || '';
+      },
+      defaultLabel() { return `评测 ${u.fmtDateTime(Date.now())}${this.modelLabel ? ' · ' + this.modelLabel : ''} · ${S.model.TOOL_MODE_LABELS[this.cfg.toolMode]}`; },
     },
     watch: {
       'ev.running'(v) {
@@ -66,6 +74,14 @@
             <div class="notice mock mb-2" v-else-if="mock" style="margin-bottom:14px"><ui-icon name="alert" :size="15"/><div class="small">当前连接的是<b>规则模拟模式（{{ st.conn.health.model }}）</b>：结果仅用于功能演示，报告中会标注为模拟数据。</div></div>
             <div class="field"><label class="label">评测名称</label><input class="input" v-model="label" :placeholder="defaultLabel"><div class="hint">建议写明模型 / 配置，例如「deepseek-chat + 知识库」，便于之后做对比实验。</div></div>
             <div class="field"><label class="label">备注（随报告导出）</label><input class="input" v-model="note" placeholder="例如：知识库 22 条；本地地名词典 142 条"></div>
+            <div class="field" v-if="(st.modelProfiles || []).length">
+              <label class="label">模型</label>
+              <select class="select" v-model="cfg.modelProfile" :disabled="ev.running">
+                <option value="">服务端默认</option>
+                <option v-for="p in st.modelProfiles" :key="p.id" :value="p.id">{{ p.label }} · {{ p.model }}</option>
+              </select>
+              <div class="hint">通过请求头 <code>X-Agent-Model-Profile</code> 选择后端配置的模型；Key 只保存在后端。做模型对比时建议先关闭经验快路径。</div>
+            </div>
             <div class="field"><label class="label">请求方式</label>
               <div class="seg"><button :class="{active: cfg.mode==='batch'}" @click="cfg.mode='batch'">批量 /v1/ask/batch（推荐）</button><button :class="{active: cfg.mode==='single'}" @click="cfg.mode='single'">逐条 /v1/ask</button></div>
               <div class="hint" v-if="cfg.mode==='batch'">由后端的线程池并发执行并统一限流；响应按 id 校验。以「批」为单位刷新进度。</div>

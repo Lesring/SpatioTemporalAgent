@@ -22,6 +22,7 @@ FastAPI、Pydantic、uvicorn。
 
 from __future__ import annotations
 
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -75,6 +76,76 @@ def _resolve_config_path() -> Path:
     if env:
         return Path(env)
     return Path(__file__).resolve().parent.parent / "config.json"
+
+
+def _load_model_profiles(cfg_path: Path) -> tuple[list[dict[str, Any]], str]:
+    """读取配置中的模型 profile；顶层单模型配置自动成为 default profile。
+
+    支持两种写法：
+    - 旧配置：只有 api_base / api_key / model，自动生成 id=default 的 profile；
+    - 新配置：在 model_profiles 中增加命名 profile，顶层配置仍作为 default 保留。
+    返回值只包含后端需要的字段；API Key 不会通过 /v1/model-profiles 暴露。
+    """
+    if not cfg_path.exists():
+        raise ValueError(f"配置文件不存在：{cfg_path}")
+    try:
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"无法读取模型配置 {cfg_path}: {exc}") from exc
+
+    profiles: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    def add(pid: str, raw: dict[str, Any], fallback_label: str) -> None:
+        pid = str(pid).strip()
+        if not pid:
+            raise ValueError("模型 profile id 不能为空")
+        if pid in seen:
+            raise ValueError(f"模型 profile id 重复：{pid}")
+        api_base = str(raw.get("api_base") or "").strip()
+        api_key = str(raw.get("api_key") or "").strip()
+        model = str(raw.get("model") or "").strip()
+        if not api_base or not api_key or not model:
+            raise ValueError(
+                f"模型 profile {pid} 缺少 api_base / api_key / model；"
+                "本地 Ollama 可把 api_key 设为任意非空占位符"
+            )
+        profiles.append(
+            {
+                "id": pid,
+                "label": str(raw.get("label") or fallback_label or model).strip(),
+                "api_base": api_base,
+                "api_key": api_key,
+                "model": model,
+            }
+        )
+        seen.add(pid)
+
+    top = {
+        "api_base": cfg.get("api_base"),
+        "api_key": cfg.get("api_key"),
+        "model": cfg.get("model"),
+    }
+    raw_profiles = cfg.get("model_profiles") or {}
+    if not isinstance(raw_profiles, dict):
+        raise ValueError("model_profiles 必须是对象")
+    # 顶层配置作为 default；如果用户在 model_profiles 中显式写了 default，
+    # 以显式 profile 为准，避免重复 id。
+    if any(top.values()) and "default" not in raw_profiles:
+        add("default", top, str(top.get("model") or "默认模型"))
+    for pid, raw in raw_profiles.items():
+        if not isinstance(raw, dict):
+            raise ValueError(f"模型 profile {pid} 必须是对象")
+        add(pid, raw, str(raw.get("model") or pid))
+
+    if not profiles:
+        raise ValueError("配置中未找到任何模型 profile")
+    default_id = str(cfg.get("default_profile") or "").strip()
+    if not default_id:
+        default_id = "default" if "default" in seen else profiles[0]["id"]
+    if default_id not in seen:
+        raise ValueError(f"default_profile 指向不存在的 profile：{default_id}")
+    return profiles, default_id
 
 
 def _parse_optional_bool(raw: Optional[str], label: str = "X-Agent-Experience-Path") -> Optional[bool]:
@@ -146,6 +217,9 @@ def create_app(
 
     state: dict[str, Any] = {
         "executor": executor,
+        "executors": {},
+        "profiles": [],
+        "default_profile": "default",
         "pool": None,
         "max_workers": max(1, max_workers),
         "model": "",
@@ -156,7 +230,7 @@ def create_app(
         if state["executor"] is None:
             cfg = _resolve_config_path()
             try:
-                llm = LLMClient.from_config_file(str(cfg))
+                profiles, default_id = _load_model_profiles(cfg)
             except ValueError as e:
                 logger.error("LLM 配置失败: %s", e)
                 raise RuntimeError(str(e)) from e
@@ -165,20 +239,43 @@ def create_app(
             )
             workers = int(os.environ.get("AGENT_TOOL_WORKERS", "8"))
             max_corrections = int(os.environ.get("AGENT_MAX_CORRECTIONS", "1"))
-            state["executor"] = TaskExecutor(
-                llm=llm,
-                parallel_tools=parallel,
-                parallel_workers=workers,
-                max_corrections=max_corrections,
-                session_max_turns=_SESSION_MAX_TURNS,
-            )
-            state["model"] = llm.model
+            state["profiles"] = [
+                {"id": p["id"], "label": p["label"], "model": p["model"]}
+                for p in profiles
+            ]
+            state["default_profile"] = default_id
+            for p in profiles:
+                llm = LLMClient(
+                    api_base=p["api_base"],
+                    api_key=p["api_key"],
+                    model=p["model"],
+                )
+                state["executors"][p["id"]] = TaskExecutor(
+                    llm=llm,
+                    parallel_tools=parallel,
+                    parallel_workers=workers,
+                    max_corrections=max_corrections,
+                    session_max_turns=_SESSION_MAX_TURNS,
+                )
+            state["executor"] = state["executors"][default_id]
+            state["model"] = state["executor"].llm.model
             logger.info(
-                "TaskExecutor ready model=%s parallel_tools=%s tool_workers=%s max_corrections=%s config=%s",
-                llm.model, parallel, workers, max_corrections, cfg,
+                "TaskExecutor ready model=%s profiles=%s parallel_tools=%s tool_workers=%s "
+                "max_corrections=%s config=%s",
+                state["model"], [p["id"] for p in profiles], parallel, workers,
+                max_corrections, cfg,
             )
         else:
             state["model"] = getattr(state["executor"].llm, "model", "")
+            state["executors"] = {"default": state["executor"]}
+            state["profiles"] = [
+                {
+                    "id": "default",
+                    "label": state["model"] or "默认模型",
+                    "model": state["model"],
+                }
+            ]
+            state["default_profile"] = "default"
         state["pool"] = ThreadPoolExecutor(
             max_workers=state["max_workers"],
             thread_name_prefix="agent-worker",
@@ -192,10 +289,19 @@ def create_app(
             pool.shutdown(wait=False, cancel_futures=True)
 
     def _exec() -> TaskExecutor:
-        ex = state.get("executor")
+        return _exec_profile(None)[0]
+
+    def _exec_profile(profile_id: Optional[str]) -> tuple[TaskExecutor, str]:
+        pid = str(profile_id or state.get("default_profile") or "default").strip()
+        if not pid:
+            pid = state.get("default_profile") or "default"
+        ex = state.get("executors", {}).get(pid)
         if ex is None:
-            raise HTTPException(status_code=503, detail="executor not ready")
-        return ex
+            raise HTTPException(
+                status_code=400,
+                detail=f"未知的模型 profile：{pid}",
+            )
+        return ex, pid
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
@@ -208,6 +314,15 @@ def create_app(
             operators=list_operator_names(),
             stats=ex.stats if ex else {},
         )
+
+    @app.get("/v1/model-profiles")
+    def model_profiles() -> dict:
+        """可选模型列表：只返回 id / label / model，不返回 API Key。"""
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "default_profile": state.get("default_profile") or "default",
+            "profiles": list(state.get("profiles") or []),
+        }
 
     @app.get("/v1/operators")
     def operators() -> dict:
@@ -237,6 +352,11 @@ def create_app(
     @app.post("/v1/ask")
     def ask(
         body: AskRequest,
+        model_profile: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Model-Profile",
+            description="可选：模型 profile id，例如 qwen-7b；省略时使用 default_profile",
+        ),
         tool_mode: Optional[str] = Header(
             default=None,
             alias="X-Agent-Tool-Mode",
@@ -268,7 +388,7 @@ def create_app(
             description="可选实验覆盖：本次请求的 llm 类错误最多修正次数（非负整数）",
         ),
     ) -> dict:
-        ex = _exec()
+        ex, profile_id = _exec_profile(model_profile)
         mode = _request_tool_mode(ex, tool_mode, parallel_tools)
         use_exp = _parse_optional_bool(experience_path)
         use_knowledge = _parse_optional_bool(knowledge, "X-Agent-Knowledge")
@@ -293,11 +413,18 @@ def create_app(
             use_experience=use_exp,
             **extra,
         )
-        return result.to_dict()
+        data = result.to_dict()
+        data.setdefault("meta", {})["model_profile"] = profile_id
+        return data
 
     @app.post("/v1/ask/batch")
     def ask_batch(
         body: BatchAskRequest,
+        model_profile: Optional[str] = Header(
+            default=None,
+            alias="X-Agent-Model-Profile",
+            description="可选：本批所有任务使用的模型 profile id；省略时使用 default_profile",
+        ),
         tool_mode: Optional[str] = Header(
             default=None,
             alias="X-Agent-Tool-Mode",
@@ -335,7 +462,7 @@ def create_app(
                 detail=f"batch size {len(body.items)} exceeds max {_MAX_BATCH_SIZE}",
             )
         pool: ThreadPoolExecutor = state["pool"]
-        ex = _exec()
+        ex, profile_id = _exec_profile(model_profile)
         mode = _request_tool_mode(ex, tool_mode, parallel_tools)
         use_exp = _parse_optional_bool(experience_path)
         use_knowledge = _parse_optional_bool(knowledge, "X-Agent-Knowledge")
@@ -374,13 +501,16 @@ def create_app(
         for fut in as_completed(futures):
             rid = futures[fut]
             try:
-                by_id[rid] = fut.result().to_dict()
+                item = fut.result().to_dict()
+                item.setdefault("meta", {})["model_profile"] = profile_id
+                by_id[rid] = item
             except Exception as exc:
                 logger.exception("batch item failed id=%s", rid)
                 failed = empty_failed_response(
                     rid, f"{type(exc).__name__}: {exc}"
                 )
                 failed.meta["tool_mode"] = mode
+                failed.meta["model_profile"] = profile_id
                 by_id[rid] = failed.to_dict()
 
         # 按请求顺序返回，保证前端可对位渲染

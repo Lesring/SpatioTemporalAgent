@@ -71,7 +71,7 @@
   }
 
   function requestOptions(options) {
-    const { toolMode, parallelTools, experiencePath, headers, ...rest } = options || {};
+    const { toolMode, parallelTools, experiencePath, modelProfile, headers, ...rest } = options || {};
     const requestHeaders = { ...(headers || {}) };
     if (typeof toolMode === 'string') {
       requestHeaders['X-Agent-Tool-Mode'] = toolMode;
@@ -85,6 +85,9 @@
     } else if (experiencePath === 'off' || experiencePath === false) {
       requestHeaders['X-Agent-Experience-Path'] = '0';
     }
+    if (typeof modelProfile === 'string' && modelProfile.trim()) {
+      requestHeaders['X-Agent-Model-Profile'] = modelProfile.trim();
+    }
     return { ...rest, headers: requestHeaders };
   }
 
@@ -93,6 +96,7 @@
     configure: o => Object.assign(cfg, o),
     request,
     health: o => request('/health', { timeoutMs: 8000, ...o }),
+    modelProfiles: o => request('/v1/model-profiles', { timeoutMs: 8000, ...o }),
     operators: o => request('/v1/operators', { timeoutMs: 15000, ...o }),
     stats: o => request('/v1/stats', { timeoutMs: 8000, ...o }),
     ask: (id, query, o) => {

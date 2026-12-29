@@ -27,6 +27,7 @@
     autoHealth: true,
     sessionEnabled: false, // 多轮会话，关闭时与旧版单轮请求完全一致
     experienceMode: 'auto', // 经验快路径 auto（跟随后端）| on | off
+    modelProfile: '', // 模型 profile；空字符串表示使用后端 default_profile
   };
 
   const lsGet = (k, d) => { try { const v = localStorage.getItem('sta.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -43,6 +44,7 @@
         : DEFAULT_SETTINGS.toolMode;
     }
     if (!['auto', 'on', 'off'].includes(settings.experienceMode)) settings.experienceMode = 'auto';
+    if (typeof settings.modelProfile !== 'string') settings.modelProfile = '';
     settings.sessionEnabled = settings.sessionEnabled === true;
     delete settings.parallelTools;
     return settings;
@@ -117,6 +119,11 @@
       return S.testset.defaults();
     })(),
     conn: { status: 'unknown', health: null, error: '', checkedAt: 0, checking: false },
+    modelProfiles: [],
+    modelProfilesDefault: '',
+    modelProfilesLoaded: false,
+    modelProfilesLoading: false,
+    modelProfilesError: '',
     ops: { loaded: false, loading: false, names: [], schemas: [], error: '' },
     kb: (() => {
       const saved = lsGet('kb', null);
@@ -138,6 +145,14 @@
   watch(() => state.testset, v => lsSet('testset', v), { deep: true });
   watch(() => state.kb, v => lsSet('kb', { items: v.items, source: v.source, fileName: v.fileName, loadedAt: v.loadedAt, extraPlanned: v.extraPlanned }), { deep: true });
   watch(() => state.ask.query, v => lsSet('lastQuery', v));
+  watch(() => state.settings.baseUrl, () => {
+    // 换后端地址后，模型 profile 列表必须重新拉取；旧的 profile id 不能跨服务端复用。
+    state.modelProfilesLoaded = false;
+    state.modelProfiles = [];
+    state.modelProfilesDefault = '';
+    state.modelProfilesError = '';
+    state.settings.modelProfile = '';
+  });
 
   S.api.configure({ getBase: () => state.settings.baseUrl, getTimeoutMs: () => Math.max(5, state.settings.timeoutSec) * 1000 });
 
@@ -193,6 +208,9 @@
       c.status = data.status === 'ok' ? 'online' : 'starting';
       c.error = '';
       if (Array.isArray(data.operators) && data.operators.length && !state.ops.loaded) state.ops.names = data.operators;
+      if (c.status === 'online' && !state.modelProfilesLoaded && !state.modelProfilesLoading) {
+        loadModelProfiles();
+      }
     } catch (e) {
       c.status = 'offline';
       c.error = e.message;
@@ -217,6 +235,37 @@
       o.error = e.message;
     } finally {
       o.loading = false;
+    }
+  }
+
+  async function loadModelProfiles() {
+    if (state.modelProfilesLoading) return;
+    state.modelProfilesLoading = true;
+    try {
+      const { data } = await S.api.modelProfiles();
+      const list = Array.isArray(data.profiles) ? data.profiles : [];
+      state.modelProfiles = list
+        .filter(p => p && p.id && p.model)
+        .map(p => ({ id: String(p.id), label: String(p.label || p.model), model: String(p.model) }));
+      state.modelProfilesDefault = String(data.default_profile || '');
+      state.modelProfilesError = '';
+      state.modelProfilesLoaded = true;
+      if (state.settings.modelProfile && !state.modelProfiles.some(p => p.id === state.settings.modelProfile)) {
+        state.settings.modelProfile = '';
+      }
+    } catch (e) {
+      if (e.kind === 'http' && e.status === 404) {
+        // 兼容尚未提供模型列表接口的旧后端：保持隐藏下拉框，继续使用默认模型。
+        state.modelProfiles = [];
+        state.modelProfilesDefault = '';
+        state.modelProfilesLoaded = true;
+        state.modelProfilesError = '';
+        state.settings.modelProfile = '';
+      } else {
+        state.modelProfilesError = e.message;
+      }
+    } finally {
+      state.modelProfilesLoading = false;
     }
   }
 
@@ -253,6 +302,7 @@
       const { data, ms } = await S.api.ask(id, q, {
         signal: askCtrl.signal,
         toolMode: state.settings.toolMode,
+        modelProfile: state.settings.modelProfile || undefined,
         sessionId: sid || undefined,
         experiencePath,
       });
@@ -309,6 +359,7 @@
       label: '', note: '', repeats: st.repeats, mode: st.mode,
       batchSize: st.batchSize, concurrency: st.concurrency,
       toolMode: st.toolMode, experienceMode: st.experienceMode, cases: [], ...opts,
+      modelProfile: st.modelProfile,
     };
     const jobs = [];
     o.cases.forEach(c => { for (let r = 1; r <= o.repeats; r++) jobs.push({ key: o.repeats > 1 ? `${c.id}#${r}` : c.id, caseId: c.id, repeat: r, case: u.clone(c), raw: null, error: null }); });
@@ -319,6 +370,7 @@
       mode: o.mode, batchSize: o.batchSize, repeats: o.repeats,
       toolMode: o.toolMode, toolModeReported: null, toolModeVerified: null,
       experienceMode: o.experienceMode,
+      modelProfile: o.modelProfile || '',
       status: 'running', trials: jobs,
     });
     const trials = run.trials; // 通过响应式代理修改，页面才能实时刷新进度
@@ -345,6 +397,7 @@
                 timeoutMs: timeoutMs * Math.max(1, Math.ceil(chunk.length / workers)),
                 toolMode: o.toolMode,
                 experiencePath: o.experienceMode,
+                modelProfile: o.modelProfile,
               },
             );
             const byId = new Map((data.results || []).map(r => [String(r.id), r]));
@@ -368,6 +421,7 @@
             try {
               const { data } = await S.api.ask(t.key, t.case.query, {
                 signal, timeoutMs, toolMode: o.toolMode, experiencePath: o.experienceMode,
+                modelProfile: o.modelProfile,
               });
               t.raw = markRaw(data);
             } catch (e) {
@@ -454,7 +508,7 @@
 
   S.store = {
     state, DEFAULT_SETTINGS, PAGES, EVAL_TABS, opNames, kbCoverage, kbCtx, runs, viewRun, summary,
-    toast, go, applyTheme, checkHealth, loadOperators, syncKnowledgeFromApi, ask, cancelAsk, newSession, resumeSession, loadHistoryEntry, deleteHistory, clearHistory,
+    toast, go, applyTheme, checkHealth, loadOperators, loadModelProfiles, syncKnowledgeFromApi, ask, cancelAsk, newSession, resumeSession, loadHistoryEntry, deleteHistory, clearHistory,
     runEvaluation, stopEvaluation, regrade, renameRun, deleteRun, exportRunJson, importRunJson, persistRun, init, idb, lsGet, lsSet,
     resetAllData: async () => { Object.keys(localStorage).filter(k => k.startsWith('sta.')).forEach(k => localStorage.removeItem(k)); await Promise.all([idb.clear('history'), idb.clear('runs')]).catch(() => {}); },
   };

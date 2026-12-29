@@ -110,7 +110,90 @@ code{font-family:Consolas,monospace;background:#eef1f8;border-radius:4px;padding
     return { cat, fail, ops, lat };
   }
 
-  function html({ run, summary: sum, criteria, kbCov }) {
+  const CI_BOUNDARY = new Set(['CI05','CI06','CI11','CI12','CI17','CI18','CI23','CI24','CI29','CI30']);
+  const CI_INDUSTRIES = ['城市规划','物流运输','环境监测','智慧农业','公共安全'];
+  const ciStatus = label => ({
+    expected_rejection: ['规则辅助初判符合','warn'],
+    manual_review_required: ['待人工复核','warn'],
+    unsupported_claim: ['不受支持的能力声称','bad'],
+  }[label] || ['边界标签缺失','warn']);
+  function crossIndustryHtml({ run, summary: sum, crossIndustry }) {
+    const records = Array.isArray(crossIndustry && crossIndustry.records) ? crossIndustry.records : [];
+    const boundaryReviews = Array.isArray(crossIndustry && crossIndustry.boundary_reviews) ? crossIndustry.boundary_reviews : [];
+    const recordMap = new Map(records.map(r => [`${r.case_id}#${r.repeat || 1}`, r]));
+    const reviewMap = new Map(boundaryReviews.map(r => [`${r.case_id}#${r.repeat || 1}`, r]));
+    const trials = (sum && sum.tes) || [];
+    const rawCount = (run.trials || []).filter(t => !!t.raw).length;
+    const allCases = run.trials || [];
+    const isBoundary = te => CI_BOUNDARY.has(String(te.caseId || te.key || '').split('#')[0]);
+    const basic = trials.filter(te => !isBoundary(te));
+    const boundary = trials.filter(isBoundary);
+    const structuredPass = basic.filter(te => recordMap.get(`${te.caseId}#${te.repeat || 1}`)?.verification_status === 'pass').length;
+    const basicComplete = basic.filter(te => te.pass && recordMap.get(`${te.caseId}#${te.repeat || 1}`)?.verification_status === 'pass').length;
+    const typeOrPresenceChecks = basic.filter(te => ['CI01','CI02','CI07','CI08','CI13','CI16','CI19','CI26'].includes(te.caseId)).length;
+    const specificStructureChecks = Math.max(0, basic.length - typeOrPresenceChecks);
+    const expectedRejection = boundary.filter(te => reviewMap.get(`${te.caseId}#${te.repeat || 1}`)?.label === 'expected_rejection').length;
+    const unsupported = boundary.filter(te => reviewMap.get(`${te.caseId}#${te.repeat || 1}`)?.label === 'unsupported_claim').length;
+    const pending = boundary.filter(te => reviewMap.get(`${te.caseId}#${te.repeat || 1}`)?.label === 'manual_review_required').length;
+    const escCell = v => esc(String(v == null ? '' : v));
+    const ratio = (n,d) => `${n}/${d}`;
+    const kpi = (name,value,note='') => `<div class="kpi"><span>${escCell(name)}</span><b>${escCell(value)}</b>${note ? `<span>${escCell(note)}</span>` : ''}</div>`;
+    const industryRows = CI_INDUSTRIES.map(ind => {
+      const group = trials.filter(te => String(te.category || '').replace(/^跨行业·/, '') === ind);
+      const b = group.filter(te => !isBoundary(te));
+      const edge = group.filter(isBoundary);
+      const completed = b.filter(te => te.pass && recordMap.get(`${te.caseId}#${te.repeat || 1}`)?.verification_status === 'pass').length;
+      const compliant = edge.filter(te => reviewMap.get(`${te.caseId}#${te.repeat || 1}`)?.label === 'expected_rejection').length;
+      const unsupportedCount = edge.filter(te => reviewMap.get(`${te.caseId}#${te.repeat || 1}`)?.label === 'unsupported_claim').length;
+      const manual = edge.filter(te => reviewMap.get(`${te.caseId}#${te.repeat || 1}`)?.label === 'manual_review_required').length;
+      return `<tr><td>${escCell(ind)}</td><td>${group.length}</td><td>${completed}/${b.length}</td><td>${compliant + unsupportedCount}/${edge.length}</td><td>${manual}</td></tr>`;
+    }).join('');
+    const caseRows = trials.map(te => {
+      const key = `${te.caseId}#${te.repeat || 1}`;
+      const check = recordMap.get(key);
+      const review = reviewMap.get(key);
+      let status, cls, detail;
+      if (isBoundary(te)) {
+        [status, cls] = ciStatus(review && review.label);
+        detail = review && review.detail || '缺少独立边界分析记录';
+      } else {
+        const ok = te.pass && check && check.verification_status === 'pass';
+        status = ok ? '结构核验通过' : '未通过核验';
+        cls = ok ? 'ok' : 'bad';
+        detail = `原评测器：${te.pass ? '通过' : '未通过'}；专项结构核验：${check ? check.verification_status : '缺失'}`;
+      }
+      const ops = te.called && te.called.length ? te.called.join(' → ') : '（未调用算子）';
+      const answer = te.norm && te.norm.answer || (te.trial && te.trial.error && te.trial.error.message) || '（无响应）';
+      return `<tr><td><code>${escCell(te.caseId)}</code></td><td>${escCell(te.category)}</td><td class="q">${escCell(te.query)}</td><td>${escCell(ops)}</td><td><span class="tag ${cls}">${escCell(status)}</span><div class="small">原评分：${te.pass ? '通过' : '未通过'}；${escCell(detail)}</div></td><td class="q">${escCell(answer)}</td></tr>`;
+    }).join('');
+    const time = Number(run.durationMs) ? u.fmtMs(run.durationMs) : '—';
+    const model = (sum.models || []).filter(Boolean).join(', ') || run.model || '未知';
+    const mode = toolModeLabel(run);
+    return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>跨行业 GIS 专项评测报告</title><style>${CSS}
+.banner{padding:14px 18px;border-radius:12px;background:#eef4ff;border:1px solid #cbdcff;color:#1e3a8a}.kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.tag.ok{background:#e7f7ee;color:#0f8a4f}.tag.bad{background:#fdecec;color:#c2343a}.tag.warn{background:#fff5e0;color:#a8620a}.q{min-width:220px;max-width:430px;white-space:pre-wrap;overflow-wrap:anywhere}.small{white-space:pre-wrap}table{margin:10px 0 18px} .table-wrap{overflow-x:auto}
+</style></head><body><div class="wrap">
+<h1>跨行业 GIS 算子适应能力专项评测</h1>
+<div class="sub">${escCell(run.label || '跨行业专项评测')} · 模型 <code>${escCell(model)}</code> · 工具模式 ${escCell(mode)} · 用例 ${trials.length} 条 · 实际响应 ${rawCount}/${allCases.length} · 运行时间 ${escCell(time)} · 运行时间戳 ${escCell(u.fmtDateTime(run.createdAt, true))}</div>
+<div class="banner"><b>请区分三类结果：</b>原评测器流程评分、基础任务结构化结果核验，以及边界任务规则辅助初判/人工复核。边界任务不会因原评测器 te.pass 而标记为“通过”。</div>
+<h2>专项总体 KPI</h2><div class="kpis">
+${kpi('测试用例数',trials.length)}${kpi('实际收到响应数',`${rawCount}/${allCases.length}`)}${kpi('原评测器自动评分',`${sum.pass}/${sum.total}`,'既有流程评分口径')}
+${kpi('基础任务结构核验',`${structuredPass}/${basic.length}`,`类型/存在性检查 ${typeOrPresenceChecks} 条；特定结构/内容检查 ${specificStructureChecks} 条；自动评分与核验均过 ${basicComplete}/${basic.length}`)}
+${kpi('边界任务规则辅助初判',`${expectedRejection}/${boundary.length}`,'不等同人工确认准确率')}${kpi('边界任务待人工复核',pending)}
+${unsupported ? kpi('不受支持的能力声称',unsupported) : ''}</div>
+<h2>五行业统计</h2><div class="table-wrap"><table><thead><tr><th>行业</th><th>测试数</th><th>基础任务完成</th><th>边界规则辅助初判（含不受支持声称）</th><th>边界待人工复核</th></tr></thead><tbody>${industryRows}<tr><th>合计</th><th>${trials.length}</th><th>${basicComplete}/${basic.length}</th><th>${expectedRejection+unsupported}/${boundary.length}</th><th>${pending}</th></tr></tbody></table></div>
+<h2>逐条测试结果</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>行业</th><th>用户问题</th><th>实际算子</th><th>专项状态</th><th>智能体回答</th></tr></thead><tbody>${caseRows}</tbody></table></div>
+<h2>判定口径与限制</h2><div class="card"><ul>
+<li>原评测器 ${sum.pass}/${sum.total} 仅代表既有流程评分结果，不代表所有任务具备完整行业能力。</li>
+<li>基础任务 ${structuredPass}/${basic.length} 为专项结构化结果核验；其中 ${typeOrPresenceChecks} 条检查结果类型/字段存在性，另 ${specificStructureChecks} 条检查特定结构或内容，不代表数值精度 100%。</li>
+<li>边界任务 ${expectedRejection}/${boundary.length} 是规则辅助初判，不是人工确认正确率；${pending} 条仍待人工复核。${unsupported ? `另有 ${unsupported} 条标记为不受支持的能力声称。` : ''}</li>
+<li><code>buffer_circle</code> 返回矩形包络 BBox，不是精确圆形缓冲；球面直线距离不等于路网行驶距离。</li>
+<li>本专项 30 条与原 100 条主测试集独立统计，不合并计算总体准确率。</li>
+</ul></div>
+</div></body></html>`;
+  }
+
+  function html({ run, summary: sum, criteria, kbCov, crossIndustry }) {
+    if (crossIndustry) return crossIndustryHtml({ run, summary: sum, crossIndustry });
     const ch = charts(sum), mt = midterm({ run, summary: sum, kbCov });
     const failed = sum.failedTrials;
     const crit = [['partial 视为成功', criteria.allowPartial], ['检查调用顺序（用例勾选者）', criteria.checkOrder], ['多余算子判失败', criteria.strictExtra], ['resolve_place 视为辅助算子', criteria.helperPlace], ['检查地名解析', criteria.checkPlaces], ['检查关键参数', criteria.checkArgs], ['结果合理性范围', criteria.checkResults], ['回答关键词（行为类）', criteria.checkAnswer], ['回答数值一致性（仅告警）', criteria.checkAnswerNums], ['参考数值（辅助）', criteria.checkRef], ['知识检索未命中判失败', criteria.kbInFlow]];
@@ -178,5 +261,5 @@ ${kbCov ? `<h2>五、知识库完整度</h2><div class="card">覆盖 <b>${kbCov.
     return u.toCsv(rows);
   }
 
-  S.report = { html, markdown, csv, midterm, kpiRows, isMock, charts, chainOf, expectOf };
+  S.report = { html, crossIndustryHtml, markdown, csv, midterm, kpiRows, isMock, charts, chainOf, expectOf };
 })(window.STA = window.STA || {});
