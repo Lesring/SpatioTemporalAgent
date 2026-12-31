@@ -110,6 +110,16 @@ def _load_model_profiles(cfg_path: Path) -> tuple[list[dict[str, Any]], str]:
                 f"模型 profile {pid} 缺少 api_base / api_key / model；"
                 "本地 Ollama 可把 api_key 设为任意非空占位符"
             )
+        enable_thinking = raw.get("enable_thinking")
+        if enable_thinking is not None and not isinstance(enable_thinking, bool):
+            raise ValueError(
+                f"模型 profile {pid} 的 enable_thinking 必须是 true 或 false"
+            )
+        reasoning_effort = raw.get("reasoning_effort")
+        if reasoning_effort is not None and not isinstance(reasoning_effort, str):
+            raise ValueError(
+                f"模型 profile {pid} 的 reasoning_effort 必须是字符串"
+            )
         profiles.append(
             {
                 "id": pid,
@@ -117,6 +127,16 @@ def _load_model_profiles(cfg_path: Path) -> tuple[list[dict[str, Any]], str]:
                 "api_base": api_base,
                 "api_key": api_key,
                 "model": model,
+                **(
+                    {"enable_thinking": enable_thinking}
+                    if enable_thinking is not None
+                    else {}
+                ),
+                **(
+                    {"reasoning_effort": reasoning_effort.strip()}
+                    if isinstance(reasoning_effort, str) and reasoning_effort.strip()
+                    else {}
+                ),
             }
         )
         seen.add(pid)
@@ -125,6 +145,8 @@ def _load_model_profiles(cfg_path: Path) -> tuple[list[dict[str, Any]], str]:
         "api_base": cfg.get("api_base"),
         "api_key": cfg.get("api_key"),
         "model": cfg.get("model"),
+        "enable_thinking": cfg.get("enable_thinking"),
+        "reasoning_effort": cfg.get("reasoning_effort"),
     }
     raw_profiles = cfg.get("model_profiles") or {}
     if not isinstance(raw_profiles, dict):
@@ -240,7 +262,13 @@ def create_app(
             workers = int(os.environ.get("AGENT_TOOL_WORKERS", "8"))
             max_corrections = int(os.environ.get("AGENT_MAX_CORRECTIONS", "1"))
             state["profiles"] = [
-                {"id": p["id"], "label": p["label"], "model": p["model"]}
+                {
+                    "id": p["id"],
+                    "label": p["label"],
+                    "model": p["model"],
+                    "enable_thinking": p.get("enable_thinking"),
+                    "reasoning_effort": p.get("reasoning_effort"),
+                }
                 for p in profiles
             ]
             state["default_profile"] = default_id
@@ -249,6 +277,8 @@ def create_app(
                     api_base=p["api_base"],
                     api_key=p["api_key"],
                     model=p["model"],
+                    enable_thinking=p.get("enable_thinking"),
+                    reasoning_effort=p.get("reasoning_effort"),
                 )
                 state["executors"][p["id"]] = TaskExecutor(
                     llm=llm,

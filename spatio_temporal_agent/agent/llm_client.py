@@ -39,10 +39,14 @@ class LLMClient:
         api_base: str = "",
         api_key: str = "",
         model: str = "",
+        enable_thinking: Optional[bool] = None,
+        reasoning_effort: Optional[str] = None,
     ):
         self.api_base = (api_base or _DEFAULTS["api_base"]).rstrip("/")
         self.api_key = api_key or _DEFAULTS["api_key"]
         self.model = model or _DEFAULTS["model"]
+        self.enable_thinking = enable_thinking
+        self.reasoning_effort = reasoning_effort
 
         if not self.api_key:
             raise ValueError(
@@ -60,6 +64,8 @@ class LLMClient:
                 api_base=cfg.get("api_base", ""),
                 api_key=cfg.get("api_key", ""),
                 model=cfg.get("model", ""),
+                enable_thinking=cfg.get("enable_thinking"),
+                reasoning_effort=cfg.get("reasoning_effort"),
             )
         return cls()
 
@@ -82,6 +88,10 @@ class LLMClient:
             "messages": messages,
             "temperature": temperature,
         }
+        if self.enable_thinking is not None:
+            payload["enable_thinking"] = self.enable_thinking
+        if self.reasoning_effort:
+            payload["reasoning_effort"] = self.reasoning_effort
         if tools:
             payload["tools"] = tools
 
@@ -110,7 +120,7 @@ class LLMClient:
                     f"{self.api_base}/chat/completions",
                     headers=headers,
                     json=payload,
-                    timeout=60,
+                    timeout=300,
                 )
             except transient_exceptions as exc:
                 wait = min(2 ** attempt * 1.5, 30)

@@ -1,0 +1,1619 @@
+{
+  "spec": "numeric_accuracy_30",
+  "mode": "agent",
+  "base_url": "http://127.0.0.1:8000",
+  "model_profile": "qwen25-0.5b",
+  "model": "qwen2.5:0.5b",
+  "enable_thinking": null,
+  "case_count": 30,
+  "summary": {
+    "total": 30,
+    "passed": 8,
+    "accuracy": 0.26666666666666666,
+    "failed_ids": [
+      "N02",
+      "N06",
+      "N07",
+      "N08",
+      "N09",
+      "N10",
+      "N13",
+      "N14",
+      "N16",
+      "N17",
+      "N18",
+      "N19",
+      "N20",
+      "N21",
+      "N22",
+      "N23",
+      "N25",
+      "N26",
+      "N27",
+      "N28",
+      "N29",
+      "N30"
+    ],
+    "operator_passed": 12,
+    "operator_accuracy": 0.4,
+    "operator_issue_ids": [
+      "N02",
+      "N06",
+      "N07",
+      "N08",
+      "N09",
+      "N10",
+      "N13",
+      "N14",
+      "N16",
+      "N17",
+      "N18",
+      "N22",
+      "N23",
+      "N25",
+      "N26",
+      "N27",
+      "N28",
+      "N29"
+    ],
+    "by_category": {
+      "空间·距离": {
+        "total": 4,
+        "passed": 3
+      },
+      "空间·方位": {
+        "total": 3,
+        "passed": 1
+      },
+      "空间·终点": {
+        "total": 3,
+        "passed": 0
+      },
+      "几何·面积": {
+        "total": 2,
+        "passed": 2
+      },
+      "几何·质心": {
+        "total": 2,
+        "passed": 0
+      },
+      "几何·折线": {
+        "total": 2,
+        "passed": 1
+      },
+      "几何·夹角": {
+        "total": 1,
+        "passed": 0
+      },
+      "几何·点在多边形内": {
+        "total": 2,
+        "passed": 0
+      },
+      "空间·缓冲区": {
+        "total": 2,
+        "passed": 0
+      },
+      "空间·边界框": {
+        "total": 2,
+        "passed": 0
+      },
+      "空间·最近点": {
+        "total": 2,
+        "passed": 1
+      },
+      "时间·时间差": {
+        "total": 2,
+        "passed": 0
+      },
+      "时间·时区": {
+        "total": 1,
+        "passed": 0
+      },
+      "时间·时间筛选": {
+        "total": 1,
+        "passed": 0
+      },
+      "时间·重采样": {
+        "total": 1,
+        "passed": 0
+      }
+    },
+    "timing": {
+      "count": 30,
+      "mean_s": 11.667,
+      "median_s": 0.705,
+      "min_s": 0.12,
+      "max_s": 302.23
+    }
+  },
+  "results": [
+    {
+      "id": "N01",
+      "mode": "agent",
+      "category": "空间·距离",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 29.37,
+      "backend_elapsed_ms": 29355.32,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 29.37,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "上海到北京的球面距离为 1068.12 公里。",
+      "reference": {
+        "value": 1067.31,
+        "min": 1054.50228,
+        "max": 1080.11772,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "haversine_distance"
+      ],
+      "raw_result": 1068123.58,
+      "operator_value": 1068.1235800000002,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 1068.12,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 1068.12,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N02",
+      "mode": "agent",
+      "category": "空间·距离",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.46,
+      "backend_elapsed_ms": 430.34,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.46,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "两点间距离为 1134.27 公里（1134271.54 米）。",
+      "reference": {
+        "value": 236.94895,
+        "min": 234.10556259999998,
+        "max": 239.7923374,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "haversine_distance"
+      ],
+      "raw_result": 1134271.54,
+      "operator_value": 1134.27154,
+      "operator_passed": false,
+      "operator_reason": "out_of_range",
+      "answer_value": 1134.27,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "关键算子结果超范围",
+      "value": 1134.27,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N03",
+      "mode": "agent",
+      "category": "空间·距离",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.64,
+      "backend_elapsed_ms": 624.55,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.64,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "计算坐标(60,0)到(60,1)的球面距离，结果为 55.60 公里（55596.93 米）。",
+      "reference": {
+        "value": 55.59693,
+        "min": 54.92976684,
+        "max": 56.26409316,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "haversine_distance"
+      ],
+      "raw_result": 55596.93,
+      "operator_value": 55.59693,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 55.6,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 55.6,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N04",
+      "mode": "agent",
+      "category": "空间·距离",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.67,
+      "backend_elapsed_ms": 663.39,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.67,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "计算坐标(0,179.5)到(0,-179.5)的最短球面距离，结果为 111.19 公里（111194.93 米）。",
+      "reference": {
+        "value": 111.19493,
+        "min": 109.86059084,
+        "max": 112.52926916,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "haversine_distance"
+      ],
+      "raw_result": 111194.93,
+      "operator_value": 111.19493,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 111.19,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 111.19,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N05",
+      "mode": "agent",
+      "category": "空间·方位",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.65,
+      "backend_elapsed_ms": 628.5,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.65,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "从上海到北京的初始方位角是 336.02 度。",
+      "reference": {
+        "value": 336.03,
+        "min": 335.53,
+        "max": 336.53,
+        "unit": "degree",
+        "keyword": "方位角",
+        "operator": "bearing",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "operator": "bearing",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "bearing"
+      ],
+      "raw_result": 336.02,
+      "operator_value": 336.02,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 336.02,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 336.02,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N06",
+      "mode": "agent",
+      "category": "空间·方位",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.26,
+      "backend_elapsed_ms": 254.3,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.26,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "{\"name\": \"bearing\", \"arguments\": {\"lat1\": \"30.6040\", \"lon1\": \"104.0827\", \"lat2\": \"30.6040\", \"lon2\": \"104.0827\"}}",
+      "reference": {
+        "value": 114.53,
+        "min": 114.03,
+        "max": 115.03,
+        "unit": "degree",
+        "keyword": "方位角",
+        "operator": "bearing",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "operator": "bearing",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 1.0,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": true,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 1.0,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N07",
+      "mode": "agent",
+      "category": "空间·方位",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.12,
+      "backend_elapsed_ms": 115.74,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.12,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "最终数值：1.000000 度，单位：度。",
+      "reference": {
+        "value": 40.5,
+        "min": 40.0,
+        "max": 41.0,
+        "unit": "degree",
+        "keyword": "方位角",
+        "operator": "bearing",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "operator": "bearing",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 1.0,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 1.0,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N08",
+      "mode": "agent",
+      "category": "空间·终点",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 302.23,
+      "backend_elapsed_ms": 302222.36,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 302.23,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "from_point = { \"lat\": 31.2351, \"lon\": 115.2887 }  # 武汉大学的经纬度坐标\ndestination_point = { \"lat\": 31.2351, \"lon\": 115.2887, \"distance_m\": 3 }  # 东湖的经纬度坐标，单位：公里",
+      "reference": {
+        "value": 2.15648,
+        "min": 2.13060224,
+        "max": 2.1823577600000004,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 31.2351,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": true,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 31.2351,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N09",
+      "mode": "agent",
+      "category": "空间·终点",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.96,
+      "backend_elapsed_ms": 945.12,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.96,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "首先，计算从成都到重庆的初始方位角。给定的经纬度是：成都：116.4074, 39.9831；重庆：21.5073, 104.0998。\n接下来，计算从成都到重庆的球面距离。给定的经纬度是：成都：116.4074, 39.9831；重庆：21.5073, 104.0998。\n最后，计算P到重庆的球面距离。给定的经纬度是：P：10.3051, 31.2311；重庆：21.5073, 104.0998。\n球面距离：10.3051公里。",
+      "reference": {
+        "value": 164.15776,
+        "min": 162.18786688,
+        "max": 166.12765312,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 10.3051,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 10.3051,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N10",
+      "mode": "agent",
+      "category": "空间·终点",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.53,
+      "backend_elapsed_ms": 501.88,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.53,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "北京：北纬 39.9042，东经 116.4074；天津：北纬 39.9042，东经 116.4074；球面距离：118.889公里",
+      "reference": {
+        "value": 248.68759,
+        "min": 245.70333892,
+        "max": 251.67184108,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 118.889,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 118.889,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N11",
+      "mode": "agent",
+      "category": "几何·面积",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.93,
+      "backend_elapsed_ms": 910.71,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.93,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "多边形[[30.5,114.2],[30.5,114.4],[30.7,114.4],[30.7,114.2]]的面积约为 426.6575 平方公里（426657510.73 平方米）。",
+      "reference": {
+        "value": 426.6575,
+        "min": 421.53761000000003,
+        "max": 431.77739,
+        "unit": "km2",
+        "keyword": "面积",
+        "operator": "polygon_area",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m2"
+      },
+      "operator": "polygon_area",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "polygon_area"
+      ],
+      "raw_result": 426657510.73,
+      "operator_value": 426.65751073,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 426.6575,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 426.6575,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N12",
+      "mode": "agent",
+      "category": "几何·面积",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.67,
+      "backend_elapsed_ms": 666.63,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.67,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "多边形[[31.0,121.0],[31.0,121.1],[31.1,121.1],[31.1,121.0]]的面积约为 106.1657 平方公里（106165654.91 平方米）。",
+      "reference": {
+        "value": 106165654.91,
+        "min": 104891667.05107999,
+        "max": 107439642.76892,
+        "unit": "m2",
+        "keyword": "面积",
+        "operator": "polygon_area",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m2"
+      },
+      "operator": "polygon_area",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "polygon_area"
+      ],
+      "raw_result": 106165654.91,
+      "operator_value": 106165654.91,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 106165700.0,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 106165700.0,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N13",
+      "mode": "agent",
+      "category": "几何·质心",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.0,
+      "backend_elapsed_ms": 968.06,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.0,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "多边形[[30.5,114.2],[30.5,114.4],[30.7,114.4],[30.7,114.2]]的质心坐标为 (30.6000, 114.3000)，该质心到点(30.65,114.35)的球面距离为 0.0 米。",
+      "reference": {
+        "value": 7334.85,
+        "min": 7246.8318,
+        "max": 7422.868200000001,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [
+        "polygon_centroid"
+      ],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 0.0,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 0.0,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N14",
+      "mode": "agent",
+      "category": "几何·质心",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.99,
+      "backend_elapsed_ms": 980.68,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.99,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "多边形[[31.0,121.0],[31.0,121.2],[31.2,121.2],[31.2,121.0]]的质心坐标为 (31.1000, 121.1000)，该质心到点(31.15,121.15)的球面距离为 10.000 米。",
+      "reference": {
+        "value": 7318.64,
+        "min": 7230.81632,
+        "max": 7406.463680000001,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [
+        "polygon_centroid"
+      ],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 10.0,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 10.0,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N15",
+      "mode": "agent",
+      "category": "几何·折线",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.85,
+      "backend_elapsed_ms": 844.08,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.85,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "折线[[31.23,121.47],[30.27,120.15],[32.06,118.78]]的总长度约为 403.16 公里（403162.19 米）。",
+      "reference": {
+        "value": 403.16219,
+        "min": 398.32424372,
+        "max": 408.00013628,
+        "unit": "km",
+        "keyword": "长度",
+        "operator": "line_length",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "line_length",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "line_length"
+      ],
+      "raw_result": 403162.19,
+      "operator_value": 403.16219,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 403.16,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 403.16,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N16",
+      "mode": "agent",
+      "category": "几何·折线",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.54,
+      "backend_elapsed_ms": 535.97,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.54,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "```json\n{\"name\": \"line_length\", \"arguments\": {\"line\": [[30.5, 114.2], [30.5, 114.4], [30.7, 114.4], [30.7, 114.2]]}}\n```",
+      "reference": {
+        "value": 60.52299,
+        "min": 59.79671412,
+        "max": 61.24926588,
+        "unit": "km",
+        "keyword": "长度",
+        "operator": "line_length",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "line_length",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 30.5,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": true,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 30.5,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N17",
+      "mode": "agent",
+      "category": "几何·夹角",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.77,
+      "backend_elapsed_ms": 746.72,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.77,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "计算两条射线的夹角失败，原因是因为参数错误。请修正参数类型或取值范围后重试，不要猜测坐标或数值。",
+      "reference": {
+        "value": 89.97,
+        "min": 89.47,
+        "max": 90.47,
+        "unit": "degree",
+        "keyword": "夹角",
+        "operator": "angle_between",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "operator": "angle_between",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [
+        "haversine_distance"
+      ],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": null,
+      "answer_passed": false,
+      "answer_reason": "no_number",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": null,
+      "passed": false,
+      "reason": "no_number"
+    },
+    {
+      "id": "N18",
+      "mode": "agent",
+      "category": "几何·点在多边形内",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.96,
+      "backend_elapsed_ms": 945.79,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.96,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "点 (31.25, 121.45) 在多边形 [[31.2,121.4],[31.2,121.5],[31.3,121.5],[31.3,121.4]] 内。",
+      "reference": {
+        "value": 7313.73,
+        "min": 7225.9652399999995,
+        "max": 7401.49476,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [
+        "point_in_polygon"
+      ],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 31.25,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": true,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 31.25,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N19",
+      "mode": "agent",
+      "category": "几何·点在多边形内",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.74,
+      "backend_elapsed_ms": 725.22,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.74,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "点 (32.0, 121.45) 不在多边形 [[31.2,121.4],[31.2,121.5],[31.3,121.5],[31.3,121.4]] 内。",
+      "reference": {
+        "value": 0.0,
+        "min": 0.0,
+        "max": 0.01,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "point_in_polygon",
+        "result_path": "result",
+        "result_transform": "bool_to_int",
+        "source_unit": "m"
+      },
+      "operator": "point_in_polygon",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "point_in_polygon"
+      ],
+      "raw_result": false,
+      "operator_value": 0.0,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 32.0,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": true,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 32.0,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N20",
+      "mode": "agent",
+      "category": "空间·缓冲区",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.76,
+      "backend_elapsed_ms": 738.85,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.76,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "以 (31.2, 121.4) 为圆心生成半径5000米的缓冲区边界框的经度跨度为 1.0000000000000002。",
+      "reference": {
+        "value": 0.1050209,
+        "min": 0.1,
+        "max": 0.11,
+        "unit": "degree",
+        "keyword": "经度跨度",
+        "operator": "buffer_circle",
+        "result_path": "result",
+        "result_transform": "lon_span",
+        "source_unit": "degree"
+      },
+      "operator": "buffer_circle",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "buffer_circle"
+      ],
+      "raw_result": {
+        "min_lat": 31.155084441250448,
+        "max_lat": 31.24491555874955,
+        "min_lon": 121.34748955405138,
+        "max_lon": 121.45251044594863
+      },
+      "operator_value": 0.10502089189725439,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 1.0000000000000002,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": true,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 1.0000000000000002,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N21",
+      "mode": "agent",
+      "category": "空间·缓冲区",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.6,
+      "backend_elapsed_ms": 584.11,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.6,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "以武汉大学为中心生成半径2公里的缓冲区，求该缓冲区边界框的纬度跨度（最大纬度减最小纬度），单位用度。最终数值为 1.0179662234998245，单位为度。",
+      "reference": {
+        "value": 0.0359324,
+        "min": 0.0335,
+        "max": 0.0385,
+        "unit": "degree",
+        "keyword": "纬度跨度",
+        "operator": "buffer_circle",
+        "result_path": "result",
+        "result_transform": "lat_span",
+        "source_unit": "degree"
+      },
+      "operator": "buffer_circle",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "buffer_circle"
+      ],
+      "raw_result": {
+        "min_lat": 29.98203377650018,
+        "max_lat": 30.01796622349982,
+        "min_lon": 113.97925439205211,
+        "max_lon": 114.02074560794789
+      },
+      "operator_value": 0.035932446999638046,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 1.0179662234998246,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": true,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 1.0179662234998246,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N22",
+      "mode": "agent",
+      "category": "空间·边界框",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.34,
+      "backend_elapsed_ms": 316.18,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.34,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "经度跨度：1.5",
+      "reference": {
+        "value": 0.5,
+        "min": 0.49,
+        "max": 0.51,
+        "unit": "degree",
+        "keyword": "经度跨度",
+        "operator": "bounding_box_overlap",
+        "result_path": "overlap_bbox",
+        "result_transform": "lon_span",
+        "source_unit": "degree"
+      },
+      "operator": "bounding_box_overlap",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 1.5,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": true,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 1.5,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N23",
+      "mode": "agent",
+      "category": "空间·边界框",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.78,
+      "backend_elapsed_ms": 776.38,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.78,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "两个边界框的重叠区域的面积为 0.000000 平方公里。",
+      "reference": {
+        "value": 2634.4215,
+        "min": 2602.808442,
+        "max": 2666.034558,
+        "unit": "km2",
+        "keyword": "面积",
+        "operator": "polygon_area",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m2"
+      },
+      "operator": "polygon_area",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [
+        "bounding_box_overlap"
+      ],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 0.0,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 0.0,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N24",
+      "mode": "agent",
+      "category": "空间·最近点",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.87,
+      "backend_elapsed_ms": 846.15,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.87,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "最近候选点是 (30.55, 114.37)，距离目标点 1467.49 米。",
+      "reference": {
+        "value": 1467.49,
+        "min": 1449.88012,
+        "max": 1485.09988,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "nearest_point",
+        "result_path": "result.distance_m",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "nearest_point",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "nearest_point"
+      ],
+      "raw_result": 1467.49,
+      "operator_value": 1467.49,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 1467.49,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 1467.49,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N25",
+      "mode": "agent",
+      "category": "空间·最近点",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.44,
+      "backend_elapsed_ms": 415.86,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.44,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "{\"name\": \"nearest_point\", \"arguments\": {\"target_lat\": 39.9, \"target_lon\": 116.4, \"candidates\": [{\"lat\": 39.905, \"lon\": 116.41}, {\"lat\": 39.95, \"lon\": 116.3}, {\"lat\": 39.8, \"lon\": 116.5}]}",
+      "reference": {
+        "value": 1018.21,
+        "min": 1005.99148,
+        "max": 1030.42852,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "nearest_point",
+        "result_path": "result.distance_m",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "nearest_point",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 39.9,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": true,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 39.9,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N26",
+      "mode": "agent",
+      "category": "时间·时间差",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.55,
+      "backend_elapsed_ms": 525.84,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.55,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "2026-10-18T08:00:00+08:00 到 2026-10-18T20:00:00+08:00 相隔 4 小时。",
+      "reference": {
+        "value": 12.0,
+        "min": 11.8,
+        "max": 12.2,
+        "unit": "hour",
+        "keyword": "小时",
+        "operator": "temporal_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "hour"
+      },
+      "operator": "temporal_distance",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 4.0,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 4.0,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N27",
+      "mode": "agent",
+      "category": "时间·时间差",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.31,
+      "backend_elapsed_ms": 291.2,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.31,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "2026-03-07T23:30:00-05:00 到 2026-03-09T00:30:00-04:00 相隔 1小时。",
+      "reference": {
+        "value": 24.0,
+        "min": 23.8,
+        "max": 24.2,
+        "unit": "hour",
+        "keyword": "小时",
+        "operator": "temporal_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "hour"
+      },
+      "operator": "temporal_distance",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 1.0,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 1.0,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N28",
+      "mode": "agent",
+      "category": "时间·时区",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.8,
+      "backend_elapsed_ms": 785.08,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.8,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "将纽约时间2026-07-01T09:00:00（America/New_York）换算为UTC，UTC时间对应的小时数是0小时。",
+      "reference": {
+        "value": 13,
+        "min": 12.8,
+        "max": 13.2,
+        "unit": "hour",
+        "keyword": "小时",
+        "operator": "timezone_convert",
+        "result_path": "result",
+        "result_transform": "iso_hour",
+        "source_unit": "hour"
+      },
+      "operator": "timezone_convert",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [
+        "temporal_distance"
+      ],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 0.0,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 0.0,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N29",
+      "mode": "agent",
+      "category": "时间·时间筛选",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.34,
+      "backend_elapsed_ms": 310.41,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.34,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "最终结果：10条",
+      "reference": {
+        "value": 2,
+        "min": 1.5,
+        "max": 2.5,
+        "unit": "count",
+        "keyword": "数量",
+        "operator": "time_range_filter",
+        "result_path": "count",
+        "result_transform": "identity",
+        "source_unit": "count"
+      },
+      "operator": "time_range_filter",
+      "operator_call_count": 0,
+      "successful_call_count": 0,
+      "tool_call_names": [],
+      "raw_result": null,
+      "operator_value": null,
+      "operator_passed": false,
+      "operator_reason": "key_operator_not_called",
+      "answer_value": 10.0,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": false,
+      "operator_status": "未调用关键算子",
+      "value": 10.0,
+      "passed": false,
+      "reason": "out_of_range"
+    },
+    {
+      "id": "N30",
+      "mode": "agent",
+      "category": "时间·重采样",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.89,
+      "backend_elapsed_ms": 883.19,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.89,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "第一个时间桶的均值是 2.0 米，第二个时间桶的均值是 6.0 米。",
+      "reference": {
+        "value": 2.0,
+        "min": 1.9,
+        "max": 2.1,
+        "unit": "number",
+        "keyword": "均值",
+        "operator": "time_series_resample",
+        "result_path": "result.0.avg",
+        "result_transform": "identity",
+        "source_unit": "number"
+      },
+      "operator": "time_series_resample",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "time_series_resample"
+      ],
+      "raw_result": 2.0,
+      "operator_value": 2.0,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 6.0,
+      "answer_passed": false,
+      "answer_reason": "out_of_range",
+      "answer_ambiguous": true,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 6.0,
+      "passed": false,
+      "reason": "out_of_range"
+    }
+  ]
+}

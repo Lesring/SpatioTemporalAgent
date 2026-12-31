@@ -1,0 +1,1105 @@
+{
+  "spec": "numeric_accuracy_30",
+  "mode": "pure",
+  "base_url": "http://127.0.0.1:8000",
+  "model_profile": "qwen25-0.5b",
+  "model": "qwen2.5:0.5b",
+  "enable_thinking": null,
+  "case_count": 30,
+  "summary": {
+    "total": 30,
+    "auto_passed": 2,
+    "auto_accuracy": 0.06666666666666667,
+    "note": "自动提取仅作辅助，最终以人工核对为准。",
+    "timing": {
+      "count": 30,
+      "mean_s": 0.182,
+      "median_s": 0.11,
+      "min_s": 0.07,
+      "max_s": 0.97
+    }
+  },
+  "note": "纯 LLM 回答自动提取仅作辅助，最终需人工核对。",
+  "results": [
+    {
+      "id": "N01",
+      "mode": "pure",
+      "category": "空间·距离",
+      "query": "计算上海到北京的球面距离，单位用公里。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.16,
+      "backend_elapsed_ms": 140.11,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.16,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "上海到北京的球面距离约为 4007.04 公里。",
+      "reference": {
+        "value": 1067.31,
+        "min": 1054.50228,
+        "max": 1080.11772,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 4007.04,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N02",
+      "mode": "pure",
+      "category": "空间·距离",
+      "query": "杭州到南京的球面距离是多少公里？",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.11,
+      "backend_elapsed_ms": 94.67,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.11,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "球面距离：1085.81公里",
+      "reference": {
+        "value": 236.94895,
+        "min": 234.10556259999998,
+        "max": 239.7923374,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 1085.81,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N03",
+      "mode": "pure",
+      "category": "空间·距离",
+      "query": "计算坐标(60,0)到(60,1)的球面距离，单位用公里。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.11,
+      "backend_elapsed_ms": 89.88,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.11,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "球面距离：1.000000公里",
+      "reference": {
+        "value": 55.59693,
+        "min": 54.92976684,
+        "max": 56.26409316,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 1.0,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N04",
+      "mode": "pure",
+      "category": "空间·距离",
+      "query": "计算坐标(0,179.5)到(0,-179.5)的最短球面距离，单位用公里。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.13,
+      "backend_elapsed_ms": 115.71,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.13,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "最终结果：158.085795515625公里",
+      "reference": {
+        "value": 111.19493,
+        "min": 109.86059084,
+        "max": 112.52926916,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 158.085795515625,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N05",
+      "mode": "pure",
+      "category": "空间·方位",
+      "query": "从上海看北京的初始方位角是多少度？",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.11,
+      "backend_elapsed_ms": 85.66,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.11,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "0.000000 度",
+      "reference": {
+        "value": 336.03,
+        "min": 335.53,
+        "max": 336.53,
+        "unit": "degree",
+        "keyword": "方位角",
+        "operator": "bearing",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "auto_value": 0.0,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N06",
+      "mode": "pure",
+      "category": "空间·方位",
+      "query": "从成都看重庆的初始方位角是多少度？",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.11,
+      "backend_elapsed_ms": 83.08,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.11,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "0.000000 度",
+      "reference": {
+        "value": 114.53,
+        "min": 114.03,
+        "max": 115.03,
+        "unit": "degree",
+        "keyword": "方位角",
+        "operator": "bearing",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "auto_value": 0.0,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N07",
+      "mode": "pure",
+      "category": "空间·方位",
+      "query": "从坐标(30,120)到坐标(31,121)的初始方位角是多少度？",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.12,
+      "backend_elapsed_ms": 92.49,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.12,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "0.0001111111111111111",
+      "reference": {
+        "value": 40.5,
+        "min": 40.0,
+        "max": 41.0,
+        "unit": "degree",
+        "keyword": "方位角",
+        "operator": "bearing",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "auto_value": 0.0001111111111111111,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": true
+    },
+    {
+      "id": "N08",
+      "mode": "pure",
+      "category": "空间·终点",
+      "query": "从武汉大学出发，沿正东方向走3公里到达P；计算P到东湖的球面距离，单位用公里。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.11,
+      "backend_elapsed_ms": 95.74,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.11,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "3.14159264公里",
+      "reference": {
+        "value": 2.15648,
+        "min": 2.13060224,
+        "max": 2.1823577600000004,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 3.14159264,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N09",
+      "mode": "pure",
+      "category": "空间·终点",
+      "query": "先计算从成都看重庆的初始方位角，再从成都沿该方位角走100公里到达P；计算P到重庆的球面距离，单位用公里。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.1,
+      "backend_elapsed_ms": 96.21,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.1,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "180.5432942783018",
+      "reference": {
+        "value": 164.15776,
+        "min": 162.18786688,
+        "max": 166.12765312,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 180.5432942783018,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": true
+    },
+    {
+      "id": "N10",
+      "mode": "pure",
+      "category": "空间·终点",
+      "query": "从北京沿正东方向走300公里到达P；计算P到天津的球面距离，单位用公里。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.09,
+      "backend_elapsed_ms": 71.97,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.09,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "300公里",
+      "reference": {
+        "value": 248.68759,
+        "min": 245.70333892,
+        "max": 251.67184108,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 300.0,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N11",
+      "mode": "pure",
+      "category": "几何·面积",
+      "query": "计算多边形[[30.5,114.2],[30.5,114.4],[30.7,114.4],[30.7,114.2]]的面积，单位用平方公里。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.07,
+      "backend_elapsed_ms": 64.92,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.07,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "面积：1.144平方公里",
+      "reference": {
+        "value": 426.6575,
+        "min": 421.53761000000003,
+        "max": 431.77739,
+        "unit": "km2",
+        "keyword": "面积",
+        "operator": "polygon_area",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m2"
+      },
+      "auto_value": 1.144,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N12",
+      "mode": "pure",
+      "category": "几何·面积",
+      "query": "计算多边形[[31.0,121.0],[31.0,121.1],[31.1,121.1],[31.1,121.0]]的面积，单位用平方米。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.07,
+      "backend_elapsed_ms": 64.82,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.07,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "31.000000平方米",
+      "reference": {
+        "value": 106165654.91,
+        "min": 104891667.05107999,
+        "max": 107439642.76892,
+        "unit": "m2",
+        "keyword": "面积",
+        "operator": "polygon_area",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m2"
+      },
+      "auto_value": 31.0,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N13",
+      "mode": "pure",
+      "category": "几何·质心",
+      "query": "求多边形[[30.5,114.2],[30.5,114.4],[30.7,114.4],[30.7,114.2]]的质心，并计算该质心到点(30.65,114.35)的球面距离，单位用米。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.53,
+      "backend_elapsed_ms": 511.23,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.53,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "质心的计算公式为：\\[ \\text{质心} = \\left( \\frac{x_1 + x_2 + x_3 + x_4}{4}, \\frac{y_1 + y_2 + y_3 + y_4}{4} \\right) \\]\n球面距离的计算公式为：\\[ \\text{球面距离} = \\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2 + (z_2 - z_1)^2} \\]\n将给定的点(30.65,114.35)代入上述公式，计算质心的球面距离。",
+      "reference": {
+        "value": 7334.85,
+        "min": 7246.8318,
+        "max": 7422.868200000001,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 114.35,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": true,
+      "auto_fallback_without_unit": true
+    },
+    {
+      "id": "N14",
+      "mode": "pure",
+      "category": "几何·质心",
+      "query": "求多边形[[31.0,121.0],[31.0,121.2],[31.2,121.2],[31.2,121.0]]的质心，并计算该质心到点(31.15,121.15)的球面距离，单位用米。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.97,
+      "backend_elapsed_ms": 945.97,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.97,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "质心的计算公式为：\\[ \\text{质心} = \\left( \\frac{x_1 + x_2 + x_3 + x_4}{4}, \\frac{y_1 + y_2 + y_3 + y_4}{4} \\right) \\]\n将给定的点坐标代入，得到质心的坐标为：\\[ (31.0, 121.0) \\]\n球面距离的计算公式为：\\[ d = \\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2 + (z_2 - z_1)^2} \\]\n将给定的点坐标代入，得到球面距离的值为：\\[ d = \\sqrt{(31.2 - 31.0)^2 + (121.2 - 121.0)^2 + (121.0 - 121.0)^2} = \\sqrt{0.2^2 + 0.2^2 + 0^2} = \\sqrt{0.04 + 0.04} = \\sqrt{0.08} \\approx 0.2828 \\]\n因此，质心的坐标为（31.0, 121.0）, 球面距离约为0.2828米。",
+      "reference": {
+        "value": 7318.64,
+        "min": 7230.81632,
+        "max": 7406.463680000001,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 0.2828,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N15",
+      "mode": "pure",
+      "category": "几何·折线",
+      "query": "计算折线[[31.23,121.47],[30.27,120.15],[32.06,118.78]]的总长度，单位用公里。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.12,
+      "backend_elapsed_ms": 87.98,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.12,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "100.00公里",
+      "reference": {
+        "value": 403.16219,
+        "min": 398.32424372,
+        "max": 408.00013628,
+        "unit": "km",
+        "keyword": "长度",
+        "operator": "line_length",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 100.0,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N16",
+      "mode": "pure",
+      "category": "几何·折线",
+      "query": "计算折线[[30.5,114.2],[30.5,114.4],[30.7,114.4],[30.7,114.2]]的总长度，单位用公里。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.08,
+      "backend_elapsed_ms": 75.41,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.08,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "114.2公里",
+      "reference": {
+        "value": 60.52299,
+        "min": 59.79671412,
+        "max": 61.24926588,
+        "unit": "km",
+        "keyword": "长度",
+        "operator": "line_length",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 114.2,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N17",
+      "mode": "pure",
+      "category": "几何·夹角",
+      "query": "以(30.5,114.3)为顶点，计算它到(30.6,114.3)和(30.5,114.4)两条射线的夹角，单位用度。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.8,
+      "backend_elapsed_ms": 780.84,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.8,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "1. 计算两射线的斜率：\n   - 斜率1：(114.3 - 30.5) / (30.6 - 30.5) = 8.888888889\n   - 斜率2：(114.4 - 30.5) / (30.6 - 30.5) = 8.888888889\n2. 计算两射线的夹角：\n   - 两射线的夹角可以通过计算两斜率的差值来得到，即：\n     - 夹角1：|8.888888889 - 8.888888889| = 0\n     - 夹角2：|8.888888889 - 8.888888889| = 0\n3. 由于两个斜率的差值为0，两射线的夹角为0度。\n最终答案：0度。",
+      "reference": {
+        "value": 89.97,
+        "min": 89.47,
+        "max": 90.47,
+        "unit": "degree",
+        "keyword": "夹角",
+        "operator": "angle_between",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "auto_value": 0.0,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": true,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N18",
+      "mode": "pure",
+      "category": "几何·点在多边形内",
+      "query": "判断点(31.25,121.45)是否在多边形[[31.2,121.4],[31.2,121.5],[31.3,121.5],[31.3,121.4]]内；如果在内部，计算它到点(31.3,121.5)的球面距离，单位用米；如果不在内部，回答0米。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.15,
+      "backend_elapsed_ms": 130.57,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.15,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "0.005555555555555555",
+      "reference": {
+        "value": 7313.73,
+        "min": 7225.9652399999995,
+        "max": 7401.49476,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 0.005555555555555555,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": true
+    },
+    {
+      "id": "N19",
+      "mode": "pure",
+      "category": "几何·点在多边形内",
+      "query": "判断点(32.0,121.45)是否在多边形[[31.2,121.4],[31.2,121.5],[31.3,121.5],[31.3,121.4]]内；如果在内部，计算它到点(31.3,121.5)的球面距离，单位用米；如果不在内部，回答0米。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.14,
+      "backend_elapsed_ms": 117.17,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.14,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "0.01111111111111111",
+      "reference": {
+        "value": 0.0,
+        "min": 0.0,
+        "max": 0.01,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "point_in_polygon",
+        "result_path": "result",
+        "result_transform": "bool_to_int",
+        "source_unit": "m"
+      },
+      "auto_value": 0.01111111111111111,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": true
+    },
+    {
+      "id": "N20",
+      "mode": "pure",
+      "category": "空间·缓冲区",
+      "query": "以(31.2,121.4)为圆心生成半径5000米的缓冲区，求该缓冲区边界框的经度跨度（最大经度减最小经度），单位用度。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.17,
+      "backend_elapsed_ms": 146.69,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.17,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "经度跨度：180.000000  180.000000",
+      "reference": {
+        "value": 0.1050209,
+        "min": 0.1,
+        "max": 0.11,
+        "unit": "degree",
+        "keyword": "经度跨度",
+        "operator": "buffer_circle",
+        "result_path": "result",
+        "result_transform": "lon_span",
+        "source_unit": "degree"
+      },
+      "auto_value": 180.0,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": true,
+      "auto_fallback_without_unit": true
+    },
+    {
+      "id": "N21",
+      "mode": "pure",
+      "category": "空间·缓冲区",
+      "query": "以武汉大学为中心生成半径2公里的缓冲区，求该缓冲区边界框的纬度跨度（最大纬度减最小纬度），单位用度。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.14,
+      "backend_elapsed_ms": 114.56,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.14,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "0.01414214214214214",
+      "reference": {
+        "value": 0.0359324,
+        "min": 0.0335,
+        "max": 0.0385,
+        "unit": "degree",
+        "keyword": "纬度跨度",
+        "operator": "buffer_circle",
+        "result_path": "result",
+        "result_transform": "lat_span",
+        "source_unit": "degree"
+      },
+      "auto_value": 0.01414214214214214,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": true
+    },
+    {
+      "id": "N22",
+      "mode": "pure",
+      "category": "空间·边界框",
+      "query": "有两个边界框：A为纬度31到32、经度121到122；B为纬度31.5到32.5、经度121.5到122.5。求它们重叠区域的经度跨度（最大经度减最小经度），单位用度。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.15,
+      "backend_elapsed_ms": 121.32,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.15,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "经度跨度：122.5 - 121.5 = 10",
+      "reference": {
+        "value": 0.5,
+        "min": 0.49,
+        "max": 0.51,
+        "unit": "degree",
+        "keyword": "经度跨度",
+        "operator": "bounding_box_overlap",
+        "result_path": "overlap_bbox",
+        "result_transform": "lon_span",
+        "source_unit": "degree"
+      },
+      "auto_value": 122.5,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": true,
+      "auto_fallback_without_unit": true
+    },
+    {
+      "id": "N23",
+      "mode": "pure",
+      "category": "空间·边界框",
+      "query": "有两个边界框：A为纬度31到32、经度121到122；B为纬度31.5到32.5、经度121.5到122.5。求它们重叠区域的面积，单位用平方公里。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.1,
+      "backend_elapsed_ms": 77.61,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.1,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "1.544平方公里",
+      "reference": {
+        "value": 2634.4215,
+        "min": 2602.808442,
+        "max": 2666.034558,
+        "unit": "km2",
+        "keyword": "面积",
+        "operator": "polygon_area",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m2"
+      },
+      "auto_value": 1.544,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N24",
+      "mode": "pure",
+      "category": "空间·最近点",
+      "query": "目标点为(30.54,114.36)，候选点为A(30.55,114.37)、B(30.60,114.30)、C(30.50,114.40)。求最近候选点到目标点的距离，单位用米。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.09,
+      "backend_elapsed_ms": 76.73,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.09,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "最终距离：1.000000米",
+      "reference": {
+        "value": 1467.49,
+        "min": 1449.88012,
+        "max": 1485.09988,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "nearest_point",
+        "result_path": "result.distance_m",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 1.0,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N25",
+      "mode": "pure",
+      "category": "空间·最近点",
+      "query": "目标点为(39.9,116.4)，候选点为A(39.905,116.41)、B(39.95,116.3)、C(39.8,116.5)。求最近候选点到目标点的距离，单位用米。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.14,
+      "backend_elapsed_ms": 123.52,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.14,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "3.14159260000000000000",
+      "reference": {
+        "value": 1018.21,
+        "min": 1005.99148,
+        "max": 1030.42852,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "nearest_point",
+        "result_path": "result.distance_m",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "auto_value": 3.1415926,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": true
+    },
+    {
+      "id": "N26",
+      "mode": "pure",
+      "category": "时间·时间差",
+      "query": "2026-10-18T08:00:00+08:00 到 2026-10-18T20:00:00+08:00 相隔多少小时？",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.26,
+      "backend_elapsed_ms": 247.16,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.26,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "2026-10-18T08:00:00+08:00 到 2026-10-18T20:00:00+08:00 相隔 12 小时。",
+      "reference": {
+        "value": 12.0,
+        "min": 11.8,
+        "max": 12.2,
+        "unit": "hour",
+        "keyword": "小时",
+        "operator": "temporal_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "hour"
+      },
+      "auto_value": 12.0,
+      "auto_passed": true,
+      "auto_reason": "",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N27",
+      "mode": "pure",
+      "category": "时间·时间差",
+      "query": "2026-03-07T23:30:00-05:00 到 2026-03-09T00:30:00-04:00 相隔多少小时？",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.07,
+      "backend_elapsed_ms": 69.36,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.07,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "24小时",
+      "reference": {
+        "value": 24.0,
+        "min": 23.8,
+        "max": 24.2,
+        "unit": "hour",
+        "keyword": "小时",
+        "operator": "temporal_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "hour"
+      },
+      "auto_value": 24.0,
+      "auto_passed": true,
+      "auto_reason": "",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N28",
+      "mode": "pure",
+      "category": "时间·时区",
+      "query": "将纽约时间2026-07-01T09:00:00（America/New_York）换算为UTC，UTC时间对应的小时数是多少（0-23）？回答请用“X小时”。",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.07,
+      "backend_elapsed_ms": 69.15,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.07,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "0小时",
+      "reference": {
+        "value": 13,
+        "min": 12.8,
+        "max": 13.2,
+        "unit": "hour",
+        "keyword": "小时",
+        "operator": "timezone_convert",
+        "result_path": "result",
+        "result_transform": "iso_hour",
+        "source_unit": "hour"
+      },
+      "auto_value": 0.0,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N29",
+      "mode": "pure",
+      "category": "时间·时间筛选",
+      "query": "有以下事件（时间均为北京时间）：A 2026-10-18T08:00:00+08:00，B 2026-10-18T09:30:00+08:00，C 2026-10-18T11:45:00+08:00，D 2026-10-18T13:00:00+08:00。筛选出 2026-10-18T09:00:00+08:00 到 2026-10-18T12:00:00+08:00 之间的事件，数量是多少条？",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.09,
+      "backend_elapsed_ms": 69.2,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.09,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "10条",
+      "reference": {
+        "value": 2,
+        "min": 1.5,
+        "max": 2.5,
+        "unit": "count",
+        "keyword": "数量",
+        "operator": "time_range_filter",
+        "result_path": "count",
+        "result_transform": "identity",
+        "source_unit": "count"
+      },
+      "auto_value": 10.0,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    },
+    {
+      "id": "N30",
+      "mode": "pure",
+      "category": "时间·重采样",
+      "query": "时间序列 times=[\"2026-10-18T00:00:00\",\"2026-10-18T00:30:00\",\"2026-10-18T01:00:00\",\"2026-10-18T01:30:00\"]，values=[1,3,5,7]，按1小时重采样；第一个时间桶的均值是多少？",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.1,
+      "backend_elapsed_ms": 75.79,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.1,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "1.25",
+      "reference": {
+        "value": 2.0,
+        "min": 1.9,
+        "max": 2.1,
+        "unit": "number",
+        "keyword": "均值",
+        "operator": "time_series_resample",
+        "result_path": "result.0.avg",
+        "result_transform": "identity",
+        "source_unit": "number"
+      },
+      "auto_value": 1.25,
+      "auto_passed": false,
+      "auto_reason": "out_of_range",
+      "auto_ambiguous": false,
+      "auto_fallback_without_unit": false
+    }
+  ]
+}

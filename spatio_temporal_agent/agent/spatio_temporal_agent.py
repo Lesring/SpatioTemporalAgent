@@ -75,8 +75,9 @@ def _strip_tool_call_artifacts(text: str) -> str:
             continue
         if stripped.startswith(("【参数】", "【输出】", "【结果】")):
             continue
-        if any(n in stripped for n in names) and (
+        if any(
             stripped.startswith(n) or f"({n}" in stripped or f"{n}(" in stripped
+            for n in names
         ):
             if len(stripped) < 120 and any(
                 k in stripped for k in ("resolve_place", "haversine", "bearing", "buffer", "【")

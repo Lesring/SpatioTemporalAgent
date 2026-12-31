@@ -2,5 +2,7 @@
   "api_base": "https://api.openai.com/v1",
   "api_key": "在这里填入你的 API Key",
   "model": "gpt-4o",
-  "_说明": "不同服务商的 api_base 示例：OpenAI=https://api.openai.com/v1, DeepSeek=https://api.deepseek.com/v1, 通义/阿里百炼=https://dashscope.aliyuncs.com/compatible-mode/v1"
+  "default_profile": "default",
+  "model_profiles": {},
+  "_说明": "不同服务商的 api_base 示例：OpenAI=https://api.openai.com/v1, DeepSeek=https://api.deepseek.com/v1, 通义/阿里百炼=https://dashscope.aliyuncs.com/compatible-mode/v1。可选 model_profiles 用于前端模型下拉框：每个 profile 需含 label、api_base、api_key、model；例如 \"qwen-7b\": {\"label\":\"Qwen2.5-7B\",\"api_base\":\"https://api.siliconflow.cn/v1\",\"api_key\":\"sk-...\",\"model\":\"Qwen/Qwen2.5-7B-Instruct\"}。本地 Ollama 的 api_key 可填任意非空占位符，例如 ollama。部分 Qwen 模型可在 profile 中加 \"enable_thinking\": false 关闭思考模式；本地 Ollama 模型可通过 \"reasoning_effort\": \"none\" 关闭思考。"
 }

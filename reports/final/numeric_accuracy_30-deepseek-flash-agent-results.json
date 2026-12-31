@@ -1,0 +1,1627 @@
+{
+  "spec": "numeric_accuracy_30",
+  "mode": "agent",
+  "base_url": "http://127.0.0.1:8000",
+  "model_profile": "default",
+  "model": "deepseek-flash",
+  "enable_thinking": null,
+  "case_count": 30,
+  "summary": {
+    "total": 30,
+    "passed": 30,
+    "accuracy": 1.0,
+    "failed_ids": [],
+    "operator_passed": 30,
+    "operator_accuracy": 1.0,
+    "operator_issue_ids": [],
+    "by_category": {
+      "空间·距离": {
+        "total": 4,
+        "passed": 4
+      },
+      "空间·方位": {
+        "total": 3,
+        "passed": 3
+      },
+      "空间·终点": {
+        "total": 3,
+        "passed": 3
+      },
+      "几何·面积": {
+        "total": 2,
+        "passed": 2
+      },
+      "几何·质心": {
+        "total": 2,
+        "passed": 2
+      },
+      "几何·折线": {
+        "total": 2,
+        "passed": 2
+      },
+      "几何·夹角": {
+        "total": 1,
+        "passed": 1
+      },
+      "几何·点在多边形内": {
+        "total": 2,
+        "passed": 2
+      },
+      "空间·缓冲区": {
+        "total": 2,
+        "passed": 2
+      },
+      "空间·边界框": {
+        "total": 2,
+        "passed": 2
+      },
+      "空间·最近点": {
+        "total": 2,
+        "passed": 2
+      },
+      "时间·时间差": {
+        "total": 2,
+        "passed": 2
+      },
+      "时间·时区": {
+        "total": 1,
+        "passed": 1
+      },
+      "时间·时间筛选": {
+        "total": 1,
+        "passed": 1
+      },
+      "时间·重采样": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "timing": {
+      "count": 30,
+      "mean_s": 1.536,
+      "median_s": 1.4,
+      "min_s": 0.91,
+      "max_s": 3.28
+    }
+  },
+  "results": [
+    {
+      "id": "N01",
+      "mode": "agent",
+      "category": "空间·距离",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.67,
+      "backend_elapsed_ms": 1654.45,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.67,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "1067.31 公里",
+      "reference": {
+        "value": 1067.31,
+        "min": 1054.50228,
+        "max": 1080.11772,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "resolve_place",
+        "resolve_place",
+        "haversine_distance"
+      ],
+      "raw_result": 1067310.17,
+      "operator_value": 1067.31017,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 1067.31,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 1067.31,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N02",
+      "mode": "agent",
+      "category": "空间·距离",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.67,
+      "backend_elapsed_ms": 1649.65,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.67,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "236.95 公里",
+      "reference": {
+        "value": 236.94895,
+        "min": 234.10556259999998,
+        "max": 239.7923374,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "resolve_place",
+        "resolve_place",
+        "haversine_distance"
+      ],
+      "raw_result": 236948.95,
+      "operator_value": 236.94895000000002,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 236.95,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 236.95,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N03",
+      "mode": "agent",
+      "category": "空间·距离",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.91,
+      "backend_elapsed_ms": 909.8,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.91,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "55.60 公里",
+      "reference": {
+        "value": 55.59693,
+        "min": 54.92976684,
+        "max": 56.26409316,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "haversine_distance"
+      ],
+      "raw_result": 55596.93,
+      "operator_value": 55.59693,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 55.6,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 55.6,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N04",
+      "mode": "agent",
+      "category": "空间·距离",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.44,
+      "backend_elapsed_ms": 1410.89,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.44,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "111.19 公里",
+      "reference": {
+        "value": 111.19493,
+        "min": 109.86059084,
+        "max": 112.52926916,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "haversine_distance"
+      ],
+      "raw_result": 111194.93,
+      "operator_value": 111.19493,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 111.19,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 111.19,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N05",
+      "mode": "agent",
+      "category": "空间·方位",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 2.62,
+      "backend_elapsed_ms": 2594.38,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 2.62,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "336.03 度",
+      "reference": {
+        "value": 336.03,
+        "min": 335.53,
+        "max": 336.53,
+        "unit": "degree",
+        "keyword": "方位角",
+        "operator": "bearing",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "operator": "bearing",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "resolve_place",
+        "resolve_place",
+        "bearing"
+      ],
+      "raw_result": 336.03,
+      "operator_value": 336.03,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 336.03,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 336.03,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N06",
+      "mode": "agent",
+      "category": "空间·方位",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.75,
+      "backend_elapsed_ms": 1723.29,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.75,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "114.53 度",
+      "reference": {
+        "value": 114.53,
+        "min": 114.03,
+        "max": 115.03,
+        "unit": "degree",
+        "keyword": "方位角",
+        "operator": "bearing",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "operator": "bearing",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "resolve_place",
+        "resolve_place",
+        "bearing"
+      ],
+      "raw_result": 114.53,
+      "operator_value": 114.53,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 114.53,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 114.53,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N07",
+      "mode": "agent",
+      "category": "空间·方位",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.0,
+      "backend_elapsed_ms": 998.48,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.0,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "40.5度",
+      "reference": {
+        "value": 40.5,
+        "min": 40.0,
+        "max": 41.0,
+        "unit": "degree",
+        "keyword": "方位角",
+        "operator": "bearing",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "operator": "bearing",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "bearing"
+      ],
+      "raw_result": 40.5,
+      "operator_value": 40.5,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 40.5,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 40.5,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N08",
+      "mode": "agent",
+      "category": "空间·终点",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 2.33,
+      "backend_elapsed_ms": 2307.15,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 2.33,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "2.16公里",
+      "reference": {
+        "value": 2.15648,
+        "min": 2.13060224,
+        "max": 2.1823577600000004,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "resolve_place",
+        "resolve_place",
+        "destination_point",
+        "haversine_distance"
+      ],
+      "raw_result": 2156.48,
+      "operator_value": 2.15648,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 2.16,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 2.16,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N09",
+      "mode": "agent",
+      "category": "空间·终点",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 3.28,
+      "backend_elapsed_ms": 3251.65,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 3.28,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "114.53°，164.16 公里",
+      "reference": {
+        "value": 164.15776,
+        "min": 162.18786688,
+        "max": 166.12765312,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "resolve_place",
+        "resolve_place",
+        "bearing",
+        "destination_point",
+        "haversine_distance"
+      ],
+      "raw_result": 164157.76,
+      "operator_value": 164.15776,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 164.16,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 164.16,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N10",
+      "mode": "agent",
+      "category": "空间·终点",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 2.32,
+      "backend_elapsed_ms": 2297.39,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 2.32,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "248.69 公里",
+      "reference": {
+        "value": 248.68759,
+        "min": 245.70333892,
+        "max": 251.67184108,
+        "unit": "km",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "resolve_place",
+        "resolve_place",
+        "destination_point",
+        "haversine_distance"
+      ],
+      "raw_result": 248687.59,
+      "operator_value": 248.68759,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 248.69,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 248.69,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N11",
+      "mode": "agent",
+      "category": "几何·面积",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.36,
+      "backend_elapsed_ms": 1353.89,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.36,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "426.66 平方公里",
+      "reference": {
+        "value": 426.6575,
+        "min": 421.53761000000003,
+        "max": 431.77739,
+        "unit": "km2",
+        "keyword": "面积",
+        "operator": "polygon_area",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m2"
+      },
+      "operator": "polygon_area",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "polygon_area"
+      ],
+      "raw_result": 426657510.73,
+      "operator_value": 426.65751073,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 426.66,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 426.66,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N12",
+      "mode": "agent",
+      "category": "几何·面积",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.01,
+      "backend_elapsed_ms": 977.44,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.01,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "106165654.91 平方米",
+      "reference": {
+        "value": 106165654.91,
+        "min": 104891667.05107999,
+        "max": 107439642.76892,
+        "unit": "m2",
+        "keyword": "面积",
+        "operator": "polygon_area",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m2"
+      },
+      "operator": "polygon_area",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "polygon_area"
+      ],
+      "raw_result": 106165654.91,
+      "operator_value": 106165654.91,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 106165654.91,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 106165654.91,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N13",
+      "mode": "agent",
+      "category": "几何·质心",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.65,
+      "backend_elapsed_ms": 1623.03,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.65,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "质心坐标为（30.6, 114.3），该质心到点（30.65, 114.35）的距离为 7334.85 米。",
+      "reference": {
+        "value": 7334.85,
+        "min": 7246.8318,
+        "max": 7422.868200000001,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "polygon_centroid",
+        "haversine_distance"
+      ],
+      "raw_result": 7334.85,
+      "operator_value": 7334.85,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 7334.85,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 7334.85,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N14",
+      "mode": "agent",
+      "category": "几何·质心",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.61,
+      "backend_elapsed_ms": 1611.07,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.61,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "质心为 (31.1, 121.1)，它到点 (31.15, 121.15) 的球面距离约为 7318.64 米。",
+      "reference": {
+        "value": 7318.64,
+        "min": 7230.81632,
+        "max": 7406.463680000001,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "polygon_centroid",
+        "haversine_distance"
+      ],
+      "raw_result": 7318.64,
+      "operator_value": 7318.64,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 7318.64,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 7318.64,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N15",
+      "mode": "agent",
+      "category": "几何·折线",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.03,
+      "backend_elapsed_ms": 1005.39,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.03,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "约 403.16 公里",
+      "reference": {
+        "value": 403.16219,
+        "min": 398.32424372,
+        "max": 408.00013628,
+        "unit": "km",
+        "keyword": "长度",
+        "operator": "line_length",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "line_length",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "line_length"
+      ],
+      "raw_result": 403162.19,
+      "operator_value": 403.16219,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 403.16,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 403.16,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N16",
+      "mode": "agent",
+      "category": "几何·折线",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.1,
+      "backend_elapsed_ms": 1074.54,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.1,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "60.52 公里",
+      "reference": {
+        "value": 60.52299,
+        "min": 59.79671412,
+        "max": 61.24926588,
+        "unit": "km",
+        "keyword": "长度",
+        "operator": "line_length",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "line_length",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "line_length"
+      ],
+      "raw_result": 60522.99,
+      "operator_value": 60.52299,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 60.52,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 60.52,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N17",
+      "mode": "agent",
+      "category": "几何·夹角",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.13,
+      "backend_elapsed_ms": 1128.73,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.13,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "89.97度",
+      "reference": {
+        "value": 89.97,
+        "min": 89.47,
+        "max": 90.47,
+        "unit": "degree",
+        "keyword": "夹角",
+        "operator": "angle_between",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "degree"
+      },
+      "operator": "angle_between",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "angle_between"
+      ],
+      "raw_result": 89.97,
+      "operator_value": 89.97,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 89.97,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 89.97,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N18",
+      "mode": "agent",
+      "category": "几何·点在多边形内",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.86,
+      "backend_elapsed_ms": 1833.22,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.86,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "7313.73 米",
+      "reference": {
+        "value": 7313.73,
+        "min": 7225.9652399999995,
+        "max": 7401.49476,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "haversine_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "haversine_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "point_in_polygon",
+        "haversine_distance"
+      ],
+      "raw_result": 7313.73,
+      "operator_value": 7313.73,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 7313.73,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 7313.73,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N19",
+      "mode": "agent",
+      "category": "几何·点在多边形内",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.32,
+      "backend_elapsed_ms": 1298.52,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.32,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "0 米",
+      "reference": {
+        "value": 0.0,
+        "min": 0.0,
+        "max": 0.01,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "point_in_polygon",
+        "result_path": "result",
+        "result_transform": "bool_to_int",
+        "source_unit": "m"
+      },
+      "operator": "point_in_polygon",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "point_in_polygon"
+      ],
+      "raw_result": false,
+      "operator_value": 0.0,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 0.0,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 0.0,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N20",
+      "mode": "agent",
+      "category": "空间·缓冲区",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.12,
+      "backend_elapsed_ms": 1098.16,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.12,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "0.10502089189725 度",
+      "reference": {
+        "value": 0.1050209,
+        "min": 0.1,
+        "max": 0.11,
+        "unit": "degree",
+        "keyword": "经度跨度",
+        "operator": "buffer_circle",
+        "result_path": "result",
+        "result_transform": "lon_span",
+        "source_unit": "degree"
+      },
+      "operator": "buffer_circle",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "buffer_circle"
+      ],
+      "raw_result": {
+        "min_lat": 31.155084441250448,
+        "max_lat": 31.24491555874955,
+        "min_lon": 121.34748955405138,
+        "max_lon": 121.45251044594863
+      },
+      "operator_value": 0.10502089189725439,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 0.10502089189725,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 0.10502089189725,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N21",
+      "mode": "agent",
+      "category": "空间·缓冲区",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.59,
+      "backend_elapsed_ms": 1565.66,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.59,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "0.0359度",
+      "reference": {
+        "value": 0.0359324,
+        "min": 0.0335,
+        "max": 0.0385,
+        "unit": "degree",
+        "keyword": "纬度跨度",
+        "operator": "buffer_circle",
+        "result_path": "result",
+        "result_transform": "lat_span",
+        "source_unit": "degree"
+      },
+      "operator": "buffer_circle",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "resolve_place",
+        "buffer_circle"
+      ],
+      "raw_result": {
+        "min_lat": 30.520933776500183,
+        "max_lat": 30.55686622349982,
+        "min_lon": 114.34414019576654,
+        "max_lon": 114.38585980423345
+      },
+      "operator_value": 0.035932446999638046,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 0.0359,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 0.0359,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N22",
+      "mode": "agent",
+      "category": "空间·边界框",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.38,
+      "backend_elapsed_ms": 1350.89,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.38,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "0.5 度",
+      "reference": {
+        "value": 0.5,
+        "min": 0.49,
+        "max": 0.51,
+        "unit": "degree",
+        "keyword": "经度跨度",
+        "operator": "bounding_box_overlap",
+        "result_path": "overlap_bbox",
+        "result_transform": "lon_span",
+        "source_unit": "degree"
+      },
+      "operator": "bounding_box_overlap",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "bounding_box_overlap"
+      ],
+      "raw_result": {
+        "min_lat": 31.5,
+        "max_lat": 32.0,
+        "min_lon": 121.5,
+        "max_lon": 122.0
+      },
+      "operator_value": 0.5,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 0.5,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 0.5,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N23",
+      "mode": "agent",
+      "category": "空间·边界框",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 2.02,
+      "backend_elapsed_ms": 2003.82,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 2.02,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "2634.4215 平方公里",
+      "reference": {
+        "value": 2634.4215,
+        "min": 2602.808442,
+        "max": 2666.034558,
+        "unit": "km2",
+        "keyword": "面积",
+        "operator": "polygon_area",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "m2"
+      },
+      "operator": "polygon_area",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "bounding_box_overlap",
+        "polygon_area"
+      ],
+      "raw_result": 2634421465.58,
+      "operator_value": 2634.42146558,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 2634.4215,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 2634.4215,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N24",
+      "mode": "agent",
+      "category": "空间·最近点",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.3,
+      "backend_elapsed_ms": 1286.98,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.3,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "最近候选点 A 到目标点的距离为 1467.49 米。",
+      "reference": {
+        "value": 1467.49,
+        "min": 1449.88012,
+        "max": 1485.09988,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "nearest_point",
+        "result_path": "result.distance_m",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "nearest_point",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "nearest_point"
+      ],
+      "raw_result": 1467.49,
+      "operator_value": 1467.49,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 1467.49,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 1467.49,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N25",
+      "mode": "agent",
+      "category": "空间·最近点",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 0.99,
+      "backend_elapsed_ms": 972.97,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 0.99,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "1018.21 米",
+      "reference": {
+        "value": 1018.21,
+        "min": 1005.99148,
+        "max": 1030.42852,
+        "unit": "m",
+        "keyword": "距离",
+        "operator": "nearest_point",
+        "result_path": "result.distance_m",
+        "result_transform": "identity",
+        "source_unit": "m"
+      },
+      "operator": "nearest_point",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "nearest_point"
+      ],
+      "raw_result": 1018.21,
+      "operator_value": 1018.21,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 1018.21,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 1018.21,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N26",
+      "mode": "agent",
+      "category": "时间·时间差",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.42,
+      "backend_elapsed_ms": 1385.88,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.42,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "12.0 小时",
+      "reference": {
+        "value": 12.0,
+        "min": 11.8,
+        "max": 12.2,
+        "unit": "hour",
+        "keyword": "小时",
+        "operator": "temporal_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "hour"
+      },
+      "operator": "temporal_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "temporal_distance"
+      ],
+      "raw_result": 12.0,
+      "operator_value": 12.0,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 12.0,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 12.0,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N27",
+      "mode": "agent",
+      "category": "时间·时间差",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.19,
+      "backend_elapsed_ms": 1165.84,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.19,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "24.0 小时",
+      "reference": {
+        "value": 24.0,
+        "min": 23.8,
+        "max": 24.2,
+        "unit": "hour",
+        "keyword": "小时",
+        "operator": "temporal_distance",
+        "result_path": "result",
+        "result_transform": "identity",
+        "source_unit": "hour"
+      },
+      "operator": "temporal_distance",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "temporal_distance"
+      ],
+      "raw_result": 24.0,
+      "operator_value": 24.0,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 24.0,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 24.0,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N28",
+      "mode": "agent",
+      "category": "时间·时区",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.31,
+      "backend_elapsed_ms": 1281.52,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.31,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "13小时",
+      "reference": {
+        "value": 13,
+        "min": 12.8,
+        "max": 13.2,
+        "unit": "hour",
+        "keyword": "小时",
+        "operator": "timezone_convert",
+        "result_path": "result",
+        "result_transform": "iso_hour",
+        "source_unit": "hour"
+      },
+      "operator": "timezone_convert",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "timezone_convert"
+      ],
+      "raw_result": "2026-07-01T13:00:00+00:00",
+      "operator_value": 13.0,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 13.0,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 13.0,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N29",
+      "mode": "agent",
+      "category": "时间·时间筛选",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.19,
+      "backend_elapsed_ms": 1183.03,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.19,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "2 条",
+      "reference": {
+        "value": 2,
+        "min": 1.5,
+        "max": 2.5,
+        "unit": "count",
+        "keyword": "数量",
+        "operator": "time_range_filter",
+        "result_path": "count",
+        "result_transform": "identity",
+        "source_unit": "count"
+      },
+      "operator": "time_range_filter",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "time_range_filter"
+      ],
+      "raw_result": 2,
+      "operator_value": 2.0,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 2.0,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 2.0,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "id": "N30",
+      "mode": "agent",
+      "category": "时间·重采样",
+      "success": true,
+      "http_status": 200,
+      "elapsed_s": 1.51,
+      "backend_elapsed_ms": 1481.04,
+      "http_attempts": [
+        {
+          "attempt": 1,
+          "http_status": 200,
+          "elapsed_s": 1.51,
+          "error": null
+        }
+      ],
+      "error": null,
+      "answer": "2.0",
+      "reference": {
+        "value": 2.0,
+        "min": 1.9,
+        "max": 2.1,
+        "unit": "number",
+        "keyword": "均值",
+        "operator": "time_series_resample",
+        "result_path": "result.0.avg",
+        "result_transform": "identity",
+        "source_unit": "number"
+      },
+      "operator": "time_series_resample",
+      "operator_call_count": 1,
+      "successful_call_count": 1,
+      "tool_call_names": [
+        "time_series_resample"
+      ],
+      "raw_result": 2.0,
+      "operator_value": 2.0,
+      "operator_passed": true,
+      "operator_reason": "",
+      "answer_value": 2.0,
+      "answer_passed": true,
+      "answer_reason": "",
+      "answer_ambiguous": false,
+      "answer_fallback_without_unit": false,
+      "operator_compliant": true,
+      "operator_status": "合规",
+      "value": 2.0,
+      "passed": true,
+      "reason": ""
+    }
+  ]
+}

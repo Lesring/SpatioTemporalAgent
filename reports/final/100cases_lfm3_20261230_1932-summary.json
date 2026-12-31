@@ -1,0 +1,161 @@
+{
+  "id": "run-mya2374d90ua3",
+  "label": "评测 2026-12-30 19:32 · lfm3 · lfm3 · 同轮并行",
+  "model": "lfm3",
+  "toolMode": "batch_parallel",
+  "createdAt": 1798630379725,
+  "durationMs": 923031,
+  "durationMin": 15.4,
+  "total": 100,
+  "pass": 97,
+  "kpi": {
+    "flow": {
+      "num": 97,
+      "den": 100,
+      "rate": 0.97
+    },
+    "op": {
+      "num": 84,
+      "den": 85,
+      "rate": 0.9882352941176471
+    },
+    "place": {
+      "num": 42,
+      "den": 42,
+      "rate": 1
+    },
+    "args": {
+      "num": 19,
+      "den": 19,
+      "rate": 1
+    },
+    "results": {
+      "num": 21,
+      "den": 21,
+      "rate": 1
+    },
+    "answer": {
+      "num": 38,
+      "den": 38,
+      "rate": 1
+    },
+    "kb": {
+      "num": 82,
+      "den": 85,
+      "rate": 0.9647058823529412
+    },
+    "kbGap": 0,
+    "kbNonEmpty": {
+      "num": 92,
+      "den": 100,
+      "rate": 0.92
+    },
+    "api": {
+      "num": 94,
+      "den": 100,
+      "rate": 0.94
+    },
+    "completed": {
+      "num": 87,
+      "den": 100,
+      "rate": 0.87
+    }
+  },
+  "status": {
+    "completed": 87,
+    "partial": 7,
+    "failed": 6,
+    "error": 0
+  },
+  "latency": {
+    "n": 100,
+    "mean": 9222.7722,
+    "median": 6149.665000000001,
+    "p95": 25673.561999999998,
+    "min": 0.14,
+    "max": 86403.61
+  },
+  "failures": [
+    {
+      "key": "missing_op",
+      "label": "漏选算子",
+      "color": "#7c3aed",
+      "count": 1,
+      "keys": [
+        "C12"
+      ]
+    },
+    {
+      "key": "forbidden_op",
+      "label": "误用算子",
+      "color": "#7c3aed",
+      "count": 1,
+      "keys": [
+        "E08"
+      ]
+    },
+    {
+      "key": "wrong_order",
+      "label": "调用顺序不符",
+      "color": "#8b5cf6",
+      "count": 1,
+      "keys": [
+        "C22"
+      ]
+    }
+  ],
+  "failedTrials": [
+    {
+      "key": "E08",
+      "primary": "forbidden_op",
+      "success": true,
+      "finalStatus": "partial",
+      "latencyMs": 16562.33,
+      "reasons": [
+        {
+          "key": "tool_error",
+          "level": "warn",
+          "detail": "resolve_place：地名『朝阳』存在多个可能位置"
+        },
+        {
+          "key": "forbidden_op",
+          "level": "fail",
+          "detail": "不应调用：haversine_distance"
+        }
+      ]
+    },
+    {
+      "key": "C12",
+      "primary": "missing_op",
+      "success": true,
+      "finalStatus": "completed",
+      "latencyMs": 20447,
+      "reasons": [
+        {
+          "key": "missing_op",
+          "level": "fail",
+          "detail": "未调用：haversine_distance|point_in_polygon"
+        }
+      ]
+    },
+    {
+      "key": "C22",
+      "primary": "wrong_order",
+      "success": true,
+      "finalStatus": "completed",
+      "latencyMs": 51392.24,
+      "reasons": [
+        {
+          "key": "wrong_order",
+          "level": "fail",
+          "detail": "期望顺序 resolve_place → destination_point → haversine_distance → bearing，实际 resolve_place → resolve_place → destination_point → destination_point → destination_point → bearing → haversine_distance → destination_point"
+        },
+        {
+          "key": "redundant_call",
+          "level": "warn",
+          "detail": "重复调用 2 次（同算子同参数）"
+        }
+      ]
+    }
+  ]
+}
